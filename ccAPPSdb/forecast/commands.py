@@ -752,6 +752,18 @@ class LoadForecast(LoadTask):
 
         createForecastSolver(database)
 
+        from ccAPPSdb.safetystock.demand_selection import select_demand
+        from ccAPPSdb.common.report import getCurrentDate
+        selection = {
+            (row['item'], row['location']): row
+            for row in select_demand(database, getCurrentDate(database))
+        }
+        if selection:
+            logger.info('需求来源选择：%s', [
+                (row['item'], row['location'], row['reason'])
+                for row in selection.values()
+            ])
+
         horizon_history = int(
             Parameter.getValue("forecast.Horizon_history", database, 10000)
         )
@@ -814,7 +826,10 @@ class LoadForecast(LoadTask):
                             fcst.maxlateness = i[7].total_seconds()
                         if i[10]:
                             fcst.methods = i[10]
-                        fcst.planned = i[11]
+                        choice = selection.get((i[2], i[3]))
+                        fcst.planned = bool(i[11]) and (
+                            choice is None or choice['use_forecast']
+                        )
                         if i[14]:
                             fcst.batch = i[14]
                         idx = 15
@@ -844,6 +859,12 @@ class ExportStaticForecast(PlanTask):
             f[0] for f in getAttributes(Forecast) if not f[2].startswith("foreignkey:")
         ]
 
+        # A run-time order-coverage decision must never overwrite the user's
+        # forecast eligibility when static model export is requested.
+        configured_planned = dict(
+            Forecast.objects.using(database).values_list('name', 'planned')
+        ) if float(Parameter.getValue('inventoryplanning.demand_mode', database, '0')) else {}
+
         def getData():
             for i in ccAPPS.demands():
                 if (
@@ -860,7 +881,7 @@ class ExportStaticForecast(PlanTask):
                     i.priority,
                     round(i.minshipment, 8),
                     i.discrete,
-                    i.planned,
+                    configured_planned.get(i.name, i.planned),
                     i.maxlateness,
                     i.category,
                     i.subcategory,
@@ -1193,6 +1214,11 @@ class CalculateForecast(PlanTask):
 
     @classmethod
     def getWeight(cls, database=DEFAULT_DB_ALIAS, **kwargs):
+        # Scheduling consumes the saved supply plan. Re-netting here can
+        # resize its forecast deliveries before the scheduler's own input
+        # snapshot, silently changing quantities in a schedule-only run.
+        if os.environ.get("CCAPPS_SCHEDULE_ONLY") == "1":
+            return -1
         if "fcst" in os.environ or "supply" in os.environ:
             if not Parameter.getValue("forecast.calendar", database, None):
                 return -1
@@ -1215,6 +1241,8 @@ class CalculateForecast(PlanTask):
             )
         except Exception:
             netting = True
+        if float(Parameter.getValue('inventoryplanning.demand_mode', database, '0')) in (1, 3):
+            netting = True  # Selected forecasts supplement orders only after consumption.
         slvr.solve(run_fcst="fcst" in os.environ, run_netting=netting)
 
 

@@ -185,19 +185,21 @@ class BearerMiddleware:
     """ASGI middleware: reject requests whose Authorization != Bearer <token>.
     If token is empty, passes everything through (auth disabled)."""
 
-    def __init__(self, app, token):
+    def __init__(self, app, token, tokens=None):
         self.app = app
         self.token = (token or "").strip()
+        self.tokens = tokens if tokens is not None else ([self.token] if self.token else [])
 
     async def __call__(self, scope, receive, send):
-        if scope.get("type") != "http" or not self.token:
+        if scope.get("type") != "http" or not self.tokens:
             return await self.app(scope, receive, send)
         auth = ""
         for k, v in scope.get("headers", []):
             if k.decode().lower() == "authorization":
                 auth = v.decode()
                 break
-        if auth == f"Bearer {self.token}":
+        import hmac
+        if any(hmac.compare_digest(auth, f"Bearer {token}") for token in self.tokens):
             return await self.app(scope, receive, send)
         body = json.dumps({"jsonrpc": "2.0", "error": {"code": -32001, "message": "unauthorized"}}).encode()
         await send({"type": "http.response.start", "status": 401,

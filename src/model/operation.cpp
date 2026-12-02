@@ -985,6 +985,18 @@ OperationPlanState OperationFixedTime::setOperationPlanParameters(
     forward = false;
   Date d = s;
 
+  // Review days restrict order release, not the time spent supplying it.
+  // Keep the existing operation, location and resource work calendars intact.
+  unsigned review_days = 127;
+  if (hasType<OperationItemSupplier>() || hasType<OperationItemDistribution>()) {
+    double mask = getDoubleProperty("inventory_review_weekdays", 127.0);
+    if (!std::isfinite(mask) || mask < 1 || mask > 127 || mask != std::floor(mask))
+      throw DataException("补货审查日历的开放日无效");
+    review_days = static_cast<unsigned>(mask);
+  }
+  const bool review_forward = forward;
+  unsigned review_attempts = 0;
+
   Duration production_wanted_duration =
       efficiency > 0.0 ? Duration(double(duration) / efficiency)
                        : Duration::MAX;
@@ -1070,6 +1082,28 @@ OperationPlanState OperationFixedTime::setOperationPlanParameters(
           // Dummy or no setup required
           setup_dates = DateRange(production_dates.getStart(),
                                   production_dates.getStart());
+      }
+    }
+
+    if (review_days != 127 && production_duration == production_wanted_duration &&
+        production_dates.getStart() != Date::infinitePast &&
+        production_dates.getStart() != Date::infiniteFuture) {
+      struct tm info;
+      production_dates.getStart().getInfo(&info);
+      if (!(review_days & (1u << info.tm_wday))) {
+        if (++review_attempts > 366)
+          throw DataException("补货审查日历与工作日历无法匹配");
+        d = production_dates.getStart();
+        // Backward planning moves release earlier to preserve delivery needs;
+        // forward planning waits for the next permitted review day.
+        do {
+          d += Duration(review_forward ? 86400L : -86400L);
+          d.getInfo(&info);
+        } while (!(review_days & (1u << info.tm_wday)));
+        if (!review_forward)
+          d = Date(d.toString("%Y-%m-%d").c_str(), "%Y-%m-%d");
+        forward = true;
+        continue;
       }
     }
 

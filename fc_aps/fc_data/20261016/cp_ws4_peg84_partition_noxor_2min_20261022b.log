@@ -1,0 +1,256 @@
+=== 84 pegged, CP_PARTITION=1, CP_LOT_SPLIT=0, 120s 2026-10-22 17:09:20 ===
+UPDATE 1
+UPDATE 84
+UPDATE 0
+ open_n 
+--------
+     84
+(1 row)
+
+TRUNCATE TABLE
+WARNING Warning: parameter forecast.calendar not set. No forecast will be calculated.
+INFO Start step 75 'Checking Measures'
+INFO Finished 'Checking Measures' in 0:00:00 
+
+INFO Start step 76 'Sanity check on the database'
+INFO Analyzed database
+INFO Finished 'Sanity check on the database' in 0:00:00 
+
+INFO Start step 78 'Check broken supply paths'
+INFO skipping search of broken supply
+INFO Finished 'Check broken supply paths' in 0:00:00 
+
+INFO Start step 79 'Checking Buckets'
+INFO Finished 'Checking Buckets' in 0:00:00 
+
+INFO Start step 90 'Importing parameters'
+INFO Current date: 2026-10-16 08:00:00
+INFO Finished 'Importing parameters' in 0:00:00 
+
+INFO Start step 90.25 'Load measures'
+INFO Loaded 12 measures in 0.00 seconds
+INFO Successfully compiled expressions
+INFO Finished 'Load measures' in 0:00:00 
+
+INFO Start step 90.5 'Setting database connection and cache'
+INFO Finished 'Setting database connection and cache' in 0:00:00 
+
+INFO Start step 91 'Importing locations'
+INFO Loaded 2 locations in 0.00 seconds
+INFO Finished 'Importing locations' in 0:00:00 
+
+INFO Start step 92 'Importing calendars'
+INFO Loaded 425 calendars in 0.00 seconds
+INFO Finished 'Importing calendars' in 0:00:00 
+
+INFO Start step 93 'Importing calendar buckets'
+INFO Loaded 14115 calendar buckets in 0.14 seconds
+INFO Finished 'Importing calendar buckets' in 0:00:00 
+
+INFO Start step 94 'Importing customers'
+INFO Loaded 1 customers in 0.00 seconds
+INFO Finished 'Importing customers' in 0:00:00 
+
+INFO Start step 94.5 'Importing resources'
+INFO Loaded 1042 resources in 0.54 seconds
+INFO Finished 'Importing resources' in 0:00:00 
+
+INFO Start step 95 'Importing suppliers'
+INFO Loaded 0 suppliers in 0.00 seconds
+INFO Finished 'Importing suppliers' in 0:00:00 
+
+INFO Start step 96 'Importing operations'
+INFO Loaded 4133 operations in 0.04 seconds
+INFO Finished 'Importing operations' in 0:00:00 
+
+INFO Start step 97 'Importing suboperations'
+INFO Loaded 2360 suboperations in 0.01 seconds
+INFO Finished 'Importing suboperations' in 0:00:00 
+
+INFO Start step 97.5 'Importing operation dependencies'
+INFO Loaded 0 operation dependencies in 0.00 seconds
+INFO Finished 'Importing operation dependencies' in 0:00:00 
+
+INFO Start step 98 'Importing items'
+INFO Loaded 11931 items in 0.11 seconds
+INFO Finished 'Importing items' in 0:00:00 
+
+INFO Start step 99 'Importing item suppliers'
+INFO Loaded 0 item suppliers in 0.00 seconds
+INFO Finished 'Importing item suppliers' in 0:00:00 
+
+INFO Start step 100 'Importing item distributions'
+INFO Loaded 0 item distributions in 0.00 seconds
+INFO Finished 'Importing item distributions' in 0:00:00 
+
+INFO Start step 101 'Importing buffers'
+INFO Loaded 11930 buffers in 0.08 seconds
+INFO Finished 'Importing buffers' in 0:00:00 
+
+INFO Start step 102 'Importing setup matrix rules'
+INFO Loaded 0 setup matrices in 0.00 seconds
+INFO Loaded 0 setup matrix rules in 0.00 seconds
+INFO Finished 'Importing setup matrix rules' in 0:00:00 
+
+INFO Start step 104 'Importing resources skills'
+INFO Loaded 0 resource skills in 0.00 seconds
+INFO Finished 'Importing resources skills' in 0:00:00 
+
+INFO Start step 105 'Importing operation materials'
+INFO Loaded 17059 operation materials in 0.08 seconds
+INFO Auto-update operation items...
+INFO Auto-update of 0 operation items in 0.00 seconds
+INFO Finished 'Importing operation materials' in 0:00:00 
+
+INFO Start step 105.5 'Associate calendars to the buffers'
+INFO Finished 'Associate calendars to the buffers' in 0:00:00 
+
+INFO Start step 106 'Importing operation resources'
+INFO Loaded 8199 resource loads in 0.04 seconds
+INFO Finished 'Importing operation resources' in 0:00:00 
+
+INFO Start step 107 'Importing demands'
+INFO Loaded 84 demands in 0.01 seconds
+INFO Finished 'Importing demands' in 0:00:00 
+
+INFO Start step 107.46 'Aggregate demand'
+INFO Aggregate - creating temp tables in 0.06 seconds
+INFO Aggregate - deleted 0 obsolete forecast buckets in 0.00 seconds
+INFO Aggregate - deleted 0 invalid combinations in 0.00 seconds
+INFO Aggregate - updating orders open/total in 0.02 seconds
+INFO Aggregate - pruned 0 empty records in 0.00 seconds
+INFO Aggregate - wrapping up in 0.01 seconds
+INFO Finished 'Aggregate demand' in 0:00:00 
+
+INFO Start step 199 'Initial plan problems'
+INFO Propagating work-in-progress status information
+Initial problems:
+     invalid data: 9013
+INFO Finished 'Initial plan problems' in 0:00:00 
+
+INFO Start step 200 '生成供应计划'
+INFO Applied FC SNP/lifecycle policy to 3301 operations (economic batch enabled)
+INFO Supply planning window ends at 2027-05-01 00:00:00
+INFO Complete-order priority window ends at 2026-10-19 08:00:00; later bottleneck-scope orders may split (61 pulled into window as fillers); near-term capped split on bottleneck scope (max 2 parts, 0 demands, 260 items / prefixes 01.52); economic batch on; demand rank 预警>未入库>备库
+INFO Loaded generic SNP partial-shipment policy for 11930 materials (84 due-date searches)
+INFO Preserving imported demand priority; complete orders are attempted first
+INFO FAS baseline for CP: expanding demand supply and scheduling forward
+INFO Plan type: 1
+INFO Constraints: capa,mfg_lt,po_lt
+INFO Supply solve timeout: hard=930s (loglimit=20000)
+INFO FAS SNP mop-up: 0 bottleneck tails after first pass (delivery map 71 demands)
+INFO Solver completed
+INFO Lifecycle production limits verified for 456 materials
+INFO FAS (CP baseline) plan committed
+INFO All open demands fully planned after FAS; entering CP
+INFO Starting CP-SAT on the FAS manufacturing plan
+INFO Running CP-SAT after FAS (all, horizon 3 days, objective lexicographic, throughput=personnel)
+INFO CP entry: run_cp_partitioned
+INFO Finished '生成供应计划' in 0:00:30 
+
+INFO Start step 400 'Erasing previous plan'
+INFO Finished 'Erasing previous plan' in 0:00:00 
+
+INFO Start step 401 'G'
+INFO Start step export2 1 'Exporting resource plans'
+INFO Start step export1 1 'Exporting operationplans'
+INFO Finished 'Exporting operationplans' in 0:00:00 
+INFO Start step export1 2 'Exporting operationplan materials'
+INFO Finished 'Exporting operationplan materials' in 0:00:00 
+INFO Start step export1 3 'Exporting operationplan resources'
+INFO Finished 'Exporting operationplan resources' in 0:00:00 
+INFO Start step export1 4 'Exporting demand pegging'
+INFO Finished 'Exporting resource plans' in 0:00:00 
+INFO Start step export2 2 'Exporting problems'
+INFO Finished 'Exporting demand pegging' in 0:00:00 
+INFO Start step export1 5 'Compute period of cover'
+INFO Finished 'Exporting problems' in 0:00:00 
+INFO Start step export2 3 'Exporting constraints'
+INFO Finished 'Exporting constraints' in 0:00:00 
+INFO Finished 'Compute period of cover' in 0:00:00 
+INFO Finished 'G' in 0:00:01 
+
+INFO Start step 401.95 'Generate quote from plan costs'
+INFO Generating quotes for quotation demands...
+INFO No quotation demands found.
+INFO Finished 'Generate quote from plan costs' in 0:00:00 
+
+INFO Start step 402 'Show plan statistics'
+INFO Table operationplan: 2646 records
+INFO Table operationplanmaterial: 3060 records
+INFO Table operationplanresource: 293 records
+INFO Table out_constraint: 0 records
+INFO Table out_problem: 9023 records
+INFO Table out_resourceplan: 71748 records
+INFO Finished 'Show plan statistics' in 0:00:00 
+
+INFO Start step 403 'Archiving of data snapshot'
+Skipping archiving: missing or invalid 'archive.frequency' parameter
+INFO Finished 'Archiving of data snapshot' in 0:00:00 
+
+INFO Start step 450 'Updates last_currentdate parameter'
+INFO Finished 'Updates last_currentdate parameter' in 0:00:00 
+
+INFO Start step 530 'Update item and resource metrics'
+INFO Finished 'Update item and resource metrics' in 0:00:00 
+
+INFO Finished planning at 17:09:55
+EXIT:0
+ENGINE=logs/CCAPPS_scenario8-20261022170920.log
+274:Partitioned CP enter (lot_split=0 only=-)
+275:Partitioned CP scope: 59/99 operations, 13 cross-workshop selfmade buffers, 30 fixed boundary operations, 30s per group
+276:Partitioned CP group 4: 29 active movable / 75 same-ws lots, 0 foreign boundary frozen (boundary lock off)
+282:CP tardiness window=3d demands=17/84 missPenalty=0
+288:CP preflight model check: status=4 wall=0.0141662s seed_feasible=1 conflicts=0
+289:CP-SAT status=2 wall=30.0351s goal=lex_tardy_early
+291:CP lexicographic export tardiness=0 earlyPersonnel=2237112 makespan=775230 maxLoad=714079
+293:CP material shortage: Buffer '01.04.00648 @ FC_FACTORY' has material shortage of 390
+294:CP material shortage: Buffer '01.04.00697 @ FC_FACTORY' has material shortage of 384
+295:CP material shortage: Buffer '01.04.00775 @ FC_FACTORY' has material shortage of 208
+296:CP material shortage: Buffer '01.04.00791 @ FC_FACTORY' has material shortage of 450
+297:CP material shortage: Buffer '01.04.00800 @ FC_FACTORY' has material shortage of 200
+298:CP material shortage: Buffer '03.01.03837 @ FC_FACTORY' has material shortage of 16
+299:CP material shortage: Buffer '03.01.03839 @ FC_FACTORY' has material shortage of 8
+300:CP material shortage: Buffer '03.01.03840 @ FC_FACTORY' has material shortage of 8
+301:CP material shortage: Buffer '03.01.06254 @ FC_FACTORY' has material shortage of 50
+302:CP material shortage: Buffer '03.01.06255 @ FC_FACTORY' has material shortage of 50
+305:Partitioned CP completed: 75 operation assignments optimized; FAS boundary dates preserved
+--- 工段4人员 前三天 ---
+ util_pct | load_h 
+----------+--------
+     94.9 |  546.4
+(1 row)
+
+--- 工段4按日 ---
+    day     | util_pct | load_h 
+------------+----------+--------
+ 2026-10-16 |     92.9 |  133.7
+ 2026-10-17 |     95.2 |  205.6
+ 2026-10-18 |     95.9 |  207.1
+ 2026-10-19 |     82.2 |  177.5
+ 2026-10-20 |     84.5 |  182.4
+ 2026-10-21 |     65.5 |  141.5
+ 2026-10-22 |     75.4 |  163.0
+(7 rows)
+
+--- 激活单交付/延期 ---
+  typ   | n  | full | none | late_full | ontime_full 
+--------+----+------+------+-----------+-------------
+ 未入库 | 14 |   14 |    0 |         0 |          14
+ 预警   | 70 |   70 |    0 |         3 |          67
+(2 rows)
+
+--- 预警延期 ---
+   item_id   | qty |    due     |    end     | late_h 
+-------------+-----+------------+------------+--------
+ 01.04.00647 | 530 | 2026-10-20 | 2026-10-22 |   27.6
+ 01.04.00792 | 467 | 2026-10-19 | 2026-10-21 |   26.9
+ 01.04.00791 | 480 | 2026-10-20 | 2026-10-21 |    2.9
+(3 rows)
+
+ open_n 
+--------
+     84
+(1 row)
+
+=== done 2026-10-22 17:09:56 ===

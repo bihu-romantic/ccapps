@@ -211,6 +211,16 @@ void SolverCreate::solve(const Demand* salesorder, void* v) {
     Date next_delivery_date = delivery_date;
     Demand* group_buster = nullptr;
     do {
+      // A synchronized retry must respect every member's accepted delivery
+      // window. Never let the outer group loop bypass the line-level limit.
+      if (isGroup && policy == Demand::POLICY_ALLTOGETHER &&
+          any_of(salesorderlines.begin(), salesorderlines.end(),
+                 [delivery_date](const Demand* line) {
+                   return delivery_date > line->getDue() + line->getMaxLateness();
+                 })) {
+        data->getCommandManager()->rollback(topcommand);
+        break;
+      }
       bool group_ok = true;
 
       for (auto l : salesorderlines) {
@@ -748,6 +758,8 @@ void SolverCreate::solve(const Demand* salesorder, void* v) {
           }
           break;
         } else if (next_delivery_date == Date::infiniteFuture) {
+          // No member of an all-together group may retain a partial promise.
+          data->getCommandManager()->rollback(topcommand);
           // Give it up
           if (loglevel > 1)
             logger << indentlevel << "Warning: Demand group '" << salesorder

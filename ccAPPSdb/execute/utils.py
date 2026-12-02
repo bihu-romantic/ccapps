@@ -3,6 +3,7 @@ import re
 import shutil
 import subprocess
 import sys
+from contextlib import contextmanager
 
 
 from django.conf import settings
@@ -10,6 +11,20 @@ from django.db import connections, DEFAULT_DB_ALIAS
 
 from ccAPPSdb.common.models import Scenario
 from ccAPPSdb.common.utils import get_databases
+
+
+@contextmanager
+def scenario_count_lock():
+    """Serialize count/configuration/registry changes across web workers.
+
+    Use a session lock because CREATE/DROP DATABASE requires autocommit.
+    """
+    with connections[DEFAULT_DB_ALIAS].cursor() as cursor:
+        cursor.execute("select pg_advisory_lock(%s)", [0x53434E434F554E54])
+        try:
+            yield
+        finally:
+            cursor.execute("select pg_advisory_unlock(%s)", [0x53434E434F554E54])
 
 
 # This function will update the number of scenarios in the djangosettings.py file.
@@ -36,7 +51,11 @@ def updateScenarioCount(addition=True):
     )
     if not addition and scenario_count - 1 < min_scenarios:
         return 1
-    if addition and scenario_count + 1 > max_scenarios:
+    # The default system database isn't a numbered scenario.
+    numbered_count = Scenario.objects.using(DEFAULT_DB_ALIAS).exclude(
+        name=DEFAULT_DB_ALIAS
+    ).count()
+    if addition and numbered_count >= max_scenarios:
         return 2
     if not addition:
         last_scenario = Scenario.objects.using(DEFAULT_DB_ALIAS).get(

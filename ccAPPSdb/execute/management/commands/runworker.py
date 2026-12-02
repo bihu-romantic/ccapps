@@ -275,7 +275,9 @@ class Command(BaseCommand):
                     if not task.started:
                         task.started = now
                     task.finished = now
-                    task.message = str(e)
+                    from ccAPPSdb.common.commands import planning_failure_message
+
+                    task.message = planning_failure_message(task.message, e)
                     task.save(using=database)
                     if "CCAPPS_TEST" not in os.environ:
                         logger.debug(

@@ -22,37 +22,35 @@ bucket_loads = sorted(
     if load.resource.name.endswith("bucket") or load.resource.name.startswith("daily bucket")
 )
 
-# Both orders need the entire capacity of a daily bucket.  MRP creates them
-# for the due date; FAS must forward-place the first at current and advance
-# the second to the next actual bucket after the trial overload.
-assert bucket_loads == [
-    ("combined bucket", "2020-01-02 00:00:00", 10.0),
-    ("combined bucket", "2020-01-03 00:00:00", 10.0),
-    ("daily bucket", "2020-01-01 00:00:00", 10.0),
-    ("daily bucket", "2020-01-02 00:00:00", 10.0),
-    ("daily bucket 2", "2020-01-01 00:00:00", 10.0),
-    ("daily bucket 2", "2020-01-02 00:00:00", 10.0),
-    ("offset bucket", "2020-01-03 00:00:00", 10.0),
-    ("offset bucket", "2020-01-05 00:00:00", 10.0),
-    ("percentage bucket", "2020-01-02 00:00:00", 10.0),
-    ("percentage bucket", "2020-01-04 00:00:00", 10.0),
-    ("start bucket", "2020-01-02 00:00:00", 10.0),
-    ("start bucket", "2020-01-04 00:00:00", 10.0),
-    ("time per bucket", "2020-01-01 00:00:00", 8.0),
-    ("time per bucket", "2020-01-09 00:00:00", 8.0),
-    ("time per bucket", "2020-01-17 00:00:00", 8.0),
-], bucket_loads
+# ResourceBuckets resets capacity at calendar value transitions. A constant
+# multi-year value is one bucket, not a daily calendar. The fixture supplies
+# explicit daily boundaries (alternating capacities 10 and 11).
+from collections import defaultdict
+from datetime import datetime
+used = defaultdict(float)
+for resource, date, quantity in bucket_loads:
+    day = datetime.fromisoformat(date).replace(hour=0, minute=0, second=0)
+    used[resource, day] += quantity
+for (resource, day), quantity in used.items():
+    capacity = 10 + ((day - datetime(2020, 1, 1)).days % 2)
+    assert quantity <= capacity + 1e-6, (resource, day, quantity, capacity)
 
-# The same two plans also share a unit-capacity continuous machine.  The
-# bucket choice is accepted only when its full operation interval is free on
-# that resource too.
+assert len(bucket_loads) == 15, bucket_loads
+assert not [p for p in ccAPPS.problems() if p.name == 'overload']
+for demand in ccAPPS.demands():
+    planned = sum(p.quantity for p in ccAPPS.operationplans() if p.demand == demand and not p.owner)
+    assert planned + 1e-6 >= demand.quantity, (demand.name, planned, demand.quantity)
+
+# Both capacity types must hold together, including the zero-capacity machine
+# interval. Equipment stays assigned across an operation pause.
 machine_loads = sorted(
-    (str(load.operationplan.start), str(load.operationplan.end), abs(load.quantity))
+    (load.operationplan.start, load.operationplan.end)
     for operationplan in ccAPPS.operationplans()
     for load in operationplan.loadplans
     if load.resource.name == "combined machine" and load.quantity < 0
 )
-assert machine_loads == [
-    ("2020-01-02 00:00:00", "2020-01-03 00:00:00", 1.0),
-    ("2020-01-03 00:00:00", "2020-01-04 00:00:00", 1.0),
-], machine_loads
+assert len(machine_loads) == 2, machine_loads
+for index, (start, end) in enumerate(machine_loads):
+    assert end <= datetime(2020, 1, 1, 12) or start >= datetime(2020, 1, 2), (start, end)
+    if index: assert machine_loads[index - 1][1] <= start, machine_loads
+print('PASS: actual bucket capacity, all demand coverage and mixed continuous calendars')

@@ -1,0 +1,4804 @@
+=== A/B ceil2 spliton lot_split=1 2026-10-23 11:46:56 ===
+UPDATE 1
+UPDATE 1
+UPDATE 84
+UPDATE 0
+TRUNCATE TABLE
+WARNING Warning: parameter forecast.calendar not set. No forecast will be calculated.
+INFO Start step 75 'Checking Measures'
+INFO Finished 'Checking Measures' in 0:00:00 
+
+INFO Start step 76 'Sanity check on the database'
+INFO Analyzed database
+INFO Finished 'Sanity check on the database' in 0:00:00 
+
+INFO Start step 78 'Check broken supply paths'
+INFO skipping search of broken supply
+INFO Finished 'Check broken supply paths' in 0:00:00 
+
+INFO Start step 79 'Checking Buckets'
+INFO Finished 'Checking Buckets' in 0:00:00 
+
+INFO Start step 90 'Importing parameters'
+INFO Current date: 2026-10-16 08:00:00
+INFO Finished 'Importing parameters' in 0:00:00 
+
+INFO Start step 90.25 'Load measures'
+INFO Loaded 12 measures in 0.00 seconds
+INFO Successfully compiled expressions
+INFO Finished 'Load measures' in 0:00:00 
+
+INFO Start step 90.5 'Setting database connection and cache'
+INFO Finished 'Setting database connection and cache' in 0:00:00 
+
+INFO Start step 91 'Importing locations'
+INFO Loaded 2 locations in 0.00 seconds
+INFO Finished 'Importing locations' in 0:00:00 
+
+INFO Start step 92 'Importing calendars'
+INFO Loaded 425 calendars in 0.00 seconds
+INFO Finished 'Importing calendars' in 0:00:00 
+
+INFO Start step 93 'Importing calendar buckets'
+INFO Loaded 14115 calendar buckets in 0.16 seconds
+INFO Finished 'Importing calendar buckets' in 0:00:00 
+
+INFO Start step 94 'Importing customers'
+INFO Loaded 1 customers in 0.00 seconds
+INFO Finished 'Importing customers' in 0:00:00 
+
+INFO Start step 94.5 'Importing resources'
+INFO Loaded 1042 resources in 0.63 seconds
+INFO Finished 'Importing resources' in 0:00:00 
+
+INFO Start step 95 'Importing suppliers'
+INFO Loaded 0 suppliers in 0.00 seconds
+INFO Finished 'Importing suppliers' in 0:00:00 
+
+INFO Start step 96 'Importing operations'
+INFO Loaded 4133 operations in 0.04 seconds
+INFO Finished 'Importing operations' in 0:00:00 
+
+INFO Start step 97 'Importing suboperations'
+INFO Loaded 2360 suboperations in 0.01 seconds
+INFO Finished 'Importing suboperations' in 0:00:00 
+
+INFO Start step 97.5 'Importing operation dependencies'
+INFO Loaded 0 operation dependencies in 0.00 seconds
+INFO Finished 'Importing operation dependencies' in 0:00:00 
+
+INFO Start step 98 'Importing items'
+INFO Loaded 11931 items in 0.12 seconds
+INFO Finished 'Importing items' in 0:00:00 
+
+INFO Start step 99 'Importing item suppliers'
+INFO Loaded 0 item suppliers in 0.00 seconds
+INFO Finished 'Importing item suppliers' in 0:00:00 
+
+INFO Start step 100 'Importing item distributions'
+INFO Loaded 0 item distributions in 0.00 seconds
+INFO Finished 'Importing item distributions' in 0:00:00 
+
+INFO Start step 101 'Importing buffers'
+INFO Loaded 11930 buffers in 0.08 seconds
+INFO Finished 'Importing buffers' in 0:00:00 
+
+INFO Start step 102 'Importing setup matrix rules'
+INFO Loaded 0 setup matrices in 0.00 seconds
+INFO Loaded 0 setup matrix rules in 0.00 seconds
+INFO Finished 'Importing setup matrix rules' in 0:00:00 
+
+INFO Start step 104 'Importing resources skills'
+INFO Loaded 0 resource skills in 0.00 seconds
+INFO Finished 'Importing resources skills' in 0:00:00 
+
+INFO Start step 105 'Importing operation materials'
+INFO Loaded 17059 operation materials in 0.08 seconds
+INFO Auto-update operation items...
+INFO Auto-update of 0 operation items in 0.00 seconds
+INFO Finished 'Importing operation materials' in 0:00:00 
+
+INFO Start step 105.5 'Associate calendars to the buffers'
+INFO Finished 'Associate calendars to the buffers' in 0:00:00 
+
+INFO Start step 106 'Importing operation resources'
+INFO Loaded 8199 resource loads in 0.04 seconds
+INFO Finished 'Importing operation resources' in 0:00:00 
+
+INFO Start step 107 'Importing demands'
+INFO Loaded 84 demands in 0.00 seconds
+INFO Finished 'Importing demands' in 0:00:00 
+
+INFO Start step 107.46 'Aggregate demand'
+INFO Aggregate - creating temp tables in 0.06 seconds
+INFO Aggregate - deleted 0 obsolete forecast buckets in 0.00 seconds
+INFO Aggregate - deleted 0 invalid combinations in 0.00 seconds
+INFO Aggregate - updating orders open/total in 0.02 seconds
+INFO Aggregate - pruned 0 empty records in 0.00 seconds
+INFO Aggregate - wrapping up in 0.01 seconds
+INFO Finished 'Aggregate demand' in 0:00:00 
+
+INFO Start step 199 'Initial plan problems'
+INFO Propagating work-in-progress status information
+Initial problems:
+     invalid data: 9013
+INFO Finished 'Initial plan problems' in 0:00:00 
+
+INFO Start step 200 '生成供应计划'
+INFO Applied FC SNP/lifecycle policy to 3301 operations (economic batch enabled)
+INFO Supply planning window ends at 2027-05-01 00:00:00
+INFO Complete-order priority window ends at 2026-10-19 08:00:00; later bottleneck-scope orders may split (61 pulled into window as fillers); near-term capped split on bottleneck scope (max 2 parts, 0 demands, 260 items / prefixes 01.52); economic batch on; demand rank 预警>未入库>备库
+INFO Loaded generic SNP partial-shipment policy for 11930 materials (84 due-date searches)
+INFO Preserving imported demand priority; complete orders are attempted first
+INFO FAS baseline for CP: expanding demand supply and scheduling forward
+INFO Plan type: 1
+INFO Constraints: capa,mfg_lt,po_lt
+INFO Supply solve timeout: hard=930s (loglimit=20000)
+INFO FAS SNP mop-up: 0 bottleneck tails after first pass (delivery map 71 demands)
+INFO Solver completed
+INFO Lifecycle production limits verified for 456 materials
+INFO FAS (CP baseline) plan committed
+INFO FAS remainder pass: froze 166 plans; scheduling 3 later demands through 2027-05-01 00:00:00
+INFO Standalone SolverFAS remainder pass committed
+INFO All open demands fully planned after FAS; entering CP
+INFO Starting CP-SAT on the FAS manufacturing plan
+INFO Running CP-SAT after FAS (all, horizon 3 days, objective lexicographic, throughput=personnel, lot_split=1)
+INFO CP entry: run_cp (no partition)
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+E0000 00:00:1792727223.626809  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=5.00e-01 s=21 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727223.717844  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=22 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727231.640932  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_precedences_lns (d=5.00e-01 s=23 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727239.487981  775285 cp_model_solver.cc:1618] Infeasible LNS solution! graph_arc_lns (d=7.07e-01 s=27 t=0.10 p=1.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727239.513091  775285 cp_model_solver.cc:1618] Infeasible LNS solution! graph_cst_lns (d=5.00e-01 s=28 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727239.537529  775285 cp_model_solver.cc:1618] Infeasible LNS solution! graph_dec_lns (d=5.00e-01 s=29 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727239.588687  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=30 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727239.739637  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=5.00e-01 s=32 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727240.737791  775286 cp_model_solver.cc:1618] Infeasible LNS solution! rnd_var_lns (d=7.07e-01 s=25 t=0.10 p=1.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727240.789302  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=5.00e-01 s=37 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727240.847584  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=38 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727240.923852  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=5.00e-01 s=43 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727240.983325  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=44 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727241.601826  775286 cp_model_solver.cc:1618] Infeasible LNS solution! graph_cst_lns (d=5.00e-01 s=48 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727241.677621  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=5.00e-01 s=50 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727241.737919  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=51 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727241.811335  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=5.00e-01 s=56 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727241.859085  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=57 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727242.922532  775285 cp_model_solver.cc:1618] Infeasible LNS solution! graph_var_lns (d=7.07e-01 s=33 t=0.10 p=1.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727242.944280  775285 cp_model_solver.cc:1618] Infeasible LNS solution! graph_dec_lns (d=5.00e-01 s=62 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727243.013438  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=5.00e-01 s=63 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727243.063203  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=64 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727243.193272  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=5.00e-01 s=72 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727243.244912  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=73 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727243.342565  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=5.00e-01 s=79 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727243.394388  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=80 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727243.547850  775286 cp_model_solver.cc:1618] Infeasible LNS solution! graph_var_lns (d=7.07e-01 s=60 t=0.10 p=1.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727243.573197  775286 cp_model_solver.cc:1618] Infeasible LNS solution! graph_dec_lns (d=5.00e-01 s=85 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727243.626476  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=5.00e-01 s=86 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727243.668777  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=87 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727243.772174  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=5.00e-01 s=92 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727243.821835  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=93 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727243.959650  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=5.00e-01 s=98 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727244.001733  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=99 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727245.120096  775285 cp_model_solver.cc:1618] Infeasible LNS solution! graph_cst_lns (d=5.00e-01 s=84 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727245.169360  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=5.00e-01 s=104 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727245.213500  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=105 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727246.010928  775286 cp_model_solver.cc:1618] Infeasible LNS solution! rnd_cst_lns (d=7.07e-01 s=102 t=0.10 p=1.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727246.055632  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=5.00e-01 s=110 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727246.107190  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=111 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727246.985370  775285 cp_model_solver.cc:1618] Infeasible LNS solution! graph_dec_lns (d=7.07e-01 s=109 t=0.10 p=1.00 stall=1 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727247.060789  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=116 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727247.165239  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=119 t=0.10 p=1.00 stall=1 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727247.221983  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=120 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727247.353047  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=123 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727247.393751  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=124 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727247.435606  775286 cp_model_solver.cc:1618] Infeasible LNS solution! graph_dec_lns (d=7.07e-01 s=114 t=0.10 p=1.00 stall=1 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727247.503361  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=127 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727247.506567  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=128 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727247.600211  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=131 t=0.10 p=1.00 stall=1 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727247.631691  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=132 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727247.736874  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=135 t=0.10 p=1.00 stall=1 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727247.761502  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=136 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727247.843085  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=139 t=0.10 p=1.00 stall=1 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727247.852371  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=140 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727249.219484  775285 cp_model_solver.cc:1618] Infeasible LNS solution! rnd_cst_lns (d=7.07e-01 s=149 t=0.10 p=1.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727249.350818  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=150 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727249.398962  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=151 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727249.536414  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=154 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727249.592895  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=155 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727249.740620  775286 cp_model_solver.cc:1618] Infeasible LNS solution! rnd_cst_lns (d=7.07e-01 s=146 t=0.10 p=1.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727249.764787  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=158 t=0.10 p=1.00 stall=1 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727249.784656  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=159 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727249.835254  775286 cp_model_solver.cc:1618] Infeasible LNS solution! graph_cst_lns (d=5.00e-01 s=164 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727250.113952  775285 cp_model_solver.cc:1618] Infeasible LNS solution! graph_cst_lns (d=5.00e-01 s=166 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727250.168443  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=167 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727250.222652  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=168 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727250.404831  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=171 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727250.467626  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=172 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727250.547772  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=175 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727250.601806  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=176 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727251.223219  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_intervals_lns (d=2.93e-01 s=165 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727251.651650  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=183 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727251.701618  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=184 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727251.775023  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=187 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727251.823432  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=188 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727252.356920  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=192 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727252.399242  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=193 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727252.427648  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=196 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727252.442229  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=197 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727252.600898  775285 cp_model_solver.cc:1618] Infeasible LNS solution! graph_dec_lns (d=7.07e-01 s=200 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727252.644891  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=203 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727252.689956  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=204 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727252.882654  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=207 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727252.949179  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=208 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727254.041983  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=213 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727254.092002  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=214 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727255.437797  775285 cp_model_solver.cc:1618] Infeasible LNS solution! graph_dec_lns (d=7.07e-01 s=212 t=0.10 p=1.00 stall=1 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727255.490729  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=218 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727255.507361  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=219 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727255.566252  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=222 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727255.574904  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=223 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727255.626250  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=226 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727255.678096  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=227 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727255.740146  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=230 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727255.750738  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=231 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727255.911344  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=235 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727255.960059  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=236 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727256.028917  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=239 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727256.081602  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=240 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727256.168689  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=243 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727256.214665  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=244 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727256.291051  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=247 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727256.348822  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=248 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727256.460517  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=251 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727256.511847  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=252 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727256.671804  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=255 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727256.763393  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=256 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727256.807894  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_intervals_lns (d=2.93e-01 s=234 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727256.858732  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=259 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727256.888376  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=260 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727256.942129  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=263 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727256.958837  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=264 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727257.060532  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=7.07e-01 s=267 t=0.10 p=1.00 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727257.112451  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=5.00e-01 s=268 t=0.10 p=0.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727257.159542  775285 cp_model_solver.cc:1618] Infeasible LNS solution! graph_cst_lns (d=5.19e-01 s=340 t=0.10 p=0.50 stall=4 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727257.617095  775285 cp_model_solver.cc:1618] Infeasible LNS solution! graph_cst_lns (d=5.19e-01 s=347 t=0.10 p=0.50 stall=4 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727257.675555  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=8.14e-01 s=349 t=0.10 p=1.00 stall=2 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727259.172605  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=8.76e-01 s=362 t=0.10 p=1.00 stall=3 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727259.656535  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_intervals_lns (d=6.41e-01 s=355 t=0.10 p=0.67 stall=2 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727260.934704  775285 cp_model_solver.cc:1618] Infeasible LNS solution! rnd_cst_lns (d=7.07e-01 s=373 t=0.10 p=1.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727260.955447  775286 cp_model_solver.cc:1618] Infeasible LNS solution! graph_var_lns (d=7.07e-01 s=367 t=0.10 p=1.00 stall=0 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727261.166452  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=9.81e-01 s=396 t=0.10 p=1.00 stall=9 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727261.456050  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=9.86e-01 s=404 t=0.10 p=1.00 stall=10 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727261.529231  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=9.89e-01 s=415 t=0.10 p=1.00 stall=11 h=stalling) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727261.558360  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=9.91e-01 s=416 t=0.10 p=1.00 stall=12 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727261.708457  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=9.93e-01 s=429 t=0.10 p=1.00 stall=13 h=stalling) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727263.440183  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=9.93e-01 s=476 t=0.10 p=1.00 stall=13 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727263.523279  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=9.96e-01 s=477 t=0.10 p=1.00 stall=15 h=stalling) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727264.357082  775286 cp_model_solver.cc:1618] Infeasible LNS solution! rnd_cst_lns (d=7.07e-01 s=474 t=0.10 p=1.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727267.121964  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_intervals_lns (d=6.41e-01 s=497 t=0.10 p=0.67 stall=2 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727268.010017  775285 cp_model_solver.cc:1618] Infeasible LNS solution! graph_var_lns (d=7.07e-01 s=491 t=0.10 p=1.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727270.891015  775286 cp_model_solver.cc:1618] Infeasible LNS solution! graph_dec_lns (d=8.49e-01 s=536 t=0.10 p=0.80 stall=5 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727271.147676  775285 cp_model_solver.cc:1618] Infeasible LNS solution! graph_cst_lns (d=6.36e-01 s=523 t=0.10 p=0.57 stall=7 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727271.390307  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=9.99e-01 s=549 t=0.10 p=1.00 stall=24 h=stalling) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727271.763657  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=9.99e-01 s=553 t=0.10 p=1.00 stall=23 h=stalling) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727271.982222  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=9.99e-01 s=559 t=0.10 p=1.00 stall=25 h=stalling) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727275.065341  775285 cp_model_solver.cc:1618] Infeasible LNS solution! graph_arc_lns (d=7.07e-01 s=584 t=0.10 p=1.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727275.159387  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=1.00e+00 s=587 t=0.10 p=1.00 stall=28 h=stalling) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727275.332864  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=1.00e+00 s=597 t=0.10 p=1.00 stall=29 h=stalling) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727275.374231  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=1.00e+00 s=596 t=0.10 p=1.00 stall=29 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727276.614366  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=1.00e+00 s=607 t=0.10 p=1.00 stall=30 h=stalling) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727276.840037  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=1.00e+00 s=615 t=0.10 p=1.00 stall=31 h=stalling) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727276.948920  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=1.00e+00 s=622 t=0.10 p=1.00 stall=32 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727280.549492  775285 cp_model_solver.cc:1618] Infeasible LNS solution! graph_dec_lns (d=8.90e-01 s=636 t=0.10 p=0.83 stall=6 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727280.841638  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=1.00e+00 s=659 t=0.10 p=1.00 stall=38 h=stalling) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727282.646914  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_intervals_lns (d=6.41e-01 s=647 t=0.10 p=0.67 stall=2 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727283.229969  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=1.00e+00 s=671 t=0.10 p=1.00 stall=39 h=stalling) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727284.104966  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=1.00e+00 s=695 t=0.10 p=1.00 stall=49 h=stalling) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727284.564753  775286 cp_model_solver.cc:1618] Infeasible LNS solution! rnd_cst_lns (d=6.92e-01 s=737 t=0.10 p=0.67 stall=2 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727287.485582  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=1.00e+00 s=759 t=0.10 p=1.00 stall=48 h=stalling) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727290.160677  775286 cp_model_solver.cc:1618] Infeasible LNS solution! graph_var_lns (d=7.07e-01 s=762 t=0.10 p=1.00 stall=0 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727290.752102  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=1.00e+00 s=779 t=0.10 p=1.00 stall=56 h=stalling) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10200000000000001
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727291.289012  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=1.00e+00 s=785 t=0.10 p=1.00 stall=52 h=stalling) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10200000000000001
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727291.452613  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=1.00e+00 s=789 t=0.10 p=1.00 stall=52 h=stalling) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10200000000000001
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727292.043018  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=1.00e+00 s=792 t=0.10 p=1.00 stall=58 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10200000000000001
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727292.487929  775285 cp_model_solver.cc:1618] Infeasible LNS solution! graph_cst_lns (d=5.15e-01 s=806 t=0.10 p=0.50 stall=8 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727294.908162  775285 cp_model_solver.cc:1618] Infeasible LNS solution! graph_cst_lns (d=5.15e-01 s=810 t=0.10 p=0.50 stall=8 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727295.237961  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=1.00e+00 s=833 t=0.10 p=1.00 stall=57 h=stalling) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10200000000000001
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727295.411826  775286 cp_model_solver.cc:1618] Infeasible LNS solution! graph_cst_lns (d=5.15e-01 s=823 t=0.10 p=0.50 stall=8 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727295.699304  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=1.00e+00 s=841 t=0.10 p=1.00 stall=58 h=stalling) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10200000000000001
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727295.816094  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=1.00e+00 s=836 t=0.10 p=1.00 stall=63 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10200000000000001
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727296.228792  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=1.00e+00 s=844 t=0.10 p=1.00 stall=64 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10200000000000001
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727296.236317  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=1.00e+00 s=853 t=0.10 p=1.00 stall=60 h=stalling) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10200000000000001
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727299.038426  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_precedences_lns (d=2.79e-01 s=877 t=0.10 p=0.33 stall=3 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727301.856093  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=1.00e+00 s=881 t=0.10 p=1.00 stall=65 h=stalling) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10200000000000001
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727302.166575  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_intervals_lns (d=6.41e-01 s=878 t=0.10 p=0.67 stall=2 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727307.815979  775285 cp_model_solver.cc:1618] Infeasible LNS solution! graph_arc_lns (d=7.21e-01 s=888 t=0.10 p=0.67 stall=2 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727307.924702  775286 cp_model_solver.cc:1618] Infeasible LNS solution! graph_arc_lns (d=7.21e-01 s=889 t=0.10 p=0.67 stall=2 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727314.003434  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=1.00e+00 s=930 t=0.10 p=1.00 stall=82 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10200000000000001
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727314.035192  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=1.00e+00 s=931 t=0.10 p=1.00 stall=75 h=stalling) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10200000000000001
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727314.181666  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=1.00e+00 s=937 t=0.10 p=1.00 stall=83 h=stalling) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10200000000000001
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727314.330491  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=1.00e+00 s=943 t=0.10 p=1.00 stall=77 h=stalling) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10200000000000001
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727314.793003  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=1.00e+00 s=950 t=0.10 p=1.00 stall=85 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10200000000000001
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727315.110794  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=1.00e+00 s=962 t=0.10 p=1.00 stall=87 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10200000000000001
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727316.542073  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=1.00e+00 s=1008 t=0.10 p=1.00 stall=97 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10200000000000001
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727316.705539  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=1.00e+00 s=1013 t=0.10 p=1.00 stall=93 h=stalling) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10200000000000001
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727318.102133  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=1.00e+00 s=1021 t=0.10 p=1.00 stall=99 h=stalling) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10200000000000001
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727318.193037  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=1.00e+00 s=1022 t=0.10 p=1.00 stall=94 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10200000000000001
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727318.675370  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=1.00e+00 s=1038 t=0.10 p=1.00 stall=97 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10200000000000001
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727318.844777  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=1.00e+00 s=1042 t=0.10 p=1.00 stall=97 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10200000000000001
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727322.635940  775286 cp_model_solver.cc:1618] Infeasible LNS solution! graph_cst_lns (d=6.32e-01 s=1060 t=0.10 p=0.56 stall=9 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727323.845684  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=1.00e+00 s=1119 t=0.10 p=1.00 stall=101 h=stalling) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10200000000000001
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727324.767713  775285 cp_model_solver.cc:1618] Infeasible LNS solution! graph_cst_lns (d=6.32e-01 s=1068 t=0.10 p=0.56 stall=9 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727325.905683  775286 cp_model_solver.cc:1618] Infeasible LNS solution! graph_var_lns (d=7.21e-01 s=1123 t=0.10 p=0.67 stall=2 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727326.243330  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=1.00e+00 s=1157 t=0.10 p=1.00 stall=110 h=stalling) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10404000000000001
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727326.312472  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=1.00e+00 s=1158 t=0.10 p=1.00 stall=102 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10404000000000001
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727326.453336  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=1.00e+00 s=1162 t=0.10 p=1.00 stall=110 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10404000000000001
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727328.569383  775285 cp_model_solver.cc:1618] Infeasible LNS solution! graph_var_lns (d=7.21e-01 s=1125 t=0.10 p=0.67 stall=2 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727333.246267  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_time_window_lns (d=1.00e+00 s=1218 t=0.10 p=1.00 stall=120 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10404000000000001
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727333.835599  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=1.00e+00 s=1246 t=0.10 p=1.00 stall=117 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10404000000000001
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727333.990120  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=1.00e+00 s=1251 t=0.10 p=1.00 stall=117 h=stalling) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10404000000000001
+search_branching: PORTFOLIO_SEARCH
+cp_model_presolve: true
+stop_after_first_solution: false
+search_random_variable_pool_size: 5
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_stalling"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727334.122407  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=1.00e+00 s=1256 t=0.10 p=1.00 stall=117 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10404000000000001
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727334.795062  775286 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_resource_windows_lns (d=1.00e+00 s=1276 t=0.10 p=1.00 stall=120 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.10404000000000001
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727334.943213  775285 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_intervals_lns (d=6.41e-01 s=1205 t=0.10 p=0.67 stall=2 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727335.274849  775286 cp_model_solver.cc:1618] Infeasible LNS solution! rnd_var_lns (d=5.38e-01 s=1295 t=0.10 p=0.50 stall=1 h=base) [hint] solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727338.334514  775286 cp_model_solver.cc:1618] Infeasible LNS solution! rnd_var_lns (d=6.92e-01 s=1306 t=0.10 p=0.67 stall=2 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+E0000 00:00:1792727340.483739  775285 cp_model_solver.cc:1618] Infeasible LNS solution! graph_dec_lns (d=7.39e-01 s=1317 t=0.10 p=0.56 stall=9 h=base) solved with params goo.gle/debugproto    
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+INFO Finished '生成供应计划' in 0:02:01 
+
+INFO Start step 400 'Erasing previous plan'
+INFO Finished 'Erasing previous plan' in 0:00:00 
+
+INFO Start step 401 'G'
+INFO Start step export2 1 'Exporting resource plans'
+INFO Start step export1 1 'Exporting operationplans'
+INFO Finished 'Exporting operationplans' in 0:00:00 
+INFO Start step export1 2 'Exporting operationplan materials'
+INFO Finished 'Exporting operationplan materials' in 0:00:00 
+INFO Start step export1 3 'Exporting operationplan resources'
+INFO Finished 'Exporting operationplan resources' in 0:00:00 
+INFO Start step export1 4 'Exporting demand pegging'
+INFO Finished 'Exporting demand pegging' in 0:00:00 
+INFO Start step export1 5 'Compute period of cover'
+INFO Finished 'Exporting resource plans' in 0:00:00 
+INFO Start step export2 2 'Exporting problems'
+INFO Finished 'Exporting problems' in 0:00:00 
+INFO Start step export2 3 'Exporting constraints'
+INFO Finished 'Exporting constraints' in 0:00:00 
+INFO Finished 'Compute period of cover' in 0:00:00 
+INFO Finished 'G' in 0:00:01 
+
+INFO Start step 401.95 'Generate quote from plan costs'
+INFO Generating quotes for quotation demands...
+INFO No quotation demands found.
+INFO Finished 'Generate quote from plan costs' in 0:00:00 
+
+INFO Start step 402 'Show plan statistics'
+INFO Table operationplan: 2646 records
+INFO Table operationplanmaterial: 3059 records
+INFO Table operationplanresource: 293 records
+INFO Table out_constraint: 0 records
+INFO Table out_problem: 9013 records
+INFO Table out_resourceplan: 69664 records
+INFO Finished 'Show plan statistics' in 0:00:00 
+
+INFO Start step 403 'Archiving of data snapshot'
+Skipping archiving: missing or invalid 'archive.frequency' parameter
+INFO Finished 'Archiving of data snapshot' in 0:00:00 
+
+INFO Start step 450 'Updates last_currentdate parameter'
+INFO Finished 'Updates last_currentdate parameter' in 0:00:00 
+
+INFO Start step 530 'Update item and resource metrics'
+INFO Finished 'Update item and resource metrics' in 0:00:00 
+
+INFO Finished planning at 11:49:02
+EXIT:0
+ENGINE=logs/CCAPPS_scenario8-20261023114656.log
+298:CP XOR split prepare: begin (cp.lot_split=1)
+299:CP XOR split prepare: candidates=252 group=0
+300:CP XOR split prepare: eligible_lots=11 max=20 no_demand_skip=170
+301:CP XOR split eligible: demand='FC_UNIN_QY_01.04.00792_SCQY2610000136_R00071' operation='FC_UNIN_OP_R00071_01.04.00792_1P1' qty=600 processing_h=12.6667 snp=30 economic=0 preferred_chunk=300
+302:CP XOR split eligible: demand='FC_UNIN_QY_01.04.00978_SCQY2610000136_R00374' operation='FC_UNIN_OP_R00374_01.04.00978_1P1' qty=600 processing_h=12.6667 snp=15 economic=0 preferred_chunk=300
+303:CP XOR split eligible: demand='FC_UNIN_QYJG_01.04.00652_WWDDQYJG2610106592_R00268' operation='FC_UNIN_OP_R00268_01.04.00652' qty=440 processing_h=7.57778 snp=50 economic=0 preferred_chunk=250
+304:CP XOR split eligible: demand='FC_UNIN_QYJG_01.04.00605_WWDDQYJG2610106592_R00287' operation='FC_UNIN_OP_R00287_01.04.00605_1P1' qty=440 processing_h=7.57778 snp=50 economic=0 preferred_chunk=250
+305:CP XOR split eligible: demand='FC_UNIN_QY_01.04.00776_SCQY2610000136_R00196' operation='FC_UNIN_OP_R00196_01.04.00776_1P1' qty=300 processing_h=6.33333 snp=1 economic=0 preferred_chunk=150
+306:CP XOR split eligible: demand='FC_UNIN_QYJG_01.04.00800_WWDDQYJG2610106513_R00122' operation='FC_UNIN_OP_R00122_01.04.00800_1P1' qty=360 processing_h=6.2 snp=60 economic=0 preferred_chunk=180
+307:CP XOR split eligible: demand='FC_UNIN_QYJG_01.04.00608_WWDDQYJG2610106638_R00286' operation='FC_UNIN_OP_R00286_01.04.00608_1P1' qty=300 processing_h=5.16667 snp=80 economic=0 preferred_chunk=160
+308:CP XOR split eligible: demand='FC_UNIN_QY_01.04.00698_SCQY2610000136_R00224' operation='FC_UNIN_OP_R00224_01.04.00698_1P1' qty=150 processing_h=2.625 snp=30 economic=0 preferred_chunk=90
+309:CP XOR split eligible: demand='FC_UNIN_QY_01.04.00774_SCQY2610000165_R00190' operation='FC_UNIN_OP_R00190_01.04.00774_1P1' qty=60 processing_h=1.26667 snp=1 economic=0 preferred_chunk=30
+310:CP XOR split eligible: demand='FC_UNIN_QYJG_01.04.00120B_WWDDQYJG2610106628_R00269' operation='FC_UNIN_OP_R00269_01.04.00120B_1P1' qty=40 processing_h=0.688889 snp=1 economic=0 preferred_chunk=20
+311:CP XOR split eligible: demand='FC_UNIN_QYJG_01.04.00691B_WWDDQYJG2610106639_R00203' operation='FC_UNIN_OP_R00203_01.04.00691B_1P1' qty=10 processing_h=0.172222 snp=1 economic=0 preferred_chunk=5
+312:CP XOR split cuts: demand='FC_UNIN_QY_01.04.00792_SCQY2610000136_R00071' rule=exact-long head_qty=120,240,360,480
+313:CP XOR split cuts: demand='FC_UNIN_QY_01.04.00978_SCQY2610000136_R00374' rule=exact-long head_qty=120,240,360,480
+314:CP XOR split cuts: demand='FC_UNIN_QYJG_01.04.00652_WWDDQYJG2610106592_R00268' rule=snp head_qty=100,200,250,350
+315:CP XOR split cuts: demand='FC_UNIN_QYJG_01.04.00605_WWDDQYJG2610106592_R00287' rule=snp head_qty=100,200,250,350
+316:CP XOR split cuts: demand='FC_UNIN_QY_01.04.00776_SCQY2610000136_R00196' rule=snp head_qty=150
+317:CP XOR split cuts: demand='FC_UNIN_QYJG_01.04.00800_WWDDQYJG2610106513_R00122' rule=snp head_qty=120,180,240
+318:CP XOR split cuts: demand='FC_UNIN_QYJG_01.04.00608_WWDDQYJG2610106638_R00286' rule=snp head_qty=80,160
+319:CP XOR split cuts: demand='FC_UNIN_QY_01.04.00698_SCQY2610000136_R00224' rule=snp head_qty=30,60,90,120
+320:CP XOR split cuts: demand='FC_UNIN_QY_01.04.00774_SCQY2610000165_R00190' rule=snp head_qty=30
+321:CP XOR split cuts: demand='FC_UNIN_QYJG_01.04.00120B_WWDDQYJG2610106628_R00269' rule=snp head_qty=20
+322:CP XOR split cuts: demand='FC_UNIN_QYJG_01.04.00691B_WWDDQYJG2610106639_R00203' rule=snp head_qty=5
+323:CP XOR split prepare: 11 lots, 29 cut-points (one-cut each), max_lots=20 max_cuts=4, exact>8h, snp0_skip=70, no_demand_skip=170
+324:CP XOR split schedulable: head=28 tail=28 locked_head=0 locked_tail=0
+325:CP XOR split model tasks: whole=11 head=28 tail=28
+331:CP XOR split constraints: 10 lots, cut_choices=28
+338:CP XOR split seed roots: whole=11 partial_or_absent=0
+341:CP-SAT status=2 wall=120.256s goal=lex_tardy_early
+343:CP lexicographic export tardiness=0 earlyPersonnel=2316524 makespan=611362 maxLoad=385321
+344:CP XOR split export: kept_whole=8 kept_parts=3 pending_groups=0
+348:CP post-check material=0 inventory=0 capacity=0 resource=0 mo_missing_result=0/99
+     d      | util | load_h | avail_h 
+------------+------+--------+---------
+ 2026-10-16 | 98.8 |  142.3 |   144.0
+ 2026-10-17 | 98.7 |  213.1 |   216.0
+ 2026-10-18 | 92.2 |  199.1 |   216.0
+(3 rows)
+
+ util_3d | load_h | idle_h 
+---------+--------+--------
+    96.3 |  554.5 |   21.5
+(1 row)
+
+ late_all | underplanned 
+----------+--------------
+        4 |            3
+(1 row)
+
+=== done spliton 2026-10-23 11:49:02 ===

@@ -1,0 +1,58 @@
+{
+  "BOM.xlsx": {
+    "data_rows": 14206,
+    "sha256": "281c3255e3fcf15f55bb22b0f8b8ccc317b2bb4ca07bed4bc1829159b83ab5ca"
+  },
+  "人数.xlsx": {
+    "data_rows": 30,
+    "sha256": "24a16ee1db264a6e73fb95c70ce3572ce5893aa48d02c78dd39bc274caf5bad4"
+  },
+  "备库需求.xlsx": {
+    "data_rows": 746,
+    "sha256": "69e1aeda1885fc4ae39a83977754994ed362d16a277626d8bef6857c5d2302e8"
+  },
+  "库存.xlsx": {
+    "data_rows": 3071,
+    "sha256": "2202b2066358bb248fbf172c8a0fa5193ddb00d80ec457fd063ae1d39bf5180f"
+  },
+  "报警表.xlsx": {
+    "data_rows": 2134,
+    "sha256": "1ae1608160863989d67a34aabbc89c0e116dc14fa88a2ea3016f780938e9f57f"
+  },
+  "未入库.xlsx": {
+    "data_rows": 484,
+    "sha256": "c3725679f51def621a2afa0fec6f76d665c96def9835d20697542e6632565888"
+  },
+  "未领料.xlsx": {
+    "data_rows": 1633,
+    "sha256": "b8d3b963cb438b376ee9da3c309d74cfa870bc01c89a1ab2c2b5018ba8027499"
+  },
+  "机台.xlsx": {
+    "data_rows": 70,
+    "sha256": "f923224c545f67f7cde06a63e17b4a2bd0f5b6e4d11781105e022c81e6b17bed"
+  },
+  "标准工时.xlsx": {
+    "data_rows": 5156,
+    "sha256": "591ef3e4a9957166ddfca51c08d2ff9fbabf829a5da0ad5f8afa3e6cebefb856"
+  },
+  "模具.xlsx": {
+    "data_rows": 923,
+    "sha256": "716c81bfc416b1024127498c3a2718086b1188893925b3ba9d6ede8407ed57fd"
+  },
+  "物料.xlsx": {
+    "data_rows": 15511,
+    "sha256": "c1af7910809d84a5f2ed248e4ec388a62616a3df7db93e7cbbc68e225887b164"
+  },
+  "物料到货计划.xlsx": {
+    "data_rows": 0,
+    "sha256": "befefa6596bf45226f8949669638d4ec8dc939f149fcdc4c873511564de2912c"
+  },
+  "物料机台对照表.xlsx": {
+    "data_rows": 2456,
+    "sha256": "511806a9565066ec1573744ee14a2e6bb156947aacd2e82658d220e6bd1134fc"
+  },
+  "物料模具对照表.xlsx": {
+    "data_rows": 3512,
+    "sha256": "5cea2e8af7da7602f9e0b592d418a822148609bbff6a296cb805a94affab1543"
+  }
+}

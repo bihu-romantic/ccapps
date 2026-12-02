@@ -1,0 +1,194 @@
+=== FAS 2026-10-26 18:06:46 DB=ccapps7 ===
+WARNING Warning: parameter forecast.calendar not set. No forecast will be calculated.
+INFO Start step 75 'Checking Measures'
+INFO Finished 'Checking Measures' in 0:00:00 
+
+INFO Start step 76 'Sanity check on the database'
+INFO Analyzed database
+INFO Finished 'Sanity check on the database' in 0:00:00 
+
+INFO Start step 78 'Check broken supply paths'
+INFO skipping search of broken supply
+INFO Finished 'Check broken supply paths' in 0:00:00 
+
+INFO Start step 79 'Checking Buckets'
+INFO Finished 'Checking Buckets' in 0:00:00 
+
+INFO Start step 90 'Importing parameters'
+INFO Current date: 2026-10-16 08:00:00
+INFO Finished 'Importing parameters' in 0:00:00 
+
+INFO Start step 90.25 'Load measures'
+INFO Loaded 12 measures in 0.00 seconds
+INFO Successfully compiled expressions
+INFO Finished 'Load measures' in 0:00:00 
+
+INFO Start step 90.5 'Setting database connection and cache'
+INFO Finished 'Setting database connection and cache' in 0:00:00 
+
+INFO Start step 91 'Importing locations'
+INFO Loaded 2 locations in 0.00 seconds
+INFO Finished 'Importing locations' in 0:00:00 
+
+INFO Start step 92 'Importing calendars'
+INFO Loaded 425 calendars in 0.01 seconds
+INFO Finished 'Importing calendars' in 0:00:00 
+
+INFO Start step 93 'Importing calendar buckets'
+INFO Loaded 14115 calendar buckets in 0.16 seconds
+INFO Finished 'Importing calendar buckets' in 0:00:00 
+
+INFO Start step 94 'Importing customers'
+INFO Loaded 1 customers in 0.00 seconds
+INFO Finished 'Importing customers' in 0:00:00 
+
+INFO Start step 94.5 'Importing resources'
+INFO Loaded 1042 resources in 0.53 seconds
+INFO Finished 'Importing resources' in 0:00:00 
+
+INFO Start step 95 'Importing suppliers'
+INFO Loaded 0 suppliers in 0.00 seconds
+INFO Finished 'Importing suppliers' in 0:00:00 
+
+INFO Start step 96 'Importing operations'
+INFO Loaded 4133 operations in 0.06 seconds
+INFO Finished 'Importing operations' in 0:00:00 
+
+INFO Start step 97 'Importing suboperations'
+INFO Loaded 2360 suboperations in 0.01 seconds
+INFO Finished 'Importing suboperations' in 0:00:00 
+
+INFO Start step 97.5 'Importing operation dependencies'
+INFO Loaded 0 operation dependencies in 0.00 seconds
+INFO Finished 'Importing operation dependencies' in 0:00:00 
+
+INFO Start step 98 'Importing items'
+INFO Loaded 11931 items in 0.11 seconds
+INFO Finished 'Importing items' in 0:00:00 
+
+INFO Start step 99 'Importing item suppliers'
+INFO Loaded 0 item suppliers in 0.00 seconds
+INFO Finished 'Importing item suppliers' in 0:00:00 
+
+INFO Start step 100 'Importing item distributions'
+INFO Loaded 0 item distributions in 0.00 seconds
+INFO Finished 'Importing item distributions' in 0:00:00 
+
+INFO Start step 101 'Importing buffers'
+INFO Loaded 11930 buffers in 0.10 seconds
+INFO Finished 'Importing buffers' in 0:00:00 
+
+INFO Start step 102 'Importing setup matrix rules'
+INFO Loaded 0 setup matrices in 0.00 seconds
+INFO Loaded 0 setup matrix rules in 0.00 seconds
+INFO Finished 'Importing setup matrix rules' in 0:00:00 
+
+INFO Start step 104 'Importing resources skills'
+INFO Loaded 0 resource skills in 0.00 seconds
+INFO Finished 'Importing resources skills' in 0:00:00 
+
+INFO Start step 105 'Importing operation materials'
+INFO Loaded 17059 operation materials in 0.09 seconds
+INFO Auto-update operation items...
+INFO Auto-update of 0 operation items in 0.00 seconds
+INFO Finished 'Importing operation materials' in 0:00:00 
+
+INFO Start step 105.5 'Associate calendars to the buffers'
+INFO Finished 'Associate calendars to the buffers' in 0:00:00 
+
+INFO Start step 106 'Importing operation resources'
+INFO Loaded 8199 resource loads in 0.04 seconds
+INFO Finished 'Importing operation resources' in 0:00:00 
+
+INFO Start step 107 'Importing demands'
+INFO Loaded 2618 demands in 0.03 seconds
+INFO Finished 'Importing demands' in 0:00:00 
+
+INFO Start step 107.46 'Aggregate demand'
+INFO Aggregate - creating temp tables in 0.06 seconds
+INFO Aggregate - deleted 0 obsolete forecast buckets in 0.00 seconds
+INFO Aggregate - deleted 0 invalid combinations in 0.00 seconds
+INFO Aggregate - updating orders open/total in 0.03 seconds
+INFO Aggregate - pruned 0 empty records in 0.00 seconds
+INFO Aggregate - wrapping up in 0.01 seconds
+INFO Finished 'Aggregate demand' in 0:00:00 
+
+INFO Start step 108 'Importing operationplans'
+INFO Loaded 0 manufacturing orders, 0 purchase orders, 0 distribution orders and 0 deliveries in 0.01 seconds
+INFO Finished 'Importing operationplans' in 0:00:00 
+
+INFO Start step 109 'Importing operationplanmaterials'
+INFO Loaded 0 operationplanmaterials in 0.00 seconds
+INFO Finished 'Importing operationplanmaterials' in 0:00:00 
+
+INFO Start step 199 'Initial plan problems'
+INFO Propagating work-in-progress status information
+Initial problems:
+     invalid data: 9013
+INFO Finished 'Initial plan problems' in 0:00:00 
+
+INFO Start step 200 '生成供应计划'
+INFO Applied FC SNP/lifecycle policy to 3301 operations (economic batch enabled)
+INFO Supply planning window ends at 2026-10-30 00:00:00
+INFO FAS minshipment assign kinds: complete=661, economic_whole=1630, exact_whole=327
+INFO Complete-order priority window ends at 2026-10-19 08:00:00; later bottleneck-scope orders may split (858 pulled into window as fillers, 511 bottleneck fillers kept later); FAS lot_split=off; demand rank 预警>未入库>备库
+INFO Loaded generic SNP partial-shipment policy for 11930 materials (2618 due-date searches)
+INFO Preserving imported demand priority; complete orders are attempted first
+INFO Standalone FAS: expanding demand supply and scheduling forward
+INFO Plan type: 1
+INFO Constraints: capa,mfg_lt,po_lt
+INFO Supply solve timeout: hard=930s (loglimit=20000)
+INFO Solver completed
+INFO Lifecycle production limits verified for 456 materials
+INFO Standalone SolverFAS plan committed
+INFO Finished '生成供应计划' in 0:00:04 
+
+INFO Start step 400 'Erasing previous plan'
+INFO Finished 'Erasing previous plan' in 0:00:00 
+
+INFO Start step 401 'G'
+INFO Start step export2 1 'Exporting resource plans'
+INFO Start step export1 1 'Exporting operationplans'
+INFO Finished 'Exporting resource plans' in 0:00:00 
+INFO Start step export2 2 'Exporting problems'
+INFO Finished 'Exporting problems' in 0:00:00 
+INFO Start step export2 3 'Exporting constraints'
+INFO Finished 'Exporting constraints' in 0:00:00 
+INFO Finished 'Exporting operationplans' in 0:00:00 
+INFO Start step export1 2 'Exporting operationplan materials'
+INFO Finished 'Exporting operationplan materials' in 0:00:00 
+INFO Start step export1 3 'Exporting operationplan resources'
+INFO Finished 'Exporting operationplan resources' in 0:00:00 
+INFO Start step export1 4 'Exporting demand pegging'
+INFO Finished 'Exporting demand pegging' in 0:00:00 
+INFO Start step export1 5 'Compute period of cover'
+INFO Finished 'Compute period of cover' in 0:00:00 
+INFO Finished 'G' in 0:00:01 
+
+INFO Start step 401.95 'Generate quote from plan costs'
+INFO Generating quotes for quotation demands...
+INFO No quotation demands found.
+INFO Finished 'Generate quote from plan costs' in 0:00:00 
+
+INFO Start step 402 'Show plan statistics'
+INFO Table operationplan: 5807 records
+INFO Table operationplanmaterial: 10387 records
+INFO Table operationplanresource: 4373 records
+INFO Table out_constraint: 0 records
+INFO Table out_problem: 9015 records
+INFO Table out_resourceplan: 75916 records
+INFO Finished 'Show plan statistics' in 0:00:00 
+
+INFO Start step 403 'Archiving of data snapshot'
+Skipping archiving: missing or invalid 'archive.frequency' parameter
+INFO Finished 'Archiving of data snapshot' in 0:00:00 
+
+INFO Start step 450 'Updates last_currentdate parameter'
+INFO Finished 'Updates last_currentdate parameter' in 0:00:00 
+
+INFO Start step 530 'Update item and resource metrics'
+INFO Finished 'Update item and resource metrics' in 0:00:00 
+
+INFO Finished planning at 18:06:56
+
+EXIT:0

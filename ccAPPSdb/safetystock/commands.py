@@ -3,7 +3,7 @@
 SS = Z * (daily demand standard deviation) * sqrt(lead time in days).
 
 Days with no orders count as zero. The lead time is the shortest purchasing
-lead time of the item at that location, otherwise safetystock.leadtime_days.
+lead time of the item at that location, otherwise inventoryplanning.leadtime_days.
 Optional day-of-cover limits raise or cap the result. The value is stored on
 buffer.minimum, which the supply plan already replenishes up to.
 """
@@ -35,27 +35,27 @@ _Z = (
 
 _PARAMETERS = (
     (
-        "safetystock.service_level",
+        "inventoryplanning.service_level",
         "95",
         "服务水平百分比。95 表示提前期内大约 95% 的时间不断料。",
     ),
     (
-        "safetystock.history_days",
+        "inventoryplanning.history_days",
         "365",
         "用过去多少天的需求计算日均量和波动。没有订单的天按 0 计入。",
     ),
     (
-        "safetystock.leadtime_days",
+        "inventoryplanning.leadtime_days",
         "7",
         "物料在该地点没有采购提前期时使用的默认提前期，单位为天。",
     ),
     (
-        "safetystock.min_cover_days",
+        "inventoryplanning.min_cover_days",
         "0",
         "安全库存至少覆盖多少天的平均需求。0 表示不设下限。",
     ),
     (
-        "safetystock.max_cover_days",
+        "inventoryplanning.max_cover_days",
         "0",
         "安全库存最多覆盖多少天的平均需求。0 表示不设上限。上限低于下限时用上限。",
     ),
@@ -116,19 +116,41 @@ def _cover(average, days):
     return average * days
 
 
+_POLICY_TABLES = {
+    "safetystock_segment",
+    "safetystock_businessrule",
+    "safetystock_inventorypolicy",
+    "safetystock_inventoryresult",
+}
+
+
+def inventory_targets_active(database):
+    """True when this scenario already keeps inventory-management policies."""
+    with connections[database].cursor() as cursor:
+        tables = set(connections[database].introspection.table_names(cursor))
+    if not _POLICY_TABLES <= tables:
+        return False
+    from .models import InventoryResult, Segment
+
+    return (
+        Segment.objects.using(database).exists()
+        or InventoryResult.objects.using(database).exists()
+    )
+
+
 @PlanTaskRegistry.register
 class CalculateSafetyStock(PlanTask):
-    description = "计算安全库存"
+    description = "生成目标库存"
     sequence = 180
-    label = (
-        "safetystock",
-        _("计算安全库存"),
-        _("按服务水平和历史需求波动计算安全库存，写入缓冲的最低库存。"),
-    )
+    # Keep the legacy calculation as a fallback behind the single public task.
+    label = None
 
     @classmethod
     def getWeight(cls, **kwargs):
-        if "safetystock" in os.environ and "inventorypolicy" not in os.environ:
+        database = kwargs.get("database") or os.environ.get("CCAPPS_DATABASE") or DEFAULT_DB_ALIAS
+        if inventory_targets_active(database):
+            return -1
+        if "safetystock" in os.environ or "inventorypolicy" in os.environ:
             return 1
         return -1
 
@@ -139,25 +161,29 @@ class CalculateSafetyStock(PlanTask):
         logger = logging.getLogger(__name__)
         _ensure_parameters(database)
         service_level = _number(
-            Parameter.getValue("safetystock.service_level", database, "95"), 95, 50
+            Parameter.getValue("inventoryplanning.service_level", database, "95"), 95, 50
         )
         history_days = int(
             _number(
-                Parameter.getValue("safetystock.history_days", database, "365"),
+                Parameter.getValue("inventoryplanning.history_days", database, "365"),
                 365,
                 2,
             )
         )
         default_leadtime = _number(
-            Parameter.getValue("safetystock.leadtime_days", database, "7"), 7, 1
+            Parameter.getValue("inventoryplanning.leadtime_days", database, "7"), 7, 1
         )
         min_cover_days = _number(
-            Parameter.getValue("safetystock.min_cover_days", database, "0"), 0, 0
+            Parameter.getValue("inventoryplanning.min_cover_days", database, "0"), 0, 0
         )
         max_cover_days = _number(
-            Parameter.getValue("safetystock.max_cover_days", database, "0"), 0, 0
+            Parameter.getValue("inventoryplanning.max_cover_days", database, "0"), 0, 0
         )
-        z = _z(service_level)
+        import ccAPPS
+
+        z = float(ccAPPS.inventory_normal_quantile(service_level)) if hasattr(
+            ccAPPS, "inventory_normal_quantile"
+        ) else _z(service_level)
         current = getCurrentDate(database)
 
         with connections[database].cursor() as cursor:
@@ -243,19 +269,45 @@ class CalculateSafetyStock(PlanTask):
 
 
 @PlanTaskRegistry.register
+class ApplyReplenishmentCalendars(PlanTask):
+    description = "应用补货日历"
+    # After buffers and routes are loaded, before the solver creates orders.
+    sequence = 150
+
+    @classmethod
+    def getWeight(cls, **kwargs):
+        return -1 if kwargs.get("skipLoad", False) else 1
+
+    @classmethod
+    def run(cls, database=DEFAULT_DB_ALIAS, **kwargs):
+        from .replenishment import apply_replenishment_calendars
+
+        apply_replenishment_calendars(database)
+
+
+@PlanTaskRegistry.register
 class CalculateInventoryPolicies(PlanTask):
-    description = "计算库存策略 SS / ROQ"
+    description = "生成目标库存"
     # Publish targets before the native buffer loader (sequence 101).
     sequence = 100.5
     label = (
         "inventorypolicy",
-        _("计算库存策略 SS / ROQ"),
-        _("应用物料分组、业务规则及单品覆盖，更新库存上下限后生成供应计划。"),
+        _("生成目标库存"),
+        _(
+            "生成安全库存与补货目标；订单和净预测按日期净算，由 MRP 或分销算法生成补货建议。"
+        ),
     )
 
     @classmethod
     def getWeight(cls, **kwargs):
-        return 1 if "inventorypolicy" in os.environ else -1
+        if os.environ.get("CCAPPS_SCHEDULE_ONLY") == "1" and "inventorypolicy" not in os.environ:
+            return -1
+        database = kwargs.get("database") or os.environ.get("CCAPPS_DATABASE") or DEFAULT_DB_ALIAS
+        if not inventory_targets_active(database):
+            return -1
+        if any(key in os.environ for key in ("inventorypolicy", "safetystock", "supply")):
+            return 1
+        return -1
 
     @classmethod
     def run(cls, database=DEFAULT_DB_ALIAS, **kwargs):

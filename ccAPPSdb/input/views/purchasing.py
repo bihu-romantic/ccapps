@@ -80,7 +80,6 @@ class SupplierList(GridReport):
             field_name="available__name",
             formatter="detail",
             extra='"role":"input/calendar"',
-            initially_hidden=True,
         ),
     )
 

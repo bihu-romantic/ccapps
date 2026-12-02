@@ -1,0 +1,215 @@
+{
+  "说明": "机加工报价演示输入。设备费率为每小时演示值，工艺另计每件辅料费用；不是实际经营成本。",
+  "resource_rates": {
+    "车床": "120",
+    "铣床": "150",
+    "钻床": "80",
+    "磨床": "110",
+    "热处理炉": "180",
+    "检验台": "60"
+  },
+  "operation_cost": "2",
+  "purchase_transport_cost_per_unit": "3",
+  "parameters": {
+    "quote.material_scrap_rate": "2",
+    "quote.overhead_rate": "8",
+    "quote.profit_margin": "15",
+    "quote.tax_rate": "13"
+  },
+  "orders": [
+    {
+      "name": "机加工询价-001-传动轴小批",
+      "item": "传动轴",
+      "customer": "客户A工业",
+      "quantity": 10,
+      "due_days": 21,
+      "description": "传动轴首批采购询价，数量10件。"
+    },
+    {
+      "name": "机加工询价-002-传动轴批量",
+      "item": "传动轴",
+      "customer": "客户B制造",
+      "quantity": 50,
+      "due_days": 45,
+      "description": "传动轴批量采购询价，数量50件。"
+    },
+    {
+      "name": "机加工询价-003-齿轮小批",
+      "item": "齿轮毛坯",
+      "customer": "客户A工业",
+      "quantity": 8,
+      "due_days": 30,
+      "description": "齿轮首批采购询价，数量8件。"
+    },
+    {
+      "name": "机加工询价-004-齿轮批量",
+      "item": "齿轮毛坯",
+      "customer": "客户B制造",
+      "quantity": 30,
+      "due_days": 60,
+      "description": "齿轮批量采购询价，数量30件。"
+    },
+    {
+      "name": "机加工询价-005-安装支架小批",
+      "item": "安装支架",
+      "customer": "客户A工业",
+      "quantity": 20,
+      "due_days": 21,
+      "description": "安装支架首批采购询价，数量20件。"
+    },
+    {
+      "name": "机加工询价-006-安装支架批量",
+      "item": "安装支架",
+      "customer": "客户B制造",
+      "quantity": 100,
+      "due_days": 45,
+      "description": "安装支架批量采购询价，数量100件。"
+    },
+    {
+      "name": "机加工询价-007-轴承座小批",
+      "item": "轴承座",
+      "customer": "客户A工业",
+      "quantity": 10,
+      "due_days": 30,
+      "description": "轴承座首批采购询价，数量10件。"
+    },
+    {
+      "name": "机加工询价-008-轴承座紧急",
+      "item": "轴承座",
+      "customer": "客户B制造",
+      "quantity": 25,
+      "due_days": 2,
+      "description": "轴承座加急采购询价，数量25件，请优先核对交期。"
+    },
+    {
+      "name": "JG-QT-01-01",
+      "item": "传动轴",
+      "customer": "海岳自动化",
+      "quantity": 8,
+      "due_days": 35,
+      "description": "传动轴分批采购询价，数量8件。"
+    },
+    {
+      "name": "JG-QT-01-02",
+      "item": "传动轴",
+      "customer": "海岳自动化",
+      "quantity": 24,
+      "due_days": 42,
+      "description": "传动轴分批采购询价，数量24件。"
+    },
+    {
+      "name": "JG-QT-02-01",
+      "item": "安装支架",
+      "customer": "远航液压",
+      "quantity": 8,
+      "due_days": 35,
+      "description": "安装支架分批采购询价，数量8件。"
+    },
+    {
+      "name": "JG-QT-02-02",
+      "item": "安装支架",
+      "customer": "远航液压",
+      "quantity": 24,
+      "due_days": 42,
+      "description": "安装支架分批采购询价，数量24件。"
+    },
+    {
+      "name": "JG-QT-03-01",
+      "item": "定位销",
+      "customer": "捷诚机器人",
+      "quantity": 8,
+      "due_days": 35,
+      "description": "定位销分批采购询价，数量8件。"
+    },
+    {
+      "name": "JG-QT-03-02",
+      "item": "定位销",
+      "customer": "捷诚机器人",
+      "quantity": 24,
+      "due_days": 42,
+      "description": "定位销分批采购询价，数量24件。"
+    },
+    {
+      "name": "JG-QT-04-01",
+      "item": "法兰盘",
+      "customer": "恒信设备维修",
+      "quantity": 8,
+      "due_days": 35,
+      "description": "法兰盘分批采购询价，数量8件。"
+    },
+    {
+      "name": "JG-QT-04-02",
+      "item": "法兰盘",
+      "customer": "恒信设备维修",
+      "quantity": 24,
+      "due_days": 42,
+      "description": "法兰盘分批采购询价，数量24件。"
+    },
+    {
+      "name": "JG-QT-05-01",
+      "item": "液压阀块",
+      "customer": "海岳自动化",
+      "quantity": 8,
+      "due_days": 35,
+      "description": "液压阀块分批采购询价，数量8件。"
+    },
+    {
+      "name": "JG-QT-05-02",
+      "item": "液压阀块",
+      "customer": "海岳自动化",
+      "quantity": 24,
+      "due_days": 42,
+      "description": "液压阀块分批采购询价，数量24件。"
+    },
+    {
+      "name": "JG-QT-06-01",
+      "item": "精密轴套",
+      "customer": "远航液压",
+      "quantity": 8,
+      "due_days": 35,
+      "description": "精密轴套分批采购询价，数量8件。"
+    },
+    {
+      "name": "JG-QT-06-02",
+      "item": "精密轴套",
+      "customer": "远航液压",
+      "quantity": 24,
+      "due_days": 42,
+      "description": "精密轴套分批采购询价，数量24件。"
+    },
+    {
+      "name": "JG-QT-07-01",
+      "item": "轴承座",
+      "customer": "捷诚机器人",
+      "quantity": 8,
+      "due_days": 35,
+      "description": "轴承座分批采购询价，数量8件。"
+    },
+    {
+      "name": "JG-QT-07-02",
+      "item": "轴承座",
+      "customer": "捷诚机器人",
+      "quantity": 24,
+      "due_days": 42,
+      "description": "轴承座分批采购询价，数量24件。"
+    },
+    {
+      "name": "JG-QT-08-01",
+      "item": "齿轮毛坯",
+      "customer": "恒信设备维修",
+      "quantity": 8,
+      "due_days": 35,
+      "description": "齿轮毛坯分批采购询价，数量8件。"
+    },
+    {
+      "name": "JG-QT-08-02",
+      "item": "齿轮毛坯",
+      "customer": "恒信设备维修",
+      "quantity": 24,
+      "due_days": 42,
+      "description": "齿轮毛坯分批采购询价，数量24件。"
+    }
+  ],
+  "actor": "admin",
+  "location": "工厂"
+}

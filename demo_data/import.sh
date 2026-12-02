@@ -5,9 +5,14 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+JSON_FILE=""
+if [[ $# -eq 2 && -f "$1" && "$1" == *.json ]]; then
+  JSON_FILE="$(realpath -- "$1")"
+fi
 cd "$ROOT"
+export POSTGRES_HOST="${POSTGRES_HOST:-127.0.0.1}"
 
-DATASETS=(demo manufacturing_demo distribution_demo jobshop flow_line job_schedule fc_factory)
+DATASETS=(demo manufacturing_demo distribution_demo jobshop flow_line job_schedule fc_factory battery_factory)
 
 usage() {
   cat <<EOF
@@ -21,10 +26,14 @@ usage() {
   flow_line           流水线
   job_schedule        柔性作业车间
   fc_factory          场景9富城工厂
+  battery_factory     电池制造（标准JSON）
+
+也可传入标准JSON文件：
+  demo_data/import.sh demo_data/battery_factory/data.json scenario5
 
 家具厂的三份 xml 在 demo_data/furniture/，不是数据库样例，不能用本脚本导入。
 
-导入是追加。目标场景里已有同名主数据时会冲突。名字里带 demo 的三套，导入后交期会拨到今天。fc_factory 保持文件里的日期，同名参数和物料会被这套数据盖掉。
+导入是追加。目标场景里已有同名主数据时会冲突。所有套件保留源文件日期，fc_factory 保持原始富城日期，同名参数和物料会被这套数据盖掉。
 EOF
 }
 
@@ -35,6 +44,14 @@ fi
 
 name="$1"
 scenario="$2"
+
+if [[ -n "$JSON_FILE" ]]; then
+  exec ./venv/bin/python ccAPPSctl.py import_standard_dataset "$JSON_FILE" --database "$scenario"
+fi
+
+if [[ "$name" == "battery_factory" ]]; then
+  exec ./venv/bin/python ccAPPSctl.py import_standard_dataset "$ROOT/demo_data/battery_factory/data.json" --database "$scenario"
+fi
 
 case "$name" in
   furniture|furniture/*)
@@ -57,4 +74,4 @@ if [[ "$ok" -ne 1 ]]; then
   exit 1
 fi
 
-exec ./venv/bin/python ccAPPSctl.py loaddata "$name" --database "$scenario"
+exec ./venv/bin/python ccAPPSctl.py loaddata "$name" --database "$scenario" --keep-dates

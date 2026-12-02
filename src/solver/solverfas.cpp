@@ -195,7 +195,11 @@ PyObject* run_fas(PyObject*, PyObject*) {
   // Shared local scope (hot/freeze). FAS only repairs the movable set when
   // local.reschedule / cp.local_reschedule is on; confirmed trees stay pinned.
   LocalScopeGuard localScope;
-  applyLocalRescheduleScope(localScope);
+  applyLocalRescheduleScope(localScope, false);
+  if (!validateLocalOrderQuantities(true)) {
+    localScope.skipOptimization = true;
+    Py_RETURN_NONE;
+  }
   if (localScope.skipOptimization) {
     if (localLastStage() != "local_l1_lock_all" &&
         localLastStage() != "local_delete_complete" &&
@@ -594,6 +598,37 @@ void SolverFAS::solve(void*) {
   // When open demands are already fully planned (caixin-style MRP then
   // forward), keep that supply network and only re-date / re-pick resources.
   const bool localRepair = localRescheduleEnabled();
+  activeCommands = trialTransaction ? trialTransaction : &commands;
+  if (trialRoots.empty()) {
+    plansAtStart.clear();
+    for (auto plan = OperationPlan::begin(); plan != OperationPlan::end(); ++plan)
+      plansAtStart.insert(&*plan);
+  }
+  const auto removableTree = [](OperationPlan* root) {
+    vector<OperationPlan*> pending{root};
+    while (!pending.empty()) {
+      auto* node = pending.back(); pending.pop_back();
+      if (!node->getProposed()) return false;
+      for (OperationPlan::iterator child(node); child != node->end(); ++child)
+        pending.push_back(&*child);
+    }
+    return true;
+  };
+  // A supply change invalidates the netting of its entire connected BOM.
+  // Re-net movable supply while retaining firm and started work. Running only
+  // the date allocator on the old quantities cannot repair a supply deficit.
+  unordered_set<int> changedClusters;
+  if (localRepair && trialRoots.empty()) {
+    for (auto* buffer : localChangedMaterials())
+      if (buffer) changedClusters.insert(buffer->getCluster());
+    vector<OperationPlan*> obsolete;
+    for (auto plan = OperationPlan::begin(); plan != OperationPlan::end(); ++plan)
+      if (!plan->getOwner() && changedClusters.count(plan->getOperation()->getCluster()) &&
+          removableTree(&*plan)) obsolete.push_back(&*plan);
+    for (auto* plan : obsolete)
+      activeCommands->add(new CommandDeleteOperationPlan(plan));
+  }
+
   if (trialRoots.empty() && !localRepair) {
     bool hasFullyPlannedOpenDemand = false;
     for (auto demand = Demand::begin(); demand != Demand::end(); ++demand) {
@@ -606,7 +641,18 @@ void SolverFAS::solve(void*) {
       }
     }
     if (!hasFullyPlannedOpenDemand) {
-      for (auto& operation : Operation::all()) operation.deleteOperationPlans();
+      unordered_set<int> selectedClusters;
+      for (auto demand = Demand::begin(); demand != Demand::end(); ++demand)
+        if (demand->getStatus() == Demand::STATUS_OPEN &&
+            demand->getDue() < Date::infiniteFuture)
+          selectedClusters.insert(demand->getCluster());
+      vector<OperationPlan*> obsolete;
+      for (auto plan = OperationPlan::begin(); plan != OperationPlan::end(); ++plan)
+        if (!plan->getOwner() &&
+            selectedClusters.count(plan->getOperation()->getCluster()) &&
+            removableTree(&*plan)) obsolete.push_back(&*plan);
+      for (auto* plan : obsolete)
+        activeCommands->add(new CommandDeleteOperationPlan(plan));
     } else if (getLogLevel() >= 0) {
       logger << "FAS: existing planned supply retained; forward schedule only\n";
     }
@@ -623,9 +669,47 @@ void SolverFAS::solve(void*) {
   // Keep the selected order set separate from the set that still needs new
   // supply.  A second FAS run must continue to own and reschedule the supply
   // network of already-planned open orders, without creating it again.
-  plansAtStart.clear();
-  for (auto plan = OperationPlan::begin(); plan != OperationPlan::end(); ++plan)
-    plansAtStart.insert(&*plan);
+  if (localRepair && !trial) {
+    OperatorDelete cleanup(activeCommands);
+    cleanup.setPropagate(true);
+    for (const auto& name : localNewDemands()) {
+      Demand* demand = Demand::find(name);
+      if (!demand || demand->getPlannedQuantity() <=
+                         demand->getQuantity() + ROUNDING_ERROR) continue;
+      // Remove only movable deliveries, then net the remaining requirement
+      // against firm supply through the ordinary supply expansion kernel.
+      // A proposed composite can own a firm child: never delete that tree.
+      std::vector<OperationPlan*> movable;
+      for (auto* delivery : demand->getDelivery()) {
+        bool protectedTree = false;
+        std::vector<OperationPlan*> pending{delivery};
+        while (!pending.empty()) {
+          auto* node = pending.back();
+          pending.pop_back();
+          if (!node->getProposed()) protectedTree = true;
+          for (OperationPlan::iterator child(node); child != node->end(); ++child)
+            pending.push_back(&*child);
+        }
+        if (!protectedTree) movable.push_back(delivery);
+      }
+      for (auto* delivery : movable) cleanup.solve(delivery);
+    }
+  }
+  const auto traceNetting = [&](const char* stage) {
+    if (!getenv("FAS_TRACE_NETTING")) return;
+    for (auto* buffer : localChangedMaterials()) {
+      logger << "FAS netting " << stage << " buffer=" << buffer->getName()
+             << " opening=" << buffer->getOnHand() << '\n';
+      for (auto flow = buffer->getFlowPlans().begin(); flow != buffer->getFlowPlans().end(); ++flow)
+        if (flow->getEventType() == 1) {
+          auto* fp = static_cast<const FlowPlan*>(&*flow);
+          logger << "  " << fp->getOperationPlan()->getReference() << " "
+                 << fp->getDate() << " qty=" << fp->getQuantity()
+                 << " balance=" << fp->getOnhand() << '\n';
+        }
+    }
+  };
+  traceNetting("before expansion");
   vector<Demand*> demands;
   vector<Demand*> demandsToExpand;
   for (auto demand = Demand::begin(); !trial && demand != Demand::end(); ++demand) {
@@ -666,7 +750,10 @@ void SolverFAS::solve(void*) {
   const short expandConstraints =
       getConstraints() & ~static_cast<short>(SolverCreate::CAPACITY);
   supplyExpander.setConstraints(expandConstraints);
-  supplyExpander.setPlanType(2);
+  // Supply-change repairs must net the dated firm consumption as well as the
+  // new requirement. Unconstrained buffer propagation can leave a deficit
+  // hidden behind an existing receipt. Capacity remains FAS-owned below.
+  supplyExpander.setPlanType(changedClusters.empty() ? 2 : 1);
   supplyExpander.setLogLevel(std::max<short>(1, getLogLevel()));
   // `planSelectedDemands` executes SolverCreate's normal queue kernel.
   // Keep every scheduling control in sync with solver_mrp before entering
@@ -737,6 +824,12 @@ void SolverFAS::solve(void*) {
              << entry.second.size() << " orders\n";
     supplyExpander.planSelectedDemands(entry.second, entry.first);
   }
+
+  // Imported firm material movements can leave residual buffer deficits
+  // outside the selected demand's own backward request. Replenish those
+  // deficits in the same affected clusters before allocating the forward FIFO.
+  for (int cluster : changedClusters) supplyExpander.planSafetyStock(cluster);
+  traceNetting("after expansion");
 
   // Close tiny replenishment residues on discrete, integer customer demand.
   // SolverCreate can stop after its retry limit with e.g. 17.99399399 of an
@@ -955,6 +1048,7 @@ void SolverFAS::solve(void*) {
     // external demand reserves the same material again for their children.
     // Safety-stock plans remain fixed and therefore keep their reservation.
     if (selectedNetwork.count(consumer) &&
+        (consumer->getProposed() || (moveApproved && consumer->getApproved())) &&
         !safetyStockPlans.count(consumer))
       continue;
     for (auto consume = consumer->beginFlowPlans();
@@ -1406,11 +1500,10 @@ void SolverFAS::solve(void*) {
               }
             const double capacity = calendar ? calendar->getValue(check)
                                              : resource->getMaximum();
-            // calculateOperationTime already skips zero-capacity calendar
-            // intervals. They are non-working gaps in a sparse CCPL calendar,
-            // not overloaded production intervals to reject here.
-            if (capacity > ROUNDING_ERROR &&
-                used + required > capacity + ROUNDING_ERROR) {
+            // Equipment remains assigned across pauses, so zero-capacity
+            // intervals must also reject the trial. Personnel's released
+            // intervals were removed by capacityWindows above.
+            if (used + required > capacity + ROUNDING_ERROR) {
               // A shortage can be caused either by an existing reservation
               // or by a capacity-calendar interval.  In the latter case
               // there is no reservation release, so the next calendar
@@ -2016,7 +2109,7 @@ void SolverFAS::solve(void*) {
         // computes the calendar-aware end from this forward start instead.
         activeCommands->add(new CommandMoveOperationPlan(
             op, mappedStart, Date::infinitePast, -1.0, false, false, false));
-        Date continuousRetry;
+        Date continuousRetry = Date::infiniteFuture;
         if (bucketMoveIsFeasible(op) &&
             continuousMoveIsFeasible(op, continuousRetry)) {
           newStart = op->getStart();
@@ -2388,7 +2481,6 @@ void SolverFAS::solve(void*) {
               false));
           // Material events must reflect the new start before the next
           // consumer on this buffer is inspected.
-          activeCommands->commit();
           ++repaired;
           changed = true;
           break;

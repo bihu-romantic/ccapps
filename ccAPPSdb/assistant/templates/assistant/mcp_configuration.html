@@ -1,0 +1,54 @@
+{% extends "admin/base_site_nav.html" %}
+{% block content_title %}{% endblock %}
+{% block content %}
+<div class="card mx-auto my-3" style="max-width:800px"><div class="card-body p-4">
+<h2 style="font-size:20px">MCP 工具管理</h2>
+<p class="text-muted">配置本部署对 WorkBuddy 提供的工具。各工具仍受 ccAPPS 账号和场景权限约束。</p>
+{% if notice %}<p class="alert alert-success" role="status">{{ notice }}</p>{% endif %}
+{% if error %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% endif %}
+<form method="post">{% csrf_token %}
+{% regroup tools by group as tool_groups %}
+{% for group in tool_groups %}
+<fieldset class="mb-3"><legend style="font-size:15px;font-weight:600">{{ group.grouper }}</legend>
+{% for tool in group.list %}
+<label style="display:block;padding:10px;border-bottom:1px solid #f1e4d5">
+<input type="checkbox" name="enabled_tools" value="{{ tool.key }}" {% if tool.enabled %}checked{% endif %}>
+<strong class="ms-2">{{ tool.name }}</strong> <small class="text-muted">{{ tool.key }}</small>
+<span style="display:block;margin-left:25px;font-size:12px;color:#85735e">{{ tool.description }}</span>
+</label>
+{% endfor %}</fieldset>{% endfor %}
+<button type="submit" class="btn btn-primary">保存工具配置</button>
+</form>
+<hr class="my-4">
+<h2 style="font-size:20px">MCP 远程连接配置</h2>
+<p class="text-muted">为另一台电脑上的 WorkBuddy 生成连接配置。MCP 服务需已部署并可通过网络访问。</p>
+<label class="form-label" for="mcp-url">MCP 服务地址</label>
+<input class="form-control mb-3" id="mcp-url" type="url" placeholder="https://你的实际域名/mcp" autocomplete="off">
+<label class="form-label" for="mcp-token">MCP 访问令牌</label>
+<input class="form-control mb-3" id="mcp-token" type="password" placeholder="填写服务器 MCP_TOKEN，与 ccAPPS API 密钥不同" autocomplete="off">
+<p class="text-muted">以下内容仅用于客户端连接，不会修改服务器配置；访问令牌不会保存在浏览器或提交到服务器。</p>
+<button type="button" class="btn btn-primary" id="mcp-generate">生成配置</button>
+<button type="button" class="btn btn-outline-secondary ms-2" id="mcp-copy" disabled>复制配置</button>
+<p id="mcp-notice" class="mt-3" role="status"></p>
+<pre id="mcp-output" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#fff6e8;padding:16px;border-radius:8px" hidden></pre>
+<p class="text-muted mt-3">在 WorkBuddy 中选择远程 MCP / Streamable HTTP，填写 URL 和 Authorization 请求头。跨机器连接不使用 wsl.exe 或本地 command。</p>
+<details><summary>服务器端配置说明</summary><p class="mt-2">服务器使用 deploy/workbuddy/remote.env 配置内部 API 地址、专用账号 API 密钥和 MCP_TOKEN；启动 deploy/workbuddy/run.sh。执行 deploy/workbuddy/run.sh check 可检查握手和权限。正式部署通过 HTTPS 代理暴露 /mcp。</p></details>
+</div></div>
+<script>
+(() => {
+const output=document.getElementById('mcp-output'), notice=document.getElementById('mcp-notice'), copy=document.getElementById('mcp-copy');
+function invalidate(){output.textContent='';output.hidden=true;copy.disabled=true;notice.textContent='';}
+document.getElementById('mcp-url').addEventListener('input',invalidate);
+document.getElementById('mcp-token').addEventListener('input',invalidate);
+document.getElementById('mcp-generate').addEventListener('click',()=>{
+try {
+const url=new URL(document.getElementById('mcp-url').value.trim()), token=document.getElementById('mcp-token').value.trim();
+if(!['https:','http:'].includes(url.protocol)||url.username||url.password||url.search||url.hash)throw new Error('请填写有效的 HTTP/HTTPS MCP 地址，不包含密码、查询参数或片段。');
+if(!token)throw new Error('请填写服务器配置的 MCP_TOKEN。');
+output.textContent=JSON.stringify({mcpServers:{ccapps:{url:url.href,headers:{Authorization:'Bearer '+token}}}},null,2);output.hidden=false;copy.disabled=false;notice.textContent='配置已生成，请复制到 WorkBuddy；包含访问令牌，请妥善保管。';
+}catch(error){notice.textContent=error.message;}
+});
+copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(output.textContent);notice.textContent='已复制配置。';}catch(_){notice.textContent='浏览器不允许自动复制，请手动选中配置文本复制。';}});
+})();
+</script>
+{% endblock %}

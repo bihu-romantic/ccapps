@@ -1,0 +1,614 @@
+=== RERUN S1 nosplit+spliton, S2 from nosplit 2026-10-23 18:02:21 ===
+
+=== STAGE1 nosplit lot_split=0 mode=all 2026-10-23 18:02:21 ===
+UPDATE 352
+UPDATE 1
+UPDATE 1
+UPDATE 1
+UPDATE 1
+UPDATE 84
+UPDATE 0
+TRUNCATE TABLE
+TRUNCATE TABLE
+WARNING Warning: parameter forecast.calendar not set. No forecast will be calculated.
+INFO Start step 75 'Checking Measures'
+INFO Finished 'Checking Measures' in 0:00:00 
+
+INFO Start step 76 'Sanity check on the database'
+INFO Analyzed database
+INFO Finished 'Sanity check on the database' in 0:00:00 
+
+INFO Start step 78 'Check broken supply paths'
+INFO skipping search of broken supply
+INFO Finished 'Check broken supply paths' in 0:00:00 
+
+INFO Start step 79 'Checking Buckets'
+INFO Finished 'Checking Buckets' in 0:00:00 
+
+INFO Start step 90 'Importing parameters'
+INFO Current date: 2026-10-16 08:00:00
+INFO Finished 'Importing parameters' in 0:00:00 
+
+INFO Start step 90.25 'Load measures'
+INFO Loaded 12 measures in 0.00 seconds
+INFO Successfully compiled expressions
+INFO Finished 'Load measures' in 0:00:00 
+
+INFO Start step 90.5 'Setting database connection and cache'
+INFO Finished 'Setting database connection and cache' in 0:00:00 
+
+INFO Start step 91 'Importing locations'
+INFO Loaded 2 locations in 0.00 seconds
+INFO Finished 'Importing locations' in 0:00:00 
+
+INFO Start step 92 'Importing calendars'
+INFO Loaded 425 calendars in 0.00 seconds
+INFO Finished 'Importing calendars' in 0:00:00 
+
+INFO Start step 93 'Importing calendar buckets'
+INFO Loaded 14115 calendar buckets in 0.13 seconds
+INFO Finished 'Importing calendar buckets' in 0:00:00 
+
+INFO Start step 94 'Importing customers'
+INFO Loaded 1 customers in 0.00 seconds
+INFO Finished 'Importing customers' in 0:00:00 
+
+INFO Start step 94.5 'Importing resources'
+INFO Loaded 1042 resources in 0.55 seconds
+INFO Finished 'Importing resources' in 0:00:00 
+
+INFO Start step 95 'Importing suppliers'
+INFO Loaded 0 suppliers in 0.00 seconds
+INFO Finished 'Importing suppliers' in 0:00:00 
+
+INFO Start step 96 'Importing operations'
+INFO Loaded 4133 operations in 0.05 seconds
+INFO Finished 'Importing operations' in 0:00:00 
+
+INFO Start step 97 'Importing suboperations'
+INFO Loaded 2360 suboperations in 0.01 seconds
+INFO Finished 'Importing suboperations' in 0:00:00 
+
+INFO Start step 97.5 'Importing operation dependencies'
+INFO Loaded 0 operation dependencies in 0.00 seconds
+INFO Finished 'Importing operation dependencies' in 0:00:00 
+
+INFO Start step 98 'Importing items'
+INFO Loaded 11931 items in 0.20 seconds
+INFO Finished 'Importing items' in 0:00:00 
+
+INFO Start step 99 'Importing item suppliers'
+INFO Loaded 0 item suppliers in 0.00 seconds
+INFO Finished 'Importing item suppliers' in 0:00:00 
+
+INFO Start step 100 'Importing item distributions'
+INFO Loaded 0 item distributions in 0.00 seconds
+INFO Finished 'Importing item distributions' in 0:00:00 
+
+INFO Start step 101 'Importing buffers'
+INFO Loaded 11930 buffers in 0.08 seconds
+INFO Finished 'Importing buffers' in 0:00:00 
+
+INFO Start step 102 'Importing setup matrix rules'
+INFO Loaded 0 setup matrices in 0.00 seconds
+INFO Loaded 0 setup matrix rules in 0.00 seconds
+INFO Finished 'Importing setup matrix rules' in 0:00:00 
+
+INFO Start step 104 'Importing resources skills'
+INFO Loaded 0 resource skills in 0.00 seconds
+INFO Finished 'Importing resources skills' in 0:00:00 
+
+INFO Start step 105 'Importing operation materials'
+INFO Loaded 17059 operation materials in 0.08 seconds
+INFO Auto-update operation items...
+INFO Auto-update of 0 operation items in 0.00 seconds
+INFO Finished 'Importing operation materials' in 0:00:00 
+
+INFO Start step 105.5 'Associate calendars to the buffers'
+INFO Finished 'Associate calendars to the buffers' in 0:00:00 
+
+INFO Start step 106 'Importing operation resources'
+INFO Loaded 8199 resource loads in 0.03 seconds
+INFO Finished 'Importing operation resources' in 0:00:00 
+
+INFO Start step 107 'Importing demands'
+INFO Loaded 84 demands in 0.00 seconds
+INFO Finished 'Importing demands' in 0:00:00 
+
+INFO Start step 107.46 'Aggregate demand'
+INFO Aggregate - creating temp tables in 0.06 seconds
+INFO Aggregate - deleted 0 obsolete forecast buckets in 0.00 seconds
+INFO Aggregate - deleted 0 invalid combinations in 0.00 seconds
+INFO Aggregate - updating orders open/total in 0.02 seconds
+INFO Aggregate - pruned 0 empty records in 0.00 seconds
+INFO Aggregate - wrapping up in 0.01 seconds
+INFO Finished 'Aggregate demand' in 0:00:00 
+
+INFO Start step 199 'Initial plan problems'
+INFO Propagating work-in-progress status information
+Initial problems:
+     invalid data: 9013
+INFO Finished 'Initial plan problems' in 0:00:00 
+
+INFO Start step 200 '生成供应计划'
+INFO Applied FC SNP/lifecycle policy to 3301 operations (economic batch enabled)
+INFO Supply planning window ends at 2027-05-01 00:00:00
+INFO Complete-order priority window ends at 2026-10-19 08:00:00; later bottleneck-scope orders may split (61 pulled into window as fillers); near-term capped split on bottleneck scope (max 2 parts, 0 demands, 260 items / prefixes 01.52); economic batch on; demand rank 预警>未入库>备库
+INFO Loaded generic SNP partial-shipment policy for 11930 materials (84 due-date searches)
+INFO Preserving imported demand priority; complete orders are attempted first
+INFO FAS baseline for CP: expanding demand supply and scheduling forward
+INFO Plan type: 1
+INFO Constraints: capa,mfg_lt,po_lt
+INFO Supply solve timeout: hard=930s (loglimit=20000)
+INFO FAS SNP mop-up: 0 bottleneck tails after first pass (delivery map 71 demands)
+INFO Solver completed
+INFO Lifecycle production limits verified for 456 materials
+INFO FAS (CP baseline) plan committed
+INFO FAS remainder pass: froze 166 plans; scheduling 3 later demands through 2027-05-01 00:00:00
+INFO Standalone SolverFAS remainder pass committed
+INFO All open demands fully planned after FAS; entering CP
+INFO Starting CP-SAT on the FAS manufacturing plan
+INFO Running CP-SAT after FAS (all, horizon 3 days, objective lexicographic, throughput=personnel, lot_split=0)
+INFO CP entry: run_cp (no partition)
+INFO Finished '生成供应计划' in 0:02:00 
+
+INFO Start step 400 'Erasing previous plan'
+INFO Finished 'Erasing previous plan' in 0:00:00 
+
+INFO Start step 401 'G'
+INFO Start step export2 1 'Exporting resource plans'
+INFO Start step export1 1 'Exporting operationplans'
+INFO Finished 'Exporting operationplans' in 0:00:00 
+INFO Start step export1 2 'Exporting operationplan materials'
+INFO Finished 'Exporting resource plans' in 0:00:00 
+INFO Start step export2 2 'Exporting problems'
+INFO Finished 'Exporting operationplan materials' in 0:00:00 
+INFO Start step export1 3 'Exporting operationplan resources'
+INFO Finished 'Exporting operationplan resources' in 0:00:00 
+INFO Start step export1 4 'Exporting demand pegging'
+INFO Finished 'Exporting demand pegging' in 0:00:00 
+INFO Start step export1 5 'Compute period of cover'
+INFO Finished 'Exporting problems' in 0:00:00 
+INFO Start step export2 3 'Exporting constraints'
+INFO Finished 'Exporting constraints' in 0:00:00 
+INFO Finished 'Compute period of cover' in 0:00:00 
+INFO Finished 'G' in 0:00:01 
+
+INFO Start step 401.95 'Generate quote from plan costs'
+INFO Generating quotes for quotation demands...
+INFO No quotation demands found.
+INFO Finished 'Generate quote from plan costs' in 0:00:00 
+
+INFO Start step 402 'Show plan statistics'
+INFO Table operationplan: 2605 records
+INFO Table operationplanmaterial: 2922 records
+INFO Table operationplanresource: 227 records
+INFO Table out_constraint: 0 records
+INFO Table out_problem: 9013 records
+INFO Table out_resourceplan: 65496 records
+INFO Finished 'Show plan statistics' in 0:00:00 
+
+INFO Start step 403 'Archiving of data snapshot'
+Skipping archiving: missing or invalid 'archive.frequency' parameter
+INFO Finished 'Archiving of data snapshot' in 0:00:00 
+
+INFO Start step 450 'Updates last_currentdate parameter'
+INFO Finished 'Updates last_currentdate parameter' in 0:00:00 
+
+INFO Start step 530 'Update item and resource metrics'
+INFO Finished 'Update item and resource metrics' in 0:00:00 
+
+INFO Finished planning at 18:04:28
+STAGE1_nosplit_EXIT:0
+298:CP XOR split: off (cp.lot_split=0)
+337:CP-SAT status=2 wall=120.05s goal=lex_tardy_early
+338:CP-SAT point makespan=259191 maxLoad=226175 tardiness=0 earlyPersonnel=2287501
+350:CP-SAT placed 77 operation plans on calendars
+s1_nosplit|prod_day|window|load_h|avail_h|idle_h|util
+s1_nosplit|2026-10-16|10-16 08:00→10-17 08:00|209.6|216.0|6.4|97.0
+s1_nosplit|2026-10-17|10-17 08:00→10-18 08:00|211.9|216.0|4.1|98.1
+s1_nosplit|2026-10-18|10-18 08:00→10-19 08:00|213.9|216.0|2.1|99.0
+s1_nosplit-3d|98.1|635.4|648.0|12.6
+DROP TABLE
+SELECT 2605
+SELECT 2922
+SELECT 227
+SELECT 65496
+ bak_nosplit_ops 
+-----------------
+            2605
+(1 row)
+
+
+=== STAGE1 spliton lot_split=1 mode=all 2026-10-23 18:04:28 ===
+UPDATE 352
+UPDATE 1
+UPDATE 1
+UPDATE 1
+UPDATE 1
+UPDATE 84
+UPDATE 0
+TRUNCATE TABLE
+TRUNCATE TABLE
+WARNING Warning: parameter forecast.calendar not set. No forecast will be calculated.
+INFO Start step 75 'Checking Measures'
+INFO Finished 'Checking Measures' in 0:00:00 
+
+INFO Start step 76 'Sanity check on the database'
+INFO Analyzed database
+INFO Finished 'Sanity check on the database' in 0:00:00 
+
+INFO Start step 78 'Check broken supply paths'
+INFO skipping search of broken supply
+INFO Finished 'Check broken supply paths' in 0:00:00 
+
+INFO Start step 79 'Checking Buckets'
+INFO Finished 'Checking Buckets' in 0:00:00 
+
+INFO Start step 90 'Importing parameters'
+INFO Current date: 2026-10-16 08:00:00
+INFO Finished 'Importing parameters' in 0:00:00 
+
+INFO Start step 90.25 'Load measures'
+INFO Loaded 12 measures in 0.00 seconds
+INFO Successfully compiled expressions
+INFO Finished 'Load measures' in 0:00:00 
+
+INFO Start step 90.5 'Setting database connection and cache'
+INFO Finished 'Setting database connection and cache' in 0:00:00 
+
+INFO Start step 91 'Importing locations'
+INFO Loaded 2 locations in 0.00 seconds
+INFO Finished 'Importing locations' in 0:00:00 
+
+INFO Start step 92 'Importing calendars'
+INFO Loaded 425 calendars in 0.00 seconds
+INFO Finished 'Importing calendars' in 0:00:00 
+
+INFO Start step 93 'Importing calendar buckets'
+INFO Loaded 14115 calendar buckets in 0.15 seconds
+INFO Finished 'Importing calendar buckets' in 0:00:00 
+
+INFO Start step 94 'Importing customers'
+INFO Loaded 1 customers in 0.00 seconds
+INFO Finished 'Importing customers' in 0:00:00 
+
+INFO Start step 94.5 'Importing resources'
+INFO Loaded 1042 resources in 0.57 seconds
+INFO Finished 'Importing resources' in 0:00:00 
+
+INFO Start step 95 'Importing suppliers'
+INFO Loaded 0 suppliers in 0.00 seconds
+INFO Finished 'Importing suppliers' in 0:00:00 
+
+INFO Start step 96 'Importing operations'
+INFO Loaded 4133 operations in 0.04 seconds
+INFO Finished 'Importing operations' in 0:00:00 
+
+INFO Start step 97 'Importing suboperations'
+INFO Loaded 2360 suboperations in 0.01 seconds
+INFO Finished 'Importing suboperations' in 0:00:00 
+
+INFO Start step 97.5 'Importing operation dependencies'
+INFO Loaded 0 operation dependencies in 0.00 seconds
+INFO Finished 'Importing operation dependencies' in 0:00:00 
+
+INFO Start step 98 'Importing items'
+INFO Loaded 11931 items in 0.12 seconds
+INFO Finished 'Importing items' in 0:00:00 
+
+INFO Start step 99 'Importing item suppliers'
+INFO Loaded 0 item suppliers in 0.00 seconds
+INFO Finished 'Importing item suppliers' in 0:00:00 
+
+INFO Start step 100 'Importing item distributions'
+INFO Loaded 0 item distributions in 0.00 seconds
+INFO Finished 'Importing item distributions' in 0:00:00 
+
+INFO Start step 101 'Importing buffers'
+INFO Loaded 11930 buffers in 0.08 seconds
+INFO Finished 'Importing buffers' in 0:00:00 
+
+INFO Start step 102 'Importing setup matrix rules'
+INFO Loaded 0 setup matrices in 0.00 seconds
+INFO Loaded 0 setup matrix rules in 0.00 seconds
+INFO Finished 'Importing setup matrix rules' in 0:00:00 
+
+INFO Start step 104 'Importing resources skills'
+INFO Loaded 0 resource skills in 0.00 seconds
+INFO Finished 'Importing resources skills' in 0:00:00 
+
+INFO Start step 105 'Importing operation materials'
+INFO Loaded 17059 operation materials in 0.08 seconds
+INFO Auto-update operation items...
+INFO Auto-update of 0 operation items in 0.00 seconds
+INFO Finished 'Importing operation materials' in 0:00:00 
+
+INFO Start step 105.5 'Associate calendars to the buffers'
+INFO Finished 'Associate calendars to the buffers' in 0:00:00 
+
+INFO Start step 106 'Importing operation resources'
+INFO Loaded 8199 resource loads in 0.03 seconds
+INFO Finished 'Importing operation resources' in 0:00:00 
+
+INFO Start step 107 'Importing demands'
+INFO Loaded 84 demands in 0.00 seconds
+INFO Finished 'Importing demands' in 0:00:00 
+
+INFO Start step 107.46 'Aggregate demand'
+INFO Aggregate - creating temp tables in 0.05 seconds
+INFO Aggregate - deleted 0 obsolete forecast buckets in 0.00 seconds
+INFO Aggregate - deleted 0 invalid combinations in 0.00 seconds
+INFO Aggregate - updating orders open/total in 0.02 seconds
+INFO Aggregate - pruned 0 empty records in 0.00 seconds
+INFO Aggregate - wrapping up in 0.01 seconds
+INFO Finished 'Aggregate demand' in 0:00:00 
+
+INFO Start step 199 'Initial plan problems'
+INFO Propagating work-in-progress status information
+Initial problems:
+     invalid data: 9013
+INFO Finished 'Initial plan problems' in 0:00:00 
+
+INFO Start step 200 '生成供应计划'
+INFO Applied FC SNP/lifecycle policy to 3301 operations (economic batch enabled)
+INFO Supply planning window ends at 2027-05-01 00:00:00
+INFO Complete-order priority window ends at 2026-10-19 08:00:00; later bottleneck-scope orders may split (61 pulled into window as fillers); near-term capped split on bottleneck scope (max 2 parts, 0 demands, 260 items / prefixes 01.52); economic batch on; demand rank 预警>未入库>备库
+INFO Loaded generic SNP partial-shipment policy for 11930 materials (84 due-date searches)
+INFO Preserving imported demand priority; complete orders are attempted first
+INFO FAS baseline for CP: expanding demand supply and scheduling forward
+INFO Plan type: 1
+INFO Constraints: capa,mfg_lt,po_lt
+INFO Supply solve timeout: hard=930s (loglimit=20000)
+INFO FAS SNP mop-up: 0 bottleneck tails after first pass (delivery map 71 demands)
+INFO Solver completed
+INFO Lifecycle production limits verified for 456 materials
+INFO FAS (CP baseline) plan committed
+INFO FAS remainder pass: froze 166 plans; scheduling 3 later demands through 2027-05-01 00:00:00
+INFO Standalone SolverFAS remainder pass committed
+INFO All open demands fully planned after FAS; entering CP
+INFO Starting CP-SAT on the FAS manufacturing plan
+INFO Running CP-SAT after FAS (all, horizon 3 days, objective lexicographic, throughput=personnel, lot_split=1)
+INFO CP entry: run_cp (no partition)
+INFO Finished '生成供应计划' in 0:02:00 
+
+INFO Start step 400 'Erasing previous plan'
+INFO Finished 'Erasing previous plan' in 0:00:00 
+
+INFO Start step 401 'G'
+INFO Start step export2 1 'Exporting resource plans'
+INFO Start step export1 1 'Exporting operationplans'
+INFO Finished 'Exporting operationplans' in 0:00:00 
+INFO Start step export1 2 'Exporting operationplan materials'
+INFO Finished 'Exporting operationplan materials' in 0:00:00 
+INFO Start step export1 3 'Exporting operationplan resources'
+INFO Finished 'Exporting operationplan resources' in 0:00:00 
+INFO Start step export1 4 'Exporting demand pegging'
+INFO Finished 'Exporting resource plans' in 0:00:00 
+INFO Start step export2 2 'Exporting problems'
+INFO Finished 'Exporting demand pegging' in 0:00:00 
+INFO Start step export1 5 'Compute period of cover'
+INFO Finished 'Exporting problems' in 0:00:00 
+INFO Start step export2 3 'Exporting constraints'
+INFO Finished 'Exporting constraints' in 0:00:00 
+INFO Finished 'Compute period of cover' in 0:00:00 
+INFO Finished 'G' in 0:00:01 
+
+INFO Start step 401.95 'Generate quote from plan costs'
+INFO Generating quotes for quotation demands...
+INFO No quotation demands found.
+INFO Finished 'Generate quote from plan costs' in 0:00:00 
+
+INFO Start step 402 'Show plan statistics'
+INFO Table operationplan: 2649 records
+INFO Table operationplanmaterial: 3065 records
+INFO Table operationplanresource: 302 records
+INFO Table out_constraint: 0 records
+INFO Table out_problem: 9013 records
+INFO Table out_resourceplan: 69664 records
+INFO Finished 'Show plan statistics' in 0:00:00 
+
+INFO Start step 403 'Archiving of data snapshot'
+Skipping archiving: missing or invalid 'archive.frequency' parameter
+INFO Finished 'Archiving of data snapshot' in 0:00:00 
+
+INFO Start step 450 'Updates last_currentdate parameter'
+INFO Finished 'Updates last_currentdate parameter' in 0:00:00 
+
+INFO Start step 530 'Update item and resource metrics'
+INFO Finished 'Update item and resource metrics' in 0:00:00 
+
+INFO Finished planning at 18:06:34
+STAGE1_spliton_EXIT:0
+298:CP XOR split prepare: begin (cp.lot_split=1)
+368:CP-SAT status=2 wall=120.04s goal=lex_tardy_early
+369:CP-SAT point makespan=605277 maxLoad=406140 tardiness=0 earlyPersonnel=2276473
+398:CP XOR split export: kept_whole=5 kept_parts=6 pending_groups=0
+402:CP-SAT placed 102 operation plans on calendars
+s1_spliton|prod_day|window|load_h|avail_h|idle_h|util
+s1_spliton|2026-10-16|10-16 08:00→10-17 08:00|208.6|216.0|7.4|96.6
+s1_spliton|2026-10-17|10-17 08:00→10-18 08:00|213.5|216.0|2.5|98.8
+s1_spliton|2026-10-18|10-18 08:00→10-19 08:00|210.9|216.0|5.1|97.6
+s1_spliton-3d|97.7|632.9|648.0|15.1
+DROP TABLE
+SELECT 2649
+SELECT 3065
+SELECT 302
+SELECT 69664
+ bak_spliton_ops 
+-----------------
+            2649
+(1 row)
+
+COMPARE s1 util3d nosplit=98.1 spliton=97.7
+SEED_FOR_STAGE2=nosplit (fixed)
+Using seed=nosplit for stage2
+BEGIN
+TRUNCATE TABLE
+TRUNCATE TABLE
+INSERT 0 2605
+INSERT 0 2922
+INSERT 0 227
+INSERT 0 65496
+DROP TABLE
+SELECT 2605
+SELECT 2922
+SELECT 227
+SELECT 65496
+UPDATE 1
+COMMIT
+ seed_ops 
+----------
+     2605
+(1 row)
+
+
+=== STAGE2 warm-continue from nosplit 2026-10-23 18:06:35 ===
+warm-continue: loading seed tasks from scenario8
+  load seq=75.0 Checking Measures
+  load seq=76.0 Sanity check on the database
+INFO Analyzed database
+  load seq=79.0 Checking Buckets
+  load seq=90.0 Importing parameters
+INFO Current date: 2026-10-16 08:00:00
+  load seq=90.25 Load measures
+INFO Loaded 12 measures in 0.00 seconds
+INFO Successfully compiled expressions
+  load seq=90.5 Setting database connection and cache
+  load seq=91.0 Importing locations
+INFO Loaded 2 locations in 0.00 seconds
+  load seq=92.0 Importing calendars
+INFO Loaded 425 calendars in 0.00 seconds
+  load seq=93.0 Importing calendar buckets
+INFO Loaded 14115 calendar buckets in 0.13 seconds
+  load seq=94.0 Importing customers
+INFO Loaded 1 customers in 0.00 seconds
+  load seq=94.5 Importing resources
+INFO Loaded 1042 resources in 0.56 seconds
+  load seq=95.0 Importing suppliers
+INFO Loaded 0 suppliers in 0.00 seconds
+  load seq=96.0 Importing operations
+INFO Loaded 4133 operations in 0.05 seconds
+  load seq=97.0 Importing suboperations
+INFO Loaded 2360 suboperations in 0.01 seconds
+  load seq=97.5 Importing operation dependencies
+INFO Loaded 0 operation dependencies in 0.00 seconds
+  load seq=98.0 Importing items
+INFO Loaded 11931 items in 0.10 seconds
+  load seq=99.0 Importing item suppliers
+INFO Loaded 0 item suppliers in 0.00 seconds
+  load seq=100.0 Importing item distributions
+INFO Loaded 0 item distributions in 0.00 seconds
+  load seq=101.0 Importing buffers
+INFO Loaded 11930 buffers in 0.08 seconds
+  load seq=102.0 Importing setup matrix rules
+INFO Loaded 0 setup matrices in 0.00 seconds
+INFO Loaded 0 setup matrix rules in 0.00 seconds
+  load seq=104.0 Importing resources skills
+INFO Loaded 0 resource skills in 0.00 seconds
+  load seq=105.0 Importing operation materials
+INFO Loaded 17059 operation materials in 0.07 seconds
+INFO Auto-update operation items...
+INFO Auto-update of 0 operation items in 0.00 seconds
+  load seq=105.5 Associate calendars to the buffers
+  load seq=106.0 Importing operation resources
+INFO Loaded 8199 resource loads in 0.03 seconds
+  load seq=107.0 Importing demands
+INFO Loaded 84 demands in 0.00 seconds
+  load seq=108.0 Importing operationplans
+ERROR **** Can't create operationplan ****
+ERROR **** Can't create operationplan ****
+INFO Loaded 139 manufacturing orders, 0 purchase orders, 0 distribution orders and 62 deliveries in 0.23 seconds
+  load seq=109.0 Importing operationplanmaterials
+ERROR **** Missing operation field ****
+ERROR **** Missing operation field ****
+ERROR **** Missing operation field ****
+ERROR **** Missing operation field ****
+INFO Loaded 456 operationplanmaterials in 0.00 seconds
+  load seq=112.0 Loading constraints
+INFO Loaded 0 constraints in 0.00 seconds
+warm-continue: operationplans=2603; run_cp...
+CP XOR split: off (cp.lot_split=0)
+CP-SAT input: 75 jobs, 75 operations, 13 machines, 0 fixed intervals
+CP demand dues: 64 demands from 67/75 lots
+CP objective method: lexicographic
+CP lex util-window=2026-10-16T08:00:00 to 2026-10-19T08:00:00 (3d)
+CP lex baseline (FAS/MRP) tardiness=0 earlyPersonnel=2262
+CP lexicographic: soft-lex Tardiness >> EarlyPersonnel (single solve, no hint repair, window-select 3d)
+CP tardiness window=3d demands=17/64 missPenalty=17
+CP personnel bound resource='PERSON_制造部3工段' available=2160.01h terms=48
+CP personnel bound resource='PERSON_制造部4工段' available=648.078h terms=281
+CP model calendar=3 changeover=0 personnelBounds=2 transfer=0 material=54 inventory=0 producerOnlySkipped=15 lockedMaterial=62
+CP lex soft: build early-personnel days=3 resource='PERSON_制造部4工段' cap=9287173 (objective finalized after seed)
+CP seeded 75 lots from the MRP baseline
+CP window-select seed: complete-tree lots=75/75
+CP lex soft objective: tardiness >> early-personnel resource='PERSON_制造部4工段' days=3 tardyUnit=1s earlyScale=60s earlyCapMin=154787 tardyPrimary=154788
+CP preflight model check: status=3 wall=0.00392387s seed_feasible=0 conflicts=1
+CP preflight: window seed not feasible; continuing with advisory subset search (not aborting)
+CP progress trace: csv=fc_data/20261016/cp_progress_s2_from_nosplit_rerun_20261023.csv
+CP progress: n=1 wall=0.109s obj=748929938825.000000 tardiness=4838424 earlyPersonnel=2117269 earlyFill=22.80%
+CP progress: n=2 wall=0.115s obj=-35287.000000 tardiness=0 earlyPersonnel=2117269 earlyFill=22.80%
+CP progress: n=3 wall=0.149s obj=-36174.000000 tardiness=0 earlyPersonnel=2170445 earlyFill=23.37%
+CP progress: n=4 wall=0.603s obj=-36595.000000 tardiness=0 earlyPersonnel=2195725 earlyFill=23.64%
+CP progress: n=5 wall=2.310s obj=-36744.000000 tardiness=0 earlyPersonnel=2204675 earlyFill=23.74%
+CP progress: n=6 wall=2.457s obj=-36757.000000 tardiness=0 earlyPersonnel=2205477 earlyFill=23.75%
+CP progress: n=7 wall=2.496s obj=-36758.000000 tardiness=0 earlyPersonnel=2205480 earlyFill=23.75%
+CP progress: n=8 wall=6.560s obj=-36938.000000 tardiness=0 earlyPersonnel=2216330 earlyFill=23.86%
+CP progress: n=9 wall=15.300s obj=-37045.000000 tardiness=0 earlyPersonnel=2222728 earlyFill=23.93%
+CP progress: n=10 wall=16.411s obj=-37225.000000 tardiness=0 earlyPersonnel=2233528 earlyFill=24.05%
+CP progress: n=11 wall=24.429s obj=-37584.000000 tardiness=0 earlyPersonnel=2255077 earlyFill=24.28%
+CP progress: n=12 wall=46.126s obj=-37765.000000 tardiness=0 earlyPersonnel=2265925 earlyFill=24.40%
+CP-SAT solve returned status=4 wall=46.16s
+CP progress trace: solutions=12 csv=fc_data/20261016/cp_progress_s2_from_nosplit_rerun_20261023.csv
+CP-SAT status=4 wall=46.16s goal=lex_tardy_early
+CP-SAT point makespan=259191 maxLoad=221463 tardiness=0 earlyPersonnel=2265925
+CP response decode: return
+CP after solveCpPoint feasible=1 choices=75
+CP maybeExport: feasible=1 conflicts=1 tardy=0 early=2265925
+CP baseline has 1 preflight conflicts; accepting the feasible CP repair instead of retaining the conflicting baseline
+CP export: begin choices=75 movable=75
+CP export: chosenRoots=75 xor=0
+CP partial omitted unsupported/empty trees=0
+CP partial deferred=0 production trees
+CP export: XOR finalized
+CP export: place rows=75
+warm-continue: exporting plan...
+warm-continue: done
+CP partial deliveries reduced=1; unmet demand remains open
+CP-SAT placed 75 operation plans on calendars
+CP post-check material=0 inventory=0 capacity=0 resource=0 mo_missing_result=0/75
+STAGE2_EXIT:0
+203:298:CP XOR split: off (cp.lot_split=0)
+204:337:CP-SAT status=2 wall=120.05s goal=lex_tardy_early
+205:338:CP-SAT point makespan=259191 maxLoad=226175 tardiness=0 earlyPersonnel=2287501
+423:298:CP XOR split prepare: begin (cp.lot_split=1)
+424:368:CP-SAT status=2 wall=120.04s goal=lex_tardy_early
+425:369:CP-SAT point makespan=605277 maxLoad=406140 tardiness=0 earlyPersonnel=2276473
+426:398:CP XOR split export: kept_whole=5 kept_parts=6 pending_groups=0
+531:CP XOR split: off (cp.lot_split=0)
+563:CP-SAT status=4 wall=46.16s goal=lex_tardy_early
+564:CP-SAT point makespan=259191 maxLoad=221463 tardiness=0 earlyPersonnel=2265925
+576:warm-continue: done
+stage2|prod_day|window|load_h|avail_h|idle_h|util
+stage2|2026-10-16|10-16 08:00→10-17 08:00|203.9|216.0|12.1|94.4
+stage2|2026-10-17|10-17 08:00→10-18 08:00|211.9|216.0|4.1|98.1
+stage2|2026-10-18|10-18 08:00→10-19 08:00|213.6|216.0|2.4|98.9
+stage2-3d|97.1|629.4|648.0|18.6
+BEGIN
+TRUNCATE TABLE
+TRUNCATE TABLE
+INSERT 0 2605
+INSERT 0 2922
+INSERT 0 227
+INSERT 0 65496
+COMMIT
+STAGE2_EARLY=2265925 n=12
+COMPARE util3d stage1_nosplit=98.1 stage2=97.1
+RESTORE bak — stage2 util worse
+final|prod_day|window|load_h|avail_h|idle_h|util
+final|2026-10-16|10-16 08:00→10-17 08:00|209.6|216.0|6.4|97.0
+final|2026-10-17|10-17 08:00→10-18 08:00|211.9|216.0|4.1|98.1
+final|2026-10-18|10-18 08:00→10-19 08:00|213.9|216.0|2.1|99.0
+final-3d|98.1|635.4|648.0|12.6
+=== DONE 2026-10-23 18:07:26 ===
+S1N=0 S1S=0

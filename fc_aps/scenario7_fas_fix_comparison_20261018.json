@@ -1,0 +1,393 @@
+{
+  "before": {
+    "staff_first_three_days": [
+      {
+        "resource": "PERSON_制造部1工段",
+        "labor_hours": 1755.52277778,
+        "available_hours": 2064.00111111
+      },
+      {
+        "resource": "PERSON_制造部2工段",
+        "labor_hours": 1705.03263889,
+        "available_hours": 1876.00361111
+      },
+      {
+        "resource": "PERSON_制造部3工段",
+        "labor_hours": 1953.37180555,
+        "available_hours": 2100.00138889
+      },
+      {
+        "resource": "PERSON_制造部4工段",
+        "labor_hours": 520.99222222,
+        "available_hours": 987.99972222
+      },
+      {
+        "resource": "PERSON_制造部5工段",
+        "labor_hours": 502.97888889,
+        "available_hours": 2736.06333333
+      }
+    ],
+    "staff5_daily": [
+      {
+        "startdate": "2026-09-10 00:00:00",
+        "load": 146.40138889,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-11 00:00:00",
+        "load": 159.09916667,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-12 00:00:00",
+        "load": 197.47833333,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-13 00:00:00",
+        "load": 117.71083333,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-14 00:00:00",
+        "load": 78.82055556,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-15 00:00:00",
+        "load": 44.33388889,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-16 00:00:00",
+        "load": 22.48916667,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-17 00:00:00",
+        "load": 12.00027778,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-18 00:00:00",
+        "load": 12.00027778,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-19 00:00:00",
+        "load": 12.00027778,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-20 00:00:00",
+        "load": 12.00027778,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-21 00:00:00",
+        "load": 12.00027778,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-22 00:00:00",
+        "load": 12.00027778,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-23 00:00:00",
+        "load": 12.00027778,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-24 00:00:00",
+        "load": 12.00027778,
+        "available": 912.02111111
+      }
+    ],
+    "assembly": [
+      {
+        "orders": 31,
+        "first_start": "2026-09-10 08:00:00",
+        "last_end": "2026-10-29 19:57:15"
+      }
+    ],
+    "assembly_overlap_pairs": [
+      {
+        "count": 0
+      }
+    ],
+    "demand_totals": [
+      {
+        "category": "未入库",
+        "orders": 614,
+        "quantity": 204942.0,
+        "planned_quantity": 148075.0,
+        "fully_planned": 372,
+        "not_fully_planned": 242
+      },
+      {
+        "category": "预警",
+        "orders": 1892,
+        "quantity": 213431.5,
+        "planned_quantity": 196034.5,
+        "fully_planned": 820,
+        "not_fully_planned": 201
+      }
+    ],
+    "manufacturing": [
+      {
+        "orders": 2952,
+        "first_start": "2026-09-10 08:00:00",
+        "last_end": "2026-10-29 19:57:15",
+        "last_modified": "2026-10-16 17:07:41"
+      }
+    ],
+    "problems": [
+      {
+        "name": "invalid data",
+        "count": 9065
+      },
+      {
+        "name": "material shortage",
+        "count": 1
+      }
+    ],
+    "constraints": [
+      {
+        "name": "manufacturing lead time",
+        "count": 11
+      },
+      {
+        "name": "material shortage",
+        "count": 30
+      }
+    ],
+    "negative_capacity_days": [],
+    "staff5_peak": [
+      {
+        "peak": 18.0
+      }
+    ],
+    "task": [
+      {
+        "id": 851,
+        "status": "Failed",
+        "message": "Failed with exit code 1",
+        "started": "2026-10-18 09:29:48.740971",
+        "finished": "2026-10-18 09:32:09.500508"
+      }
+    ]
+  },
+  "after": {
+    "staff_first_three_days": [
+      {
+        "resource": "PERSON_制造部1工段",
+        "labor_hours": 1810.97999999,
+        "available_hours": 2064.00111111
+      },
+      {
+        "resource": "PERSON_制造部2工段",
+        "labor_hours": 1825.73875001,
+        "available_hours": 1876.00361111
+      },
+      {
+        "resource": "PERSON_制造部3工段",
+        "labor_hours": 2045.63152778,
+        "available_hours": 2100.00138889
+      },
+      {
+        "resource": "PERSON_制造部4工段",
+        "labor_hours": 575.65888889,
+        "available_hours": 987.99972222
+      },
+      {
+        "resource": "PERSON_制造部5工段",
+        "labor_hours": 2728.18111111,
+        "available_hours": 2736.06333333
+      }
+    ],
+    "staff5_daily": [
+      {
+        "startdate": "2026-09-10 00:00:00",
+        "load": 910.21194444,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-11 00:00:00",
+        "load": 908.83527778,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-12 00:00:00",
+        "load": 909.13388889,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-13 00:00:00",
+        "load": 906.50611111,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-14 00:00:00",
+        "load": 907.52916667,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-15 00:00:00",
+        "load": 905.63388889,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-16 00:00:00",
+        "load": 892.86986111,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-17 00:00:00",
+        "load": 679.03930556,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-18 00:00:00",
+        "load": 243.8075,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-19 00:00:00",
+        "load": 85.28,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-20 00:00:00",
+        "load": 39.70611111,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-21 00:00:00",
+        "load": 0.0,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-22 00:00:00",
+        "load": 0.0,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-23 00:00:00",
+        "load": 0.0,
+        "available": 912.02111111
+      },
+      {
+        "startdate": "2026-09-24 00:00:00",
+        "load": 0.0,
+        "available": 912.02111111
+      }
+    ],
+    "assembly": [
+      {
+        "orders": 664,
+        "first_start": "2026-09-10 08:00:00",
+        "last_end": "2026-09-20 08:33:10"
+      }
+    ],
+    "assembly_overlap_pairs": [
+      {
+        "count": 29839
+      }
+    ],
+    "demand_totals": [
+      {
+        "category": "未入库",
+        "orders": 614,
+        "quantity": 204942.0,
+        "planned_quantity": 173069.0,
+        "fully_planned": 543,
+        "not_fully_planned": 71
+      },
+      {
+        "category": "预警",
+        "orders": 1892,
+        "quantity": 213431.5,
+        "planned_quantity": 210112.5,
+        "fully_planned": 950,
+        "not_fully_planned": 71
+      }
+    ],
+    "manufacturing": [
+      {
+        "orders": 4917,
+        "first_start": "2026-09-10 08:00:00",
+        "last_end": "2026-09-20 14:31:32",
+        "last_modified": "2026-10-18 09:38:08"
+      }
+    ],
+    "problems": [
+      {
+        "name": "invalid data",
+        "count": 9065
+      }
+    ],
+    "constraints": [
+      {
+        "name": "manufacturing lead time",
+        "count": 1
+      },
+      {
+        "name": "material shortage",
+        "count": 30
+      }
+    ],
+    "negative_capacity_days": [],
+    "staff5_peak": [
+      {
+        "peak": 76.0
+      }
+    ],
+    "task": [
+      {
+        "id": 852,
+        "status": "Done",
+        "message": "",
+        "started": "2026-10-18 09:38:08.000653",
+        "finished": "2026-10-18 09:40:26.789573"
+      }
+    ],
+    "demand_status_totals": [
+      {
+        "category": "未入库",
+        "status": "closed",
+        "orders": 71,
+        "quantity": "31873.00000000",
+        "planned_quantity": "0"
+      },
+      {
+        "category": "未入库",
+        "status": "open",
+        "orders": 543,
+        "quantity": "173069.00000000",
+        "planned_quantity": "173069.00000000"
+      },
+      {
+        "category": "预警",
+        "status": "closed",
+        "orders": 871,
+        "quantity": "0E-8",
+        "planned_quantity": "0"
+      },
+      {
+        "category": "预警",
+        "status": "open",
+        "orders": 1021,
+        "quantity": "213431.50000000",
+        "planned_quantity": "210112.50000000"
+      }
+    ],
+    "unin_item_quantity_deficits": []
+  },
+  "notes": [
+    "before为2026-10-16已保存的排产结果；任务851重跑失败后未覆盖该结果。",
+    "after为修复无限资源后任务852成功提交的排产结果。",
+    "demand_totals包含关闭的联产需求；需独立排产的未入库订单为543条，另有71条联产随产需求。",
+    "unin_item_quantity_deficits为全部614条未入库需求按物料汇总与专用制造工单正向产出的数量核查。"
+  ]
+}

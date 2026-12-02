@@ -4,14 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% trans "supply path" %}</title>
-<link rel="stylesheet" href="{{STATIC_URL}}css/jquery-ui.min.css">
-<link rel="stylesheet" href="{{STATIC_URL}}css/ui.jqgrid.css">
-<link rel="stylesheet" href="{{STATIC_URL}}css/bootstrap.min.css">
-<link rel="stylesheet" href="{{STATIC_URL}}css/font-awesome.min.css">
+{# Dashboard embed: keep assets minimal. Full path page still uses the heavy stack. #}
 <script src="{{STATIC_URL}}js/jquery-3.6.0.min.js"></script>
-<script src="{{STATIC_URL}}js/jquery-ui.min.js"></script>
-<script src="{{STATIC_URL}}js/jquery.jqgrid.min.js"></script>
-<script src="{{STATIC_URL}}js/ccAPPS.js"></script>
 <script>var url_prefix = '{{request.prefix}}';</script>
 <style>
 #svggraph {
@@ -107,7 +101,17 @@ g.node-routing text, g.node-alternate text, g.node-split text {
   pointer-events: all;
   fill: #475569;
 }
-.ui-jqgrid, .ui-jqgrid-view, .ui-jqgrid-titlebar, .ui-jqgrid-hdiv, .ui-jqgrid-bdiv, #gridpager, #gview_grid, .ui-jqdialog {display:none !important;}
+#graph-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  font: 13px 'Segoe UI', sans-serif;
+  background: #fff;
+  z-index: 2;
+}
 </style>
 <script src="{{STATIC_URL}}js/d3.min.js"></script>
 <script>
@@ -2202,76 +2206,51 @@ function drawGraph(jsondata)
 }
 
 $(window).bind('resize', function() {
-  var width = $("#graph").width();
+  var width = $("#graph").width() || window.innerWidth;
+  var height = $("#graph").height() || Math.min(Math.max(400, window.innerHeight - 40), 800);
   d3.select('#svggraph')
   .attr('width', width)
+  .attr('height', height)
   .attr('viewBox','0 ' + viewBoxY + ' ' + width + ' ' + viewBoxH);
 });
 
 $(function(){
   var winHeight = $(window).height();
-  $("#graph").height(Math.min(Math.max(400, winHeight - 60), 800));
-
-  $("#graph").resizable({
-    handleSelector: "#graph-resize-handle",
-    resizeWidth: false,
-    resizeHeight: true,
-    onDrag: function (e, $el, opt) {
-      var width = $("#graph").width();
-      var height = $("#graph").height();
-      d3.select('#svggraph').attr('width', width).attr('viewBox','0 0 ' + width +' '+ height );
-    }
-  });
+  $("#graph").height(Math.min(Math.max(400, winHeight - 40), 800));
 });
 
 $(window).resize(function() {
   var winHeight = $(window).height();
-  if ($("#graph").height() > winHeight - 60) $("#graph").height(Math.min(winHeight - 60, 800));
+  if ($("#graph").height() > winHeight - 40) $("#graph").height(Math.min(winHeight - 40, 800));
 });
 
 </script>
 </head>
-<body style="overflow:hidden;max-width:100vw;">
-<div style="display:none"><table id="grid"></table><div id="gridpager"></div></div>
+<body style="overflow:hidden;max-width:100vw;margin:0;">
 <script>
 var reportkey = '{{reportkey|safe}}';
 var admin_escape = window.admin_escape || function(n){return n.replace(/_/g,"_5F").replace(/:/g,"_3A").replace(/\//g,"_2F").replace(/#/g,"_23").replace(/\?/g,"_3F").replace(/;/g,"_3B").replace(/@/g,"_40").replace(/&/g,"_26").replace(/=/g,"_3D").replace(/\+/g,"_2B").replace(/\$/g,"_24").replace(/,/g,"_2C").replace(/"/g,"_22").replace(/</g,"_3C").replace(/>/g,"_3E").replace(/%/g,"_25").replace(/\\/g,"_5C").replace(/\t/g,"%09");};
 $(function(){
-  jQuery("#grid").jqGrid({
-    url: location.href + (location.search.length > 0 ? "&format=json" : "?format=json"),
-    datatype: "json",
-    jsonReader: {repeatitems: false},
-    colModel: [{{colmodel|safe}}],
-    rowNum: {{request.pagesize}},
-    iconSet: "fontAwesome",
-    guiStyle: "bootstrap5Primary",
-    loadError: function(xhr,st,err) {
+  var dataUrl = location.pathname + (location.search.length > 0 ? location.search + "&format=json" : "?format=json");
+  $.getJSON(dataUrl)
+    .done(function(data) {
+      $("#graph-loading").remove();
+      if (!data || !data.rows || !data.rows.length) {
+        $("#graph").html('<div style="padding:24px;color:#64748b;font:13px sans-serif">这个物料没有可显示的供应路径</div>');
+        return;
+      }
+      drawGraph(data);
+    })
+    .fail(function(xhr) {
+      $("#graph-loading").text(xhr.status == 401 ? "请重新登录" : ("加载失败: " + (xhr.statusText || xhr.status)));
       if (xhr.status == 401) location.reload();
-      else console.error(xhr.statusText);
-    },
-    loadComplete: drawGraph,
-    treeGrid: true,
-    treeGridModel: 'adjacency',
-    ExpandColumn: 'depth',
-    treeIcons: {
-      plus:'fa-caret-right',
-      minus:'fa-caret-down',
-      leaf:'fa-genderless'
-    },
-    tree_root_level: 0,
-    treeReader: {
-      level_field: 'depth',
-      parent_id_field: 'parent',
-      leaf_field: 'leaf',
-      expanded_field: 'expanded'
-    },
-    ExpandColClick: true,
-  });
+    });
 });
 </script>
 
 <div id="buffer-tooltip"></div>
-<div class="row" id="graphrow" style="min-height: 100px; text-align: center;">
+<div class="row" id="graphrow" style="min-height: 100px; text-align: center; position:relative;">
+<div id="graph-loading">正在绘制供应路径…</div>
 <div id="graph" class="col-md-12" style="min-height: 100px; clear: both; height: 345px; overflow: hidden;">
 <svg id="svggraph" width="100%" preserveAspectRatio="xMidYMid meet" style="cursor: move;">
 <defs>
@@ -2453,7 +2432,7 @@ $(function(){
   </ellipse>
 </defs>
 </svg>
-</div><span id="graph-resize-handle" class="fa fa-bars handle"></span>
+</div>
 </div>
 </body>
 </html>

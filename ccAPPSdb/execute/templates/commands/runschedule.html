@@ -1,0 +1,13 @@
+{% load i18n %}
+<form role="form" method="post" action="{{request.prefix}}/execute/launch/runschedule/">
+  {% csrf_token %}
+  <div class="p-3">
+    <p>对已有生产计划安排工序时间和资源。请先使用 MRP 或 FAS 生成供应计划，再执行排产调度。</p>
+    <input type="hidden" name="plantype" value="1">
+    <input type="hidden" name="constraint" value="capa">
+    <input type="hidden" name="constraint" value="mfg_lt">
+    <input type="hidden" name="constraint" value="po_lt">
+    <input type="hidden" name="constraint" value="fence">
+    <button type="submit" class="btn btn-primary">开始排产</button>
+  </div>
+</form>

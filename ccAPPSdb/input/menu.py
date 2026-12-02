@@ -57,6 +57,16 @@ menu.addItem(
 )
 menu.addItem(
     "supply_chain",
+    "quotes",
+    label=_("订单报价"),
+    url="/data/input/quote/",
+    report=ccAPPSdb.input.views.QuoteList,
+    index=200,
+    model=Demand,
+    dependencies=[Item, Location, Customer],
+)
+menu.addItem(
+    "supply_chain",
     "item",
     url="/data/input/item/",
     report=ccAPPSdb.input.views.ItemList,

@@ -1,7 +1,7 @@
 from django.core.exceptions import ValidationError
 from django.db import models
 from ccAPPSdb.common.models import AuditModel
-from ccAPPSdb.input.models import Buffer
+from ccAPPSdb.input.models import Buffer, Calendar
 from .policy import DEFAULTS, compile_segment, validate_parameters
 
 
@@ -68,6 +68,34 @@ class InventoryPolicy(AuditModel):
         verbose_name_plural = "单品库存策略"
 
 
+class ReplenishmentCalendar(AuditModel):
+    """Weekdays on which a replenishment order may be released."""
+
+    name = models.CharField(max_length=200, primary_key=True)
+    weekdays = models.JSONField(default=list)
+    calendar = models.OneToOneField(Calendar, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        verbose_name = "补货日历"
+        verbose_name_plural = "补货日历"
+
+
+class ReplenishmentAssignment(AuditModel):
+    """The replenishment calendar that decides order days for one stock point."""
+
+    buffer = models.OneToOneField(Buffer, on_delete=models.CASCADE, primary_key=True)
+    calendar = models.ForeignKey(
+        ReplenishmentCalendar, on_delete=models.PROTECT, related_name="assignments"
+    )
+
+    class Meta:
+        verbose_name = "补货日历指定"
+        verbose_name_plural = "补货日历指定"
+
+
 class InventoryResult(models.Model):
     buffer = models.OneToOneField(Buffer, primary_key=True, on_delete=models.CASCADE)
     calculated_at = models.DateTimeField(auto_now=True)
@@ -82,3 +110,4 @@ class InventoryResult(models.Model):
     class Meta:
         verbose_name = "库存策略计算结果"
         verbose_name_plural = "库存策略计算结果"
+

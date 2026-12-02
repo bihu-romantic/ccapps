@@ -29,8 +29,13 @@
 #include "ccAPPS/solverga.h"
 #include "ccAPPS/solverautofix.h"
 #include "ccAPPS/solverfas.h"
+#include "ccAPPS/solverdistribution.h"
 #include "ccAPPS/solverlocal.h"
 #include "ccAPPS/solvervns.h"
+#include "ccAPPS/inventorypolicy.h"
+#include "ccAPPS/inventoryreplenishment.h"
+#include "ccAPPS/inventorybom.h"
+#include "ccAPPS/distributionpolicy.h"
 namespace ccAPPS {
 
 const MetaClass* SolverPropagateStatus::metadata;
@@ -66,9 +71,14 @@ void LibrarySolver::initialize() {
   nok += SolverExact::initialize();
   nok += SolverAutoFix::initialize();
   nok += SolverFAS::initialize();
+  nok += SolverDistribution::initialize();
   nok += OperatorDelete::initialize();
   nok += SolverPropagateStatus::initialize();
   if (nok) throw RuntimeException("Error registering new Python types");
+  registerInventoryPolicyPython();
+  registerInventoryPositionPython();
+  registerInventoryBomPython();
+  registerDistributionPolicyPython();
 }
 
 int SolverCreate::initialize() {
@@ -909,7 +919,11 @@ void SolverCreate::solve(void*) {
   // Shared local scope (hot/freeze). When local.reschedule is on, MRP only
   // repairs the movable set; confirmed / frozen trees stay pinned.
   LocalScopeGuard localScope;
-  applyLocalRescheduleScope(localScope);
+  applyLocalRescheduleScope(localScope, false);
+  if (!validateLocalOrderQuantities(false)) {
+    localScope.skipOptimization = true;
+    return;
+  }
   if (localScope.skipOptimization) {
     if (localLastStage() != "local_l1_lock_all" &&
         localLastStage() != "local_delete_complete" &&

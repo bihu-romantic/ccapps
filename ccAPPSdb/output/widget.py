@@ -1266,7 +1266,7 @@ class ResourceQueueWidget(Widget):
     permissions = (("view_resource_report", "Can view resource report"),)
     asynchronous = True
     size = "lg"
-    url = "/data/input/operationplanresource/?sidx=operatiopnplan__startdate&sord=asc"
+    url = "/data/input/operationplanresource/?sidx=operationplan__startdate&sord=asc"
     exporturl = True
     limit = 20
 

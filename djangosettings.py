@@ -28,7 +28,8 @@ SECRET_KEY = "%@mzit!i8b*$zc&6oev96=RANDOMSTRING"
 
 # Configuration of the ccAPPS database
 MIN_NUMBER_OF_SCENARIOS = 2
-MAX_NUMBER_OF_SCENARIOS = 30
+# Numbered scenarios only; the default system database is not counted.
+MAX_NUMBER_OF_SCENARIOS = 10
 DATABASES = {
     "default" if i == 0 else f"scenario{i}": {
         "ENGINE": "ccAPPSdb.common.postgresql",
@@ -82,7 +83,7 @@ DATABASES = {
     # Adjust the range to include extra scenarios in the list.
     # When changing this, your apache configuration file also needs a matching adjustment.
     # THE NEXT LINE IS AUTOMATICALLY UPDATED IN SCENARIO MANAGEMENT WIDGET!
-    for i in range(30)
+    for i in range(11)
 }
 
 # Google analytics code to report usage statistics to.
@@ -112,6 +113,7 @@ INSTALLED_APPS = (
     "ccAPPSdb.input",
     "ccAPPSdb.forecast",
     "ccAPPSdb.safetystock",
+    "ccAPPSdb.distribution",
     "ccAPPSdb.output",
     "ccAPPSdb.metrics",
     "ccAPPSdb.execute",
@@ -137,6 +139,7 @@ INSTALLABLE_APPS = (
     "ccAPPSdb.odoo",
     "ccAPPSdb.forecast",
     "ccAPPSdb.safetystock",
+    "ccAPPSdb.distribution",
     "ccAPPSdb.mlforecast",
     "ccAPPSdb.wizard",
     "ccAPPSdb.metrics",
@@ -385,8 +388,6 @@ DEFAULT_DASHBOARD = [
                 "width": 12,
                 "widgets": [
                     ("supplychaingraph", {}),
-                    ("execute", {}),
-                    ("executegroup", {}),
                     ("forecast", {"history": 36, "future": 12}),
                     # (
                     #     "analysis_demand_problems",
@@ -415,17 +416,7 @@ DEFAULT_DASHBOARD = [
             },
         ],
     },
-    {
-        "rowname": _("quote"),
-        "cols": [
-            {
-                "width": 12,
-                "widgets": [
-                    ("quote", {}),
-                ],
-            },
-        ],
-    },
+
 ]
 
 AUTH_PASSWORD_VALIDATORS = [

@@ -5,7 +5,7 @@ import messages from '@intlify/unplugin-vue-i18n/messages'
 export const i18n = createI18n({
   legacy: false,
   globalInjection: true,
-  locale: document.documentElement.lang,
+  locale: document.documentElement.lang.toLowerCase().replace('_', '-').replace(/^zh-(cn|sg)$/, 'zh-hans'),
   fallbackLocale: 'en',
   messages,
   missingWarn: false,

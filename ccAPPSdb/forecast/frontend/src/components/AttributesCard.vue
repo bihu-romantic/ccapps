@@ -30,7 +30,7 @@ const modelName = (props.panelid === 'I') ? 'item': (props.panelid === 'L') ? 'l
             <tr v-for="(value, key) in store[modelName]" :key="key">
               <td v-if="key === 'Name' && (locale === 'en' || locale === 'de')" style="width: 100px; white-space: nowrap;">{{ key }}:</td>
               <td v-if="key === 'Name' && (locale === 'en' || locale === 'de')">{{value}}</td>
-              <td v-if="key !== 'Name'" style="width: 100px; white-space: nowrap;">{{ key }}:</td>
+              <td v-if="key !== 'Name'" style="width: 100px; white-space: nowrap;">{{ ttt(key) }}:</td>
               <td v-if="key !== 'Name'">{{value}}</td>
             </tr>
           </tbody>

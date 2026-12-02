@@ -1,0 +1,35 @@
+<div id="im-message" class="alert alert-success" role="status" hidden></div>
+<section id="ip-page-segment" class="im-page" hidden>
+  <div class="ip-toolbar">
+    <strong>物料分组</strong>
+    <label class="ip-search"><input type="search" id="im-search-segment" aria-label="搜索分组" placeholder="搜索分组名称"></label>
+    <button type="button" class="btn btn-sm btn-primary ms-auto" data-create="segment">新建分组</button>
+  </div>
+  <div id="im-list-segment" class="ip-horizontal-scroll"></div>
+
+</section>
+<section id="ip-page-rule" class="im-page" hidden>
+  <div class="ip-toolbar">
+    <strong>业务规则</strong>
+    <label class="ip-search"><input type="search" id="im-search-rule" aria-label="搜索规则" placeholder="搜索分组或参数"></label>
+    <button type="button" class="btn btn-sm btn-primary ms-auto" data-create="rule">新建规则</button>
+  </div>
+  <div id="im-list-rule" class="ip-horizontal-scroll"></div>
+</section>
+
+<dialog id="im-editor" class="im-editor" aria-labelledby="im-editor-title">
+  <div class="im-editor-top"><h2 id="im-editor-title">编辑</h2><button type="button" id="im-editor-close" class="btn-close" aria-label="关闭"></button></div>
+  <form id="im-editor-form">
+    <div class="im-editor-body">
+      <div class="im-editor-fields" id="im-editor-fields"></div>
+      <aside class="im-preview">
+        <div class="im-preview-heading"><h3>变更影响</h3><span>尚未保存</span></div>
+        <div id="im-preview-content"><p class="im-preview-note">填写后点「试算影响」。</p></div>
+      </aside>
+    </div>
+    <div id="im-editor-error" role="alert" class="alert alert-danger" hidden></div>
+    <div class="im-editor-bottom">
+      <div><button type="button" class="btn btn-sm ip-btn-calc" id="im-preview">试算影响</button><button type="submit" class="btn btn-sm btn-primary" id="im-save">保存</button></div>
+    </div>
+  </form>
+</dialog>

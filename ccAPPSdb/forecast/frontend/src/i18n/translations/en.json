@@ -8,5 +8,7 @@
   "Import CSV or Excel file": "Import CSV or Excel file",
   "Customize": "Customize",
   "Bookmark your favorite report configurations": "Bookmark your favorite report configurations",
-  "set time horizon": "set time horizon"
+  "set time horizon": "set time horizon",
+  "aggregate": "Aggregate forecast",
+  "Aggregate forecast explanation": "This is an aggregate result. Select an individual item, location and customer forecast record to change its method."
 }

@@ -158,7 +158,8 @@ TOOL_SCHEMAS = [
 ]
 
 # 需要用户确认的写工具
-WRITE_TOOLS = {"run_plan", "empty_database", "load_fixture"}
+TOOL_SCHEMAS.append({"name": "run_business_operation", "description": "执行当前智能体负责的业务环节，不执行其他环节；写入前需要确认。", "input_schema": {"type": "object", "properties": {}, "additionalProperties": False}})
+WRITE_TOOLS = {"run_business_operation", "run_plan", "empty_database", "load_fixture"}
 
 # run_command 元工具的命令白名单（排除 shell/runserver 等危险或运维命令）
 ALLOWED_COMMANDS = {
@@ -436,6 +437,8 @@ def _t_run_command(tool_input, scenario):
 def _t_query_operationplans(tool_input, scenario):
     from ccAPPSdb.input.models import OperationPlan
     qs = OperationPlan.objects.using(scenario).all()
+    if "types" in tool_input:
+        qs = qs.filter(type__in=tool_input["types"])
     if tool_input.get("status"):
         qs = qs.filter(status=tool_input["status"])
     total = qs.count()
@@ -485,7 +488,7 @@ def _t_query_constraints(tool_input, scenario):
     return {"count": total, "returned": len(rows), "rows": rows}
 
 
-def execute(name, tool_input, scenario=None):
+def execute(name, tool_input, scenario=None, agent="overview", user=None):
     """执行工具，返回 JSON 可序列化的 dict。异常被捕获返回 error。
 
     scenario 优先用 tool_input 里的（模型可能指定），否则用预解析的。
@@ -493,6 +496,14 @@ def execute(name, tool_input, scenario=None):
     tool_input = tool_input or {}
     sc = tool_input.get("scenario") or scenario
     try:
+        from .tool_access import authorize
+        authorize(agent, name, tool_input, scenario, user)
+        if name == "run_business_operation":
+            if user is None:
+                raise ValueError("缺少用户身份")
+            from types import SimpleNamespace
+            from .operations import submit
+            return submit(SimpleNamespace(database=scenario, prefix="" if scenario == "default" else "/"+scenario, user=user), agent)
         if name == "query_buffers":
             return _t_query_buffers(tool_input, sc)
         if name == "query_demands":
@@ -510,6 +521,9 @@ def execute(name, tool_input, scenario=None):
         if name == "run_command":
             return _t_run_command(tool_input, sc)
         if name == "query_operationplans":
+            tool_input = dict(tool_input)
+            permissions = {"MO": "input.view_manufacturingorder", "WO": "input.view_workorder", "PO": "input.view_purchaseorder", "DO": "input.view_distributionorder", "DLVR": "input.view_deliveryorder"}
+            tool_input["types"] = [kind for kind, permission in permissions.items() if (user is None or user.has_perm(permission)) and (agent != "schedule" or kind in ("MO", "WO"))]
             return _t_query_operationplans(tool_input, sc)
         if name == "query_resources":
             return _t_query_resources(tool_input, sc)

@@ -290,6 +290,41 @@ class Parameter(AuditModel):
     def __str__(self):
         return self.name
 
+    def clean(self):
+        super().clean()
+        demand_parameters = {
+            'inventoryplanning.demand_mode': (0, 3, True),
+            'inventoryplanning.order_coverage_days': (1, 3650, True),
+            'inventoryplanning.order_check_days': (1, 3650, True),
+            'inventoryplanning.order_volume_ratio': ('0.01', 1000, False),
+        }
+        if self.name in demand_parameters:
+            from decimal import Decimal, InvalidOperation
+            low, high, integer = demand_parameters[self.name]
+            try:
+                value = Decimal(str(self.value))
+                if not value.is_finite() or not Decimal(str(low)) <= value <= Decimal(high):
+                    raise ValueError()
+                if integer and value != value.to_integral_value():
+                    raise ValueError()
+            except (ValueError, InvalidOperation):
+                kind = '整数' if integer else '数值'
+                raise ValidationError({'value': f'请输入{low}至{high}之间的有效{kind}。'})
+            self.value = str(int(value)) if integer else format(value, 'f')
+        if self.name == "inventoryplanning.plan_horizon_days":
+            from ccAPPSdb.safetystock.balance import plan_horizon_days
+            try:
+                plan_horizon_days(self.value)
+            except ValueError as exc:
+                raise ValidationError({"value": str(exc)})
+
+        if self.name == "assistant.workspace.enabled_features":
+            from ccAPPSdb.assistant.scenario_features import validate_features
+            try:
+                validate_features(json.loads(self.value))
+            except (ValueError, TypeError) as exc:
+                raise ValidationError({"value": str(exc)})
+
     class Meta(AuditModel.Meta):
         db_table = "common_parameter"
         verbose_name = _("parameter")
@@ -305,6 +340,12 @@ class Parameter(AuditModel):
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
     ):
+        if self.name in (
+            "inventoryplanning.plan_horizon_days", "assistant.workspace.enabled_features",
+            "inventoryplanning.demand_mode", "inventoryplanning.order_coverage_days",
+            "inventoryplanning.order_check_days", "inventoryplanning.order_volume_ratio",
+        ):
+            self.clean()
         restart_webserver = False
         if self.name in ["display_time", "date_format"]:
             # a bit of security to prevent python injection in djangosettings

@@ -1,0 +1,58 @@
+{
+  "scenario": "scenario8",
+  "input_directory": "fc_data/20261016",
+  "parameters": {
+    "currentdate": "2026-10-16 08:00:00",
+    "plan.solver": "fas",
+    "fc_aps.input_directory": "fc_data/20261016",
+    "fc_aps.input_date": "20261016"
+  },
+  "counts": {
+    "item": 11930,
+    "resource": 1042,
+    "operation": 4145,
+    "operationresource": 7829,
+    "operationmaterial": 15037,
+    "buffer": 11930,
+    "demand": 2618,
+    "calendar": 418,
+    "calendarbucket": 1235,
+    "location": 2,
+    "customer": 1
+  },
+  "demand_status": [
+    {
+      "category": "未入库",
+      "status": "closed",
+      "count": 75,
+      "quantity": "51067.00000000"
+    },
+    {
+      "category": "未入库",
+      "status": "open",
+      "count": 409,
+      "quantity": "192723.00000000"
+    },
+    {
+      "category": "预警",
+      "status": "closed",
+      "count": 1170,
+      "quantity": "0E-8"
+    },
+    {
+      "category": "预警",
+      "status": "open",
+      "count": 964,
+      "quantity": "230195.00000000"
+    }
+  ],
+  "operationplan_count": 0,
+  "backup": "fc_data/backups/scenario8_before_20261016_import_20261018.dump",
+  "checks": [
+    "All table counts match converted JSON",
+    "All demand quantities, statuses, due dates and operation links match",
+    "All buffer onhand and minimum values match",
+    "Five infinite assembly lines are unconstrained",
+    "No old operationplans remain"
+  ]
+}

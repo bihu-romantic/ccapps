@@ -1,0 +1,167 @@
+[
+  {
+    "label": "FAS",
+    "due_window": "2026-10-16 08:00 → 2026-10-19 08:00",
+    "late_metric": "cp_pegged_mo_end_vs_due",
+    "open_all": 84,
+    "open": 17,
+    "full": 17,
+    "zero": 0,
+    "partial": 0,
+    "full_rate": 100.0,
+    "alarm_full": 17,
+    "alarm_n": 17,
+    "alarm_late": 4,
+    "alarm_late_dlvr": 4,
+    "unin_full": 0,
+    "unin_n": 0,
+    "util_resource": "PERSON_制造部4工段",
+    "util_window": "2026-10-16 08:00 → 2026-10-19 08:00",
+    "util_3d": 83.0,
+    "load_h_3d": 478.3,
+    "avail_h_3d": 576.0,
+    "util_days": [
+      {
+        "d": "2026-10-16",
+        "util": 83.8,
+        "load_h": 120.7,
+        "avail_h": 144.0
+      },
+      {
+        "d": "2026-10-17",
+        "util": 80.9,
+        "load_h": 174.8,
+        "avail_h": 216.0
+      },
+      {
+        "d": "2026-10-18",
+        "util": 84.7,
+        "load_h": 182.9,
+        "avail_h": 216.0
+      }
+    ],
+    "mo": 164,
+    "multi_dlvr": 0,
+    "by_tier": {
+      "alarm": {
+        "tier": "alarm",
+        "n": 17,
+        "full": 17,
+        "late_full": 4,
+        "late_dlvr": 4
+      }
+    },
+    "exit": 0,
+    "log": "/home/c/ccapps/fc_data/20261016/compare_FAS_20261026_160015.log"
+  },
+  {
+    "label": "CP不拆单",
+    "due_window": "2026-10-16 08:00 → 2026-10-19 08:00",
+    "late_metric": "cp_pegged_mo_end_vs_due",
+    "open_all": 84,
+    "open": 17,
+    "full": 17,
+    "zero": 0,
+    "partial": 0,
+    "full_rate": 100.0,
+    "alarm_full": 17,
+    "alarm_n": 17,
+    "alarm_late": 0,
+    "alarm_late_dlvr": 17,
+    "unin_full": 0,
+    "unin_n": 0,
+    "util_resource": "PERSON_制造部4工段",
+    "util_window": "2026-10-16 08:00 → 2026-10-19 08:00",
+    "util_3d": 97.3,
+    "load_h_3d": 560.3,
+    "avail_h_3d": 576.0,
+    "util_days": [
+      {
+        "d": "2026-10-16",
+        "util": 93.3,
+        "load_h": 134.3,
+        "avail_h": 144.0
+      },
+      {
+        "d": "2026-10-17",
+        "util": 98.1,
+        "load_h": 211.9,
+        "avail_h": 216.0
+      },
+      {
+        "d": "2026-10-18",
+        "util": 99.1,
+        "load_h": 214.1,
+        "avail_h": 216.0
+      }
+    ],
+    "mo": 144,
+    "multi_dlvr": 0,
+    "by_tier": {
+      "alarm": {
+        "tier": "alarm",
+        "n": 17,
+        "full": 17,
+        "late_full": 0,
+        "late_dlvr": 17
+      }
+    },
+    "exit": 0,
+    "log": "/home/c/ccapps/fc_data/20261016/compare_CP不拆单_20261026_160015.log"
+  },
+  {
+    "label": "CP拆单",
+    "due_window": "2026-10-16 08:00 → 2026-10-19 08:00",
+    "late_metric": "cp_pegged_mo_end_vs_due",
+    "open_all": 84,
+    "open": 17,
+    "full": 17,
+    "zero": 0,
+    "partial": 0,
+    "full_rate": 100.0,
+    "alarm_full": 17,
+    "alarm_n": 17,
+    "alarm_late": 0,
+    "alarm_late_dlvr": 0,
+    "unin_full": 0,
+    "unin_n": 0,
+    "util_resource": "PERSON_制造部4工段",
+    "util_window": "2026-10-16 08:00 → 2026-10-19 08:00",
+    "util_3d": 97.4,
+    "load_h_3d": 561.0,
+    "avail_h_3d": 576.0,
+    "util_days": [
+      {
+        "d": "2026-10-16",
+        "util": 95.5,
+        "load_h": 137.6,
+        "avail_h": 144.0
+      },
+      {
+        "d": "2026-10-17",
+        "util": 97.8,
+        "load_h": 211.2,
+        "avail_h": 216.0
+      },
+      {
+        "d": "2026-10-18",
+        "util": 98.2,
+        "load_h": 212.2,
+        "avail_h": 216.0
+      }
+    ],
+    "mo": 170,
+    "multi_dlvr": 0,
+    "by_tier": {
+      "alarm": {
+        "tier": "alarm",
+        "n": 17,
+        "full": 17,
+        "late_full": 0,
+        "late_dlvr": 0
+      }
+    },
+    "exit": 0,
+    "log": "/home/c/ccapps/fc_data/20261016/compare_CP拆单_20261026_160015.log"
+  }
+]

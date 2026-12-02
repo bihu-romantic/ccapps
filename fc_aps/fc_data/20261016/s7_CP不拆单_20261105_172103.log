@@ -1,0 +1,200 @@
+=== CP不拆单 2026-11-05 17:21:14 DB=ccapps7 ===
+WARNING Warning: parameter forecast.calendar not set. No forecast will be calculated.
+INFO Start step 75 'Checking Measures'
+INFO Finished 'Checking Measures' in 0:00:00 
+
+INFO Start step 76 'Sanity check on the database'
+INFO Analyzed database
+INFO Finished 'Sanity check on the database' in 0:00:00 
+
+INFO Start step 78 'Check broken supply paths'
+INFO skipping search of broken supply
+INFO Finished 'Check broken supply paths' in 0:00:00 
+
+INFO Start step 79 'Checking Buckets'
+INFO Finished 'Checking Buckets' in 0:00:00 
+
+INFO Start step 90 'Importing parameters'
+INFO Current date: 2026-10-16 08:00:00
+INFO Finished 'Importing parameters' in 0:00:00 
+
+INFO Start step 90.25 'Load measures'
+INFO Loaded 12 measures in 0.00 seconds
+INFO Successfully compiled expressions
+INFO Finished 'Load measures' in 0:00:00 
+
+INFO Start step 90.5 'Setting database connection and cache'
+INFO Finished 'Setting database connection and cache' in 0:00:00 
+
+INFO Start step 91 'Importing locations'
+INFO Loaded 2 locations in 0.00 seconds
+INFO Finished 'Importing locations' in 0:00:00 
+
+INFO Start step 92 'Importing calendars'
+INFO Loaded 425 calendars in 0.00 seconds
+INFO Finished 'Importing calendars' in 0:00:00 
+
+INFO Start step 93 'Importing calendar buckets'
+INFO Loaded 14115 calendar buckets in 0.13 seconds
+INFO Finished 'Importing calendar buckets' in 0:00:00 
+
+INFO Start step 94 'Importing customers'
+INFO Loaded 1 customers in 0.00 seconds
+INFO Finished 'Importing customers' in 0:00:00 
+
+INFO Start step 94.5 'Importing resources'
+INFO Loaded 1042 resources in 0.53 seconds
+INFO Finished 'Importing resources' in 0:00:00 
+
+INFO Start step 95 'Importing suppliers'
+INFO Loaded 0 suppliers in 0.00 seconds
+INFO Finished 'Importing suppliers' in 0:00:00 
+
+INFO Start step 96 'Importing operations'
+INFO Loaded 4133 operations in 0.04 seconds
+INFO Finished 'Importing operations' in 0:00:00 
+
+INFO Start step 97 'Importing suboperations'
+INFO Loaded 2360 suboperations in 0.01 seconds
+INFO Finished 'Importing suboperations' in 0:00:00 
+
+INFO Start step 97.5 'Importing operation dependencies'
+INFO Loaded 0 operation dependencies in 0.00 seconds
+INFO Finished 'Importing operation dependencies' in 0:00:00 
+
+INFO Start step 98 'Importing items'
+INFO Loaded 11931 items in 0.09 seconds
+INFO Finished 'Importing items' in 0:00:00 
+
+INFO Start step 99 'Importing item suppliers'
+INFO Loaded 0 item suppliers in 0.00 seconds
+INFO Finished 'Importing item suppliers' in 0:00:00 
+
+INFO Start step 100 'Importing item distributions'
+INFO Loaded 0 item distributions in 0.00 seconds
+INFO Finished 'Importing item distributions' in 0:00:00 
+
+INFO Start step 101 'Importing buffers'
+INFO Loaded 11930 buffers in 0.09 seconds
+INFO Finished 'Importing buffers' in 0:00:00 
+
+INFO Start step 102 'Importing setup matrix rules'
+INFO Loaded 0 setup matrices in 0.00 seconds
+INFO Loaded 0 setup matrix rules in 0.00 seconds
+INFO Finished 'Importing setup matrix rules' in 0:00:00 
+
+INFO Start step 104 'Importing resources skills'
+INFO Loaded 0 resource skills in 0.00 seconds
+INFO Finished 'Importing resources skills' in 0:00:00 
+
+INFO Start step 105 'Importing operation materials'
+INFO Loaded 17059 operation materials in 0.07 seconds
+INFO Auto-update operation items...
+INFO Auto-update of 0 operation items in 0.00 seconds
+INFO Finished 'Importing operation materials' in 0:00:00 
+
+INFO Start step 105.5 'Associate calendars to the buffers'
+INFO Finished 'Associate calendars to the buffers' in 0:00:00 
+
+INFO Start step 106 'Importing operation resources'
+INFO Loaded 8199 resource loads in 0.03 seconds
+INFO Finished 'Importing operation resources' in 0:00:00 
+
+INFO Start step 107 'Importing demands'
+INFO Loaded 2618 demands in 0.02 seconds
+INFO Finished 'Importing demands' in 0:00:00 
+
+INFO Start step 107.46 'Aggregate demand'
+INFO Aggregate - creating temp tables in 0.05 seconds
+INFO Aggregate - deleted 0 obsolete forecast buckets in 0.00 seconds
+INFO Aggregate - deleted 0 invalid combinations in 0.00 seconds
+INFO Aggregate - updating orders open/total in 0.02 seconds
+INFO Aggregate - pruned 0 empty records in 0.00 seconds
+INFO Aggregate - wrapping up in 0.01 seconds
+INFO Finished 'Aggregate demand' in 0:00:00 
+
+INFO Start step 108 'Importing operationplans'
+INFO Loaded 0 manufacturing orders, 0 purchase orders, 0 distribution orders and 0 deliveries in 0.00 seconds
+INFO Finished 'Importing operationplans' in 0:00:00 
+
+INFO Start step 109 'Importing operationplanmaterials'
+INFO Loaded 0 operationplanmaterials in 0.00 seconds
+INFO Finished 'Importing operationplanmaterials' in 0:00:00 
+
+INFO Start step 199 'Initial plan problems'
+INFO Propagating work-in-progress status information
+Initial problems:
+     invalid data: 9013
+INFO Finished 'Initial plan problems' in 0:00:00 
+
+INFO Start step 200 '生成供应计划'
+INFO Applied FC SNP/lifecycle policy to 3301 operations (economic batch enabled)
+INFO Supply planning window ends at 2026-10-30 00:00:00
+INFO FAS minshipment assign kinds: whole=2618
+INFO Complete-order priority window ends at 2026-10-19 08:00:00; later bottleneck-scope orders may split (858 pulled into window as fillers, 511 bottleneck fillers kept later); plan.lot_split=off (whole-order); demand rank 预警>未入库>备库
+INFO Loaded generic SNP partial-shipment policy for 11930 materials (2618 due-date searches)
+INFO Preserving imported demand priority; complete orders are attempted first
+INFO FAS baseline for CP: expanding demand supply and scheduling forward
+INFO Plan type: 1
+INFO Constraints: capa,mfg_lt,po_lt
+INFO Supply solve timeout: hard=930s (loglimit=20000)
+INFO Solver completed
+INFO Lifecycle production limits verified for 456 materials
+INFO FAS (CP baseline) plan committed
+WARNING CP soft preflight: engine problems before CP: {'material shortage': 2} (advisory; hard gate is model preflight)
+INFO Starting CP-SAT on the FAS manufacturing plan
+INFO Running CP-SAT after FAS (throughput, horizon 3 days, objective lexicographic, throughput=personnel, lot_split=0)
+INFO CP entry: run_cp (no partition)
+INFO CP result validation: applied=1221 local_ok=False stage=solution_applied schedule_problems={'material shortage': 89}
+INFO CP result problem details: [{'type': 'material shortage', 'owner': '01.01.00311 @ FC_FACTORY', 'start': '2026-10-22 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.01.00311 @ FC_FACTORY' has material shortage of 492"}, {'type': 'material shortage', 'owner': '01.01.00681 @ FC_FACTORY', 'start': '2026-10-21 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.01.00681 @ FC_FACTORY' has material shortage of 156"}, {'type': 'material shortage', 'owner': '01.01.00721 @ FC_FACTORY', 'start': '2026-10-19 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.01.00721 @ FC_FACTORY' has material shortage of 1395"}, {'type': 'material shortage', 'owner': '01.01.00824 @ FC_FACTORY', 'start': '2026-10-21 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.01.00824 @ FC_FACTORY' has material shortage of 529"}, {'type': 'material shortage', 'owner': '01.01.00935 @ FC_FACTORY', 'start': '2026-10-21 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.01.00935 @ FC_FACTORY' has material shortage of 1197"}, {'type': 'material shortage', 'owner': '01.01.01087 @ FC_FACTORY', 'start': '2026-10-20 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.01.01087 @ FC_FACTORY' has material shortage of 729"}, {'type': 'material shortage', 'owner': '01.02.00536 @ FC_FACTORY', 'start': '2026-10-21 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.02.00536 @ FC_FACTORY' has material shortage of 515"}, {'type': 'material shortage', 'owner': '01.02.00986 @ FC_FACTORY', 'start': '2026-10-19 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.02.00986 @ FC_FACTORY' has material shortage of 660"}, {'type': 'material shortage', 'owner': '01.02.01074 @ FC_FACTORY', 'start': '2026-10-19 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.02.01074 @ FC_FACTORY' has material shortage of 180"}, {'type': 'material shortage', 'owner': '01.03.00627 @ FC_FACTORY', 'start': '2026-10-20 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.03.00627 @ FC_FACTORY' has material shortage of 688"}, {'type': 'material shortage', 'owner': '01.03.00733 @ FC_FACTORY', 'start': '2026-10-20 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.03.00733 @ FC_FACTORY' has material shortage of 1188"}, {'type': 'material shortage', 'owner': '01.03.00735 @ FC_FACTORY', 'start': '2026-10-19 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.03.00735 @ FC_FACTORY' has material shortage of 3016"}, {'type': 'material shortage', 'owner': '01.04.00184 @ FC_FACTORY', 'start': '2026-10-21 00:00:00', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.04.00184 @ FC_FACTORY' has material shortage of 1711"}, {'type': 'material shortage', 'owner': '01.04.00605 @ FC_FACTORY', 'start': '2026-10-21 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.04.00605 @ FC_FACTORY' has material shortage of 90"}, {'type': 'material shortage', 'owner': '01.04.00644 @ FC_FACTORY', 'start': '2026-10-18 04:49:15', 'end': '2026-10-19 02:21:07', 'description': "Buffer '01.04.00644 @ FC_FACTORY' has material shortage of 370"}, {'type': 'material shortage', 'owner': '01.04.00644 @ FC_FACTORY', 'start': '2026-10-19 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.04.00644 @ FC_FACTORY' has material shortage of 1540"}, {'type': 'material shortage', 'owner': '01.04.00646 @ FC_FACTORY', 'start': '2026-10-21 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.04.00646 @ FC_FACTORY' has material shortage of 764"}, {'type': 'material shortage', 'owner': '01.04.00658 @ FC_FACTORY', 'start': '2026-10-22 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.04.00658 @ FC_FACTORY' has material shortage of 158"}, {'type': 'material shortage', 'owner': '01.04.00659 @ FC_FACTORY', 'start': '2026-10-22 00:00:00', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.04.00659 @ FC_FACTORY' has material shortage of 258"}, {'type': 'material shortage', 'owner': '01.04.00697 @ FC_FACTORY', 'start': '2026-10-22 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.04.00697 @ FC_FACTORY' has material shortage of 150.014"}, {'type': 'material shortage', 'owner': '01.04.00777 @ FC_FACTORY', 'start': '2026-10-21 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.04.00777 @ FC_FACTORY' has material shortage of 594"}, {'type': 'material shortage', 'owner': '01.04.00789 @ FC_FACTORY', 'start': '2026-10-19 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.04.00789 @ FC_FACTORY' has material shortage of 28"}, {'type': 'material shortage', 'owner': '01.04.00790 @ FC_FACTORY', 'start': '2026-10-20 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.04.00790 @ FC_FACTORY' has material shortage of 1515"}, {'type': 'material shortage', 'owner': '01.04.00791 @ FC_FACTORY', 'start': '2026-10-21 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.04.00791 @ FC_FACTORY' has material shortage of 819"}, {'type': 'material shortage', 'owner': '01.04.00792 @ FC_FACTORY', 'start': '2026-10-22 00:00:00', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.04.00792 @ FC_FACTORY' has material shortage of 347"}, {'type': 'material shortage', 'owner': '01.04.00799 @ FC_FACTORY', 'start': '2026-10-22 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.04.00799 @ FC_FACTORY' has material shortage of 6"}, {'type': 'material shortage', 'owner': '01.04.00800 @ FC_FACTORY', 'start': '2026-10-22 00:00:00', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.04.00800 @ FC_FACTORY' has material shortage of 26"}, {'type': 'material shortage', 'owner': '01.04.00973 @ FC_FACTORY', 'start': '2026-10-21 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.04.00973 @ FC_FACTORY' has material shortage of 261"}, {'type': 'material shortage', 'owner': '01.04.00978 @ FC_FACTORY', 'start': '2026-10-19 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.04.00978 @ FC_FACTORY' has material shortage of 1693"}, {'type': 'material shortage', 'owner': '01.05.00183 @ FC_FACTORY', 'start': '2026-10-21 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.05.00183 @ FC_FACTORY' has material shortage of 1033"}, {'type': 'material shortage', 'owner': '01.05.00188 @ FC_FACTORY', 'start': '2026-10-21 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.05.00188 @ FC_FACTORY' has material shortage of 316"}, {'type': 'material shortage', 'owner': '01.07.00151 @ FC_FACTORY', 'start': '2026-10-22 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.07.00151 @ FC_FACTORY' has material shortage of 10"}, {'type': 'material shortage', 'owner': '01.07.00152 @ FC_FACTORY', 'start': '2026-10-22 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.07.00152 @ FC_FACTORY' has material shortage of 360"}, {'type': 'material shortage', 'owner': '01.07.00153 @ FC_FACTORY', 'start': '2026-10-19 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.07.00153 @ FC_FACTORY' has material shortage of 318"}, {'type': 'material shortage', 'owner': '01.07.00155 @ FC_FACTORY', 'start': '2026-10-19 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.07.00155 @ FC_FACTORY' has material shortage of 360"}, {'type': 'material shortage', 'owner': '01.07.00156 @ FC_FACTORY', 'start': '2026-10-22 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.07.00156 @ FC_FACTORY' has material shortage of 18"}, {'type': 'material shortage', 'owner': '01.09.00553 @ FC_FACTORY', 'start': '2026-10-21 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.09.00553 @ FC_FACTORY' has material shortage of 773"}, {'type': 'material shortage', 'owner': '01.09.00554 @ FC_FACTORY', 'start': '2026-10-22 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.09.00554 @ FC_FACTORY' has material shortage of 373"}, {'type': 'material shortage', 'owner': '01.09.00555 @ FC_FACTORY', 'start': '2026-10-21 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.09.00555 @ FC_FACTORY' has material shortage of 528"}, {'type': 'material shortage', 'owner': '01.09.00557 @ FC_FACTORY', 'start': '2026-10-17 22:03:20', 'end': '2026-10-18 06:42:01', 'description': "Buffer '01.09.00557 @ FC_FACTORY' has material shortage of 528"}, {'type': 'material shortage', 'owner': '01.09.00557 @ FC_FACTORY', 'start': '2026-10-19 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.09.00557 @ FC_FACTORY' has material shortage of 2096"}, {'type': 'material shortage', 'owner': '01.09.00559 @ FC_FACTORY', 'start': '2026-10-20 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.09.00559 @ FC_FACTORY' has material shortage of 1663"}, {'type': 'material shortage', 'owner': '01.09.00560 @ FC_FACTORY', 'start': '2026-10-20 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.09.00560 @ FC_FACTORY' has material shortage of 1493"}, {'type': 'material shortage', 'owner': '01.09.00562 @ FC_FACTORY', 'start': '2026-10-21 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.09.00562 @ FC_FACTORY' has material shortage of 535"}, {'type': 'material shortage', 'owner': '01.09.01078 @ FC_FACTORY', 'start': '2026-10-21 00:00:00', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.09.01078 @ FC_FACTORY' has material shortage of 1188"}, {'type': 'material shortage', 'owner': '01.09.01431 @ FC_FACTORY', 'start': '2026-10-22 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.09.01431 @ FC_FACTORY' has material shortage of 362"}, {'type': 'material shortage', 'owner': '01.30.00118 @ FC_FACTORY', 'start': '2026-10-20 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.30.00118 @ FC_FACTORY' has material shortage of 784"}, {'type': 'material shortage', 'owner': '01.30.00246 @ FC_FACTORY', 'start': '2026-10-22 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.30.00246 @ FC_FACTORY' has material shortage of 475"}, {'type': 'material shortage', 'owner': '01.30.00247 @ FC_FACTORY', 'start': '2026-10-19 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.30.00247 @ FC_FACTORY' has material shortage of 1922"}, {'type': 'material shortage', 'owner': '01.30.00248 @ FC_FACTORY', 'start': '2026-10-22 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.30.00248 @ FC_FACTORY' has material shortage of 364"}, {'type': 'material shortage', 'owner': '01.31.01194 @ FC_FACTORY', 'start': '2026-10-19 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.31.01194 @ FC_FACTORY' has material shortage of 1065"}, {'type': 'material shortage', 'owner': '01.32.00095 @ FC_FACTORY', 'start': '2026-10-22 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.32.00095 @ FC_FACTORY' has material shortage of 492"}, {'type': 'material shortage', 'owner': '01.34.00221 @ FC_FACTORY', 'start': '2026-10-21 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.34.00221 @ FC_FACTORY' has material shortage of 152"}, {'type': 'material shortage', 'owner': '01.34.00450 @ FC_FACTORY', 'start': '2026-10-22 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.34.00450 @ FC_FACTORY' has material shortage of 238"}, {'type': 'material shortage', 'owner': '01.34.00452 @ FC_FACTORY', 'start': '2026-10-20 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.34.00452 @ FC_FACTORY' has material shortage of 1255"}, {'type': 'material shortage', 'owner': '01.34.00453 @ FC_FACTORY', 'start': '2026-10-22 00:00:00', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.34.00453 @ FC_FACTORY' has material shortage of 515"}, {'type': 'material shortage', 'owner': '01.34.00536 @ FC_FACTORY', 'start': '2026-10-22 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.34.00536 @ FC_FACTORY' has material shortage of 171"}, {'type': 'material shortage', 'owner': '01.34.00709 @ FC_FACTORY', 'start': '2026-10-18 16:03:36', 'end': '2026-10-19 03:29:12', 'description': "Buffer '01.34.00709 @ FC_FACTORY' has material shortage of 101"}, {'type': 'material shortage', 'owner': '01.34.00709 @ FC_FACTORY', 'start': '2026-10-20 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.34.00709 @ FC_FACTORY' has material shortage of 2045"}, {'type': 'material shortage', 'owner': '01.34.00710 @ FC_FACTORY', 'start': '2026-10-22 00:00:00', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.34.00710 @ FC_FACTORY' has material shortage of 500"}, {'type': 'material shortage', 'owner': '01.34.00737 @ FC_FACTORY', 'start': '2026-10-22 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.34.00737 @ FC_FACTORY' has material shortage of 42"}, {'type': 'material shortage', 'owner': '01.50.00203 @ FC_FACTORY', 'start': '2026-10-22 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.50.00203 @ FC_FACTORY' has material shortage of 320"}, {'type': 'material shortage', 'owner': '01.50.00204 @ FC_FACTORY', 'start': '2026-10-20 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.50.00204 @ FC_FACTORY' has material shortage of 1386"}, {'type': 'material shortage', 'owner': '01.51.00401 @ FC_FACTORY', 'start': '2026-10-21 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.51.00401 @ FC_FACTORY' has material shortage of 780"}, {'type': 'material shortage', 'owner': '01.51.00524 @ FC_FACTORY', 'start': '2026-10-20 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.51.00524 @ FC_FACTORY' has material shortage of 848"}, {'type': 'material shortage', 'owner': '01.51.00528 @ FC_FACTORY', 'start': '2026-10-21 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.51.00528 @ FC_FACTORY' has material shortage of 868"}, {'type': 'material shortage', 'owner': '01.51.00587 @ FC_FACTORY', 'start': '2026-10-19 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.51.00587 @ FC_FACTORY' has material shortage of 432"}, {'type': 'material shortage', 'owner': '01.52.00192 @ FC_FACTORY', 'start': '2026-10-20 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.52.00192 @ FC_FACTORY' has material shortage of 300.018"}, {'type': 'material shortage', 'owner': '01.52.00433 @ FC_FACTORY', 'start': '2026-10-22 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.52.00433 @ FC_FACTORY' has material shortage of 260"}, {'type': 'material shortage', 'owner': '01.52.00602 @ FC_FACTORY', 'start': '2026-10-22 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.52.00602 @ FC_FACTORY' has material shortage of 517"}, {'type': 'material shortage', 'owner': '01.52.00815 @ FC_FACTORY', 'start': '2026-10-20 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.52.00815 @ FC_FACTORY' has material shortage of 64"}, {'type': 'material shortage', 'owner': '01.52.00824 @ FC_FACTORY', 'start': '2026-10-21 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.52.00824 @ FC_FACTORY' has material shortage of 899"}, {'type': 'material shortage', 'owner': '01.52.00825 @ FC_FACTORY', 'start': '2026-10-20 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.52.00825 @ FC_FACTORY' has material shortage of 1408"}, {'type': 'material shortage', 'owner': '01.52.00904 @ FC_FACTORY', 'start': '2026-10-22 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.52.00904 @ FC_FACTORY' has material shortage of 496"}, {'type': 'material shortage', 'owner': '01.52.00905 @ FC_FACTORY', 'start': '2026-10-22 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.52.00905 @ FC_FACTORY' has material shortage of 369"}, {'type': 'material shortage', 'owner': '01.52.00906 @ FC_FACTORY', 'start': '2026-10-22 00:00:00', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.52.00906 @ FC_FACTORY' has material shortage of 369"}, {'type': 'material shortage', 'owner': '01.52.00907 @ FC_FACTORY', 'start': '2026-10-19 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.52.00907 @ FC_FACTORY' has material shortage of 1707"}, {'type': 'material shortage', 'owner': '01.98.00611 @ FC_FACTORY', 'start': '2026-10-22 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.98.00611 @ FC_FACTORY' has material shortage of 400"}, {'type': 'material shortage', 'owner': '01.98.00853 @ FC_FACTORY', 'start': '2026-10-19 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.98.00853 @ FC_FACTORY' has material shortage of 1803"}, {'type': 'material shortage', 'owner': '01.98.00854 @ FC_FACTORY', 'start': '2026-10-21 00:00:00', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.98.00854 @ FC_FACTORY' has material shortage of 681"}, {'type': 'material shortage', 'owner': '01.98.00855 @ FC_FACTORY', 'start': '2026-10-21 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.98.00855 @ FC_FACTORY' has material shortage of 1006"}, {'type': 'material shortage', 'owner': '01.99.00853 @ FC_FACTORY', 'start': '2026-10-21 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.99.00853 @ FC_FACTORY' has material shortage of 784"}, {'type': 'material shortage', 'owner': '01.99.00869 @ FC_FACTORY', 'start': '2026-10-20 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.99.00869 @ FC_FACTORY' has material shortage of 825"}, {'type': 'material shortage', 'owner': '01.99.00871 @ FC_FACTORY', 'start': '2026-10-19 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.99.00871 @ FC_FACTORY' has material shortage of 1560"}, {'type': 'material shortage', 'owner': '01.99.00872 @ FC_FACTORY', 'start': '2026-10-20 00:00:00', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.99.00872 @ FC_FACTORY' has material shortage of 1068"}, {'type': 'material shortage', 'owner': '01.99.00986 @ FC_FACTORY', 'start': '2026-10-20 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.99.00986 @ FC_FACTORY' has material shortage of 1624"}, {'type': 'material shortage', 'owner': '01.99.00987 @ FC_FACTORY', 'start': '2026-10-21 00:00:00', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.99.00987 @ FC_FACTORY' has material shortage of 753"}, {'type': 'material shortage', 'owner': '01.99.00988 @ FC_FACTORY', 'start': '2026-10-21 23:59:59', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.99.00988 @ FC_FACTORY' has material shortage of 641"}, {'type': 'material shortage', 'owner': '02.02.00140 @ FC_FACTORY', 'start': '2026-10-16 23:59:59', 'end': '2026-10-17 02:17:25', 'description': "Buffer '02.02.00140 @ FC_FACTORY' has material shortage of 2"}]
+INFO Finished '生成供应计划' in 0:05:06 
+
+INFO Start step 400 'Erasing previous plan'
+INFO Finished 'Erasing previous plan' in 0:00:00 
+
+INFO Start step 401 'G'
+INFO Start step export2 1 'Exporting resource plans'
+INFO Start step export1 1 'Exporting operationplans'
+INFO Finished 'Exporting operationplans' in 0:00:00 
+INFO Start step export1 2 'Exporting operationplan materials'
+INFO Finished 'Exporting resource plans' in 0:00:00 
+INFO Start step export2 2 'Exporting problems'
+INFO Finished 'Exporting problems' in 0:00:00 
+INFO Start step export2 3 'Exporting constraints'
+INFO Finished 'Exporting constraints' in 0:00:00 
+INFO Finished 'Exporting operationplan materials' in 0:00:00 
+INFO Start step export1 3 'Exporting operationplan resources'
+INFO Finished 'Exporting operationplan resources' in 0:00:00 
+INFO Start step export1 4 'Exporting demand pegging'
+INFO Finished 'Exporting demand pegging' in 0:00:00 
+INFO Start step export1 5 'Compute period of cover'
+INFO Finished 'Compute period of cover' in 0:00:00 
+INFO Finished 'G' in 0:00:01 
+
+INFO Start step 401.95 'Generate quote from plan costs'
+INFO Generating quotes for quotation demands...
+INFO No quotation demands found.
+INFO Finished 'Generate quote from plan costs' in 0:00:00 
+
+INFO Start step 402 'Show plan statistics'
+INFO Table operationplan: 5355 records
+INFO Table operationplanmaterial: 8783 records
+INFO Table operationplanresource: 3401 records
+INFO Table out_constraint: 0 records
+INFO Table out_problem: 9102 records
+INFO Table out_resourceplan: 65496 records
+INFO Finished 'Show plan statistics' in 0:00:00 
+
+INFO Start step 403 'Archiving of data snapshot'
+Skipping archiving: missing or invalid 'archive.frequency' parameter
+INFO Finished 'Archiving of data snapshot' in 0:00:00 
+
+INFO Start step 450 'Updates last_currentdate parameter'
+INFO Finished 'Updates last_currentdate parameter' in 0:00:00 
+
+INFO Start step 530 'Update item and resource metrics'
+INFO Finished 'Update item and resource metrics' in 0:00:00 
+
+INFO Finished planning at 17:26:25
+
+EXIT:0

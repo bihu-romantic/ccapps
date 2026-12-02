@@ -11,11 +11,13 @@
 
 namespace ccAPPS {
 
-/* Shared local-reschedule scope (订单/物料/资源触发 + hot/freeze).
- * Algorithms (CP / FAS / MRP / GA) only repair the movable set; they must
- * not rebuild trigger→scope logic.
+/* Shared trigger tracking and firm/history protection.
+ * CP/GA use neighborhood/time-window freezing. FAS/MRP pass restrictWindow
+ * false so all future movable supply remains eligible for replanning.
  */
 bool localRescheduleEnabled();
+// Reject reductions below irrevocable demand-owned fulfillment.
+bool validateLocalOrderQuantities(bool approvedLocked);
 
 struct LocalScopeGuard {
   std::vector<std::pair<OperationPlan*, std::string>> frozen;
@@ -28,7 +30,8 @@ struct LocalScopeGuard {
   ~LocalScopeGuard();
 };
 
-void applyLocalRescheduleScope(LocalScopeGuard& guard);
+void applyLocalRescheduleScope(LocalScopeGuard& guard,
+                              bool restrictWindow = true);
 
 /* Shared plan.constraint / plantype for MRP, FAS, CP, GA.
  * Reads CCAPPS_CONSTRAINT + CCAPPS_PLANTYPE (set by runplan / reschedule). */

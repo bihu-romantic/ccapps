@@ -6,7 +6,7 @@ menu.addItem(
     "supply_chain",
     "inventory policies",
     index=2070,
-    label=_("库存策略 SS / ROQ"),
+    label=_("库存管理"),
     url="/inventory/policies/",
     model=InventoryResult,
 )

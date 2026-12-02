@@ -15,7 +15,7 @@ from .utils import (
     OperationPlanDetail,
     OperationPlanMixin,
 )
-from .sales import LocationList, CustomerList, ItemList, DemandList, DeliveryOrderList
+from .sales import LocationList, CustomerList, ItemList, DemandList, QuoteList, DeliveryOrderList
 from .inventory import (
     CreateOrEditBuffer,
     BufferList,

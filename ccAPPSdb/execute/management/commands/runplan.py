@@ -17,14 +17,26 @@ from django.template.loader import render_to_string
 
 import ccAPPSdb.common.commands
 from ccAPPSdb.common.middleware import _thread_locals
-from ccAPPSdb.common.models import User
+from ccAPPSdb.common.models import User, Parameter
 from ccAPPSdb.common.report import GridReport
 from ccAPPSdb.execute.models import Task
 from ccAPPSdb.common.utils import get_databases
 from ccAPPSdb import __version__
 
 
-def clear_one_shot_local_reschedule(database):
+def clear_one_shot_local_reschedule(database, task_id=None):
+    """Only the owning task may clear a trigger; serialize with API submission."""
+    from django.db import connections, transaction
+    with transaction.atomic(using=database):
+        with connections[database].cursor() as cursor:
+            cursor.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", ["ccapps.local_reschedule"])
+        owner = Parameter.getValue("local.trigger_task", database, "").strip()
+        if task_id is not None and owner and owner != str(task_id):
+            return False
+        return _clear_one_shot_local_reschedule(database)
+
+
+def _clear_one_shot_local_reschedule(database):
     """Clear an API reschedule trigger after its runplan attempt.
 
     The engine normally clears this state itself.  Keeping the cleanup at the
@@ -54,6 +66,8 @@ def clear_one_shot_local_reschedule(database):
         "local.reschedule": "0",
         "local.insert_candidates": "0",
         "local.one_shot": "0",
+        "local.mode": "",
+        "local.scheduler": "",
         "local.new_demands": "",
         "local.deleted_demands": "",
         "local.changed_materials": "",
@@ -61,6 +75,7 @@ def clear_one_shot_local_reschedule(database):
         "local.scope_base": "",
         "local.scope_relax": "",
         "local.previous_solver": "",
+        "local.trigger_task": "",
         "cp.local_reschedule": "0",
         "cp.local_skip_supply": "0",
         "cp.local_insert_candidates": "0",
@@ -189,6 +204,9 @@ class Command(BaseCommand):
             return False
 
     def add_arguments(self, parser):
+        parser.add_argument("--solver", choices=("mrp", "fas", "distribution", "cp", "ga"))
+        parser.add_argument("--scheduler", choices=("cp", "ga"))
+        parser.add_argument("--schedule-only", action="store_true", default=False)
         parser.add_argument("--user", dest="user", help="User running the command")
         parser.add_argument(
             "--constraint",
@@ -245,6 +263,8 @@ class Command(BaseCommand):
             )
 
     def handle(self, **options):
+        if any(value.split("=", 1)[0] == "quote" for value in (options.get("env") or "").split(",")):
+            raise CommandError("生成报价已移至订单报价页面，请从订单报价操作")
         # Set the server timezone to the TIME_ZONE parameter of djangosettings
         os.environ["TZ"] = settings.TIME_ZONE
         time.tzset()
@@ -255,6 +275,29 @@ class Command(BaseCommand):
         # accumulate across requests and eventually make subprocess creation
         # fail with E2BIG.
         child_env = os.environ.copy()
+        child_env.pop("quote", None)
+        # Selection belongs to this queued task, never to scenario parameters.
+        child_env.pop("CCAPPS_SOLVER", None)
+        child_env.pop("CCAPPS_SCHEDULE_ONLY", None)
+        child_env.pop("CCAPPS_SCHEDULER", None)
+        if options.get("scheduler"):
+            if options.get("solver") not in ("mrp", "fas") or options.get("schedule_only"):
+                raise CommandError("联合执行请选择 MRP 或 FAS 生成供应计划")
+            child_env["CCAPPS_SCHEDULER"] = options["scheduler"]
+        if options.get("schedule_only") and options.get("solver") not in ("cp", "ga"):
+            raise CommandError("排产调度必须选择 CP 或 GA")
+        if options.get("solver"):
+            child_env["CCAPPS_SOLVER"] = options["solver"]
+        if options.get("schedule_only"):
+            child_env["CCAPPS_SCHEDULE_ONLY"] = "1"
+        if options.get("schedule_only") or options.get("scheduler"):
+            child_env["CP_LOCAL_RESCHEDULE"] = "0"
+            child_env["LOCAL_RESCHEDULE"] = "0"
+            child_env["CP_LOT_SPLIT"] = "0"
+            child_env["CP_PLANNING_MODE"] = "all"
+            child_env["CP_LEX_SHORT_WINDOW"] = "0"
+            child_env["CP_WINDOW_SELECT"] = "0"
+            child_env["CP_ALNS"] = "0"
 
         # Pick up the options
         now = datetime.now()
@@ -265,6 +308,12 @@ class Command(BaseCommand):
             database = DEFAULT_DB_ALIAS
         if database not in get_databases():
             raise CommandError("No database settings known for '%s'" % database)
+        ccAPPSdb.common.commands.close_unrelated_database_connections(database)
+        if options.get("schedule_only"):
+            from ccAPPSdb.input.models import OperationPlan
+
+            if not OperationPlan.objects.using(database).filter(type="MO", status__in=("proposed", "approved", "confirmed")).exists():
+                raise CommandError("没有可排产的生产计划，请先生成供应计划")
         if "user" in options and options["user"]:
             try:
                 user = User.objects.all().using(database).get(username=options["user"])
@@ -373,6 +422,12 @@ class Command(BaseCommand):
                         constraintString(constraint),
                         plantype,
                     )
+            if options.get("solver"):
+                task.arguments += " --solver=%s" % options["solver"]
+            if options.get("scheduler"):
+                task.arguments += " --scheduler=%s" % options["scheduler"]
+            if options.get("schedule_only"):
+                task.arguments += " --schedule-only"
             if options["background"]:
                 task.arguments += " --background"
             if options["daemon"]:
@@ -416,8 +471,8 @@ class Command(BaseCommand):
             child_env["nowebservice"] = "1"
             if task.name == "odoo_import":
                 child_env["odoo_read_1"] = "1"
-            child_env["supply"] = "true"
-            child_env["quote"] = "true"
+            if not options.get("env"):
+                child_env["supply"] = "true"
             child_env["CCAPPS_PLANTYPE"] = str(plantype)
             child_env["CCAPPS_CONSTRAINT"] = str(constraint)
             child_env["CCAPPS_TASKID"] = str(task.id)
@@ -436,7 +491,7 @@ class Command(BaseCommand):
                     database,
                     _Param.getValue("cp.local_skip_supply", database, "0"),
                 ).lower() in ("1", "true", "yes", "on")
-                if _skip:
+                if _skip or options.get("schedule_only"):
                     child_env["CP_LOCAL_SKIP_SUPPLY"] = "1"
                     child_env["LOCAL_SKIP_SUPPLY"] = "1"
             except Exception:
@@ -583,7 +638,7 @@ class Command(BaseCommand):
             if task:
                 task = Task.objects.all().using(database).get(pk=task.id)
                 task.status = "Failed"
-                task.message = "%s" % e
+                task.message = ccAPPSdb.common.commands.planning_failure_message(task.message, e)
                 task.finished = datetime.now()
                 task.processid = None
                 task.save(using=database)
@@ -591,7 +646,7 @@ class Command(BaseCommand):
 
         finally:
             try:
-                clear_one_shot_local_reschedule(database)
+                clear_one_shot_local_reschedule(database, task.id if task else options.get("task"))
             except Exception:
                 # Cleanup must never hide the original planner result.  A
                 # database outage will already make the task fail; logging the
@@ -602,7 +657,7 @@ class Command(BaseCommand):
             setattr(_thread_locals, "database", old_thread_locals)
 
     # accordion template
-    title = _("创建计划")
+    title = _("生成计划与排产")
     index = 0
 
     help_url = "command-reference.html#runplan"
@@ -614,6 +669,20 @@ class Command(BaseCommand):
             planning_options = ccAPPSdb.common.commands.PlanTaskRegistry.getLabels(
                 database=request.database
             )
+            # Display inventory targets immediately after forecast generation.
+            inventory_option = next(
+                (option for option in planning_options if option[0] == "inventorypolicy"),
+                None,
+            )
+            if inventory_option is not None and any(
+                option[0] == "fcst" for option in planning_options
+            ):
+                planning_options.remove(inventory_option)
+                forecast_index = next(
+                    index for index, option in enumerate(planning_options)
+                    if option[0] == "fcst"
+                )
+                planning_options.insert(forecast_index + 1, inventory_option)
             plantype = "2"
             constraint = 4 + 16 + 32
             current_options = [i[0] for i in planning_options]
@@ -640,6 +709,8 @@ class Command(BaseCommand):
                                 current_options = val.split(",")
                             except Exception:
                                 pass
+                if "--schedule-only" in shlex.split(lastrun.arguments) and "schedule" in current_options:
+                    current_options = [option for option in current_options if option != "supply"]
                 offset = GridReport.getTimezoneOffset(request)
                 if lastrun.started:
                     lastrun.started += offset
@@ -647,9 +718,19 @@ class Command(BaseCommand):
                     lastrun.finished += offset
                 if lastrun.submitted:
                     lastrun.submitted += offset
+            selected_step = request.GET.get("workspace_step")
+            workspace_steps = {
+                "forecast": ["fcst"],
+                "inventory": ["inventorypolicy"],
+                "supply": ["supply"],
+                "schedule": ["schedule"],
+            }
+            if selected_step in workspace_steps:
+                current_options = workspace_steps[selected_step]
             return render_to_string(
                 "commands/runplan.html",
                 {
+                    "schedule_selected": "schedule" in current_options,
                     "planning_options": planning_options,
                     "current_options": current_options,
                     "capa_constrained": constraint & 4,

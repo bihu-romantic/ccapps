@@ -1,0 +1,31 @@
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+==> running FAS on scenario8
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+NOTICE:  truncate cascades to table "operationplanmaterial"
+NOTICE:  truncate cascades to table "operationplanresource"
+TRUNCATE TABLE
+TRUNCATE TABLE
+UPDATE 84
+{"label": "FAS", "scenario": "scenario8", "db": "ccapps8", "early_personnel_scope": "all", "due_window": "2026-10-16 08:00:00+08 → 2026-10-19 08:00:00+08", "late_metric": "cp_pegged_mo_end_vs_due", "open_all": 84, "open": 17, "full": 17, "zero": 0, "full_rate": 100.0, "alarm_n": 17, "alarm_full": 17, "alarm_late": 2, "alarm_late_rate": 11.8, "unin_n": 0, "unin_full": 0, "util_resource": "PERSON_* (all workshops)", "util_3d": 8.7, "load_h_3d": 906.1, "avail_h_3d": 10356.0, "util_days": [{"d": "2026-10-16", "util": 9.4, "load_h": 244.4, "avail_h": 2604.0}, {"d": "2026-10-17", "util": 8.5, "load_h": 329.7, "avail_h": 3876.0}, {"d": "2026-10-18", "util": 8.6, "load_h": 332.0, "avail_h": 3876.0}], "util_by_workshop": {"PERSON_制造部1工段": {"util_3d": 0.0, "load_h": 0.0, "avail_h": 2296.0}, "PERSON_制造部2工段": {"util_3d": 0.0, "load_h": 0.0, "avail_h": 2368.0}, "PERSON_制造部3工段": {"util_3d": 0.5, "load_h": 8.7, "avail_h": 1904.0}, "PERSON_制造部4工段": {"util_3d": 60.1, "load_h": 897.4, "avail_h": 1492.0}, "PERSON_制造部5工段": {"util_3d": 0.0, "load_h": 0.0, "avail_h": 2296.0}}, "mo": 172, "mo_top": 99, "split_demands": 0, "split_pieces": 0, "split_alarm": 0, "exit": 0, "log": "/home/c/ccapps/fc_data/20261016/s8_FAS_20261026_200946.log", "params": {"plan.solver": "fas", "fas.lot_split": "0", "cp.lot_split": "0", "cp.lex_stages": "1", "cp.early_personnel_resource": "all"}}
+==> running CP on scenario8
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+NOTICE:  truncate cascades to table "operationplanmaterial"
+NOTICE:  truncate cascades to table "operationplanresource"
+TRUNCATE TABLE
+TRUNCATE TABLE
+UPDATE 84

@@ -62,7 +62,9 @@ def runCommand(taskname, *args, **kwargs):
             if not task.started:
                 task.started = now
             task.finished = now
-            task.message = str(e)
+            from ccAPPSdb.common.commands import planning_failure_message
+
+            task.message = planning_failure_message(task.message, e)
             task.processid = None
             task.save(using=database)
 

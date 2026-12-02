@@ -1,0 +1,148 @@
+
+######## test_local_order_insert_s9.py 2026-10-29 20:01:15 ########
+
+===== INSERT + L1 =====
+NOTICE:  database "ccapps9" does not exist, skipping
+exit=0 9.2s dem=TEST_LOCAL_ORDER_INSERT_20261016|qty=40|planned=40|due=2026-10-16|delay=13 days 00:00:01
+  INFO CP local skip-supply: keeping loaded plan, running CP only (no FAS/MRP rebuild)
+  WARNING CP soft preflight: 4 open demands in the 3-day window incomplete after FAS; continuing CP (cp.abort_on_conflict=0). samples: FC_UNIN_QYJG_01.04.00800_WWDDQYJG2610106513_R00122(0/360), FC_UNIN_QY_01.04.00776_SCQY2610000136_R00196(0/300), FC_UNIN_QY_01.04.00978_SCQY2610000136_R00374(0/600), TEST_LOCAL_ORDER_INSERT_20261016(0/40)
+  INFO CP local insert: locking historical proposed plan; generating candidates only for 1 named demand(s)
+  INFO CP local insert demands: TEST_LOCAL_ORDER_INSERT_20261016
+  INFO CP candidate expansion added 6 operation plans for 1 incomplete demands
+  INFO CP local insert: tagged 1 manufacturing root(s)
+  INFO CP candidate detail: ref=251 op=FC_OP_SYNC_G_FCM-QY-003_11 demand= owner= owner_demand=
+  INFO CP candidate detail: ref=252 op=FC_OP_SYNC_G_FCM-QY-003_11__H01__P1 demand= owner=251 owner_demand=
+  INFO CP candidate detail: ref=253 op=FC_UNIN_OP_R00122_01.04.00800_1P1 demand=FC_UNIN_QYJG_01.04.00800_WWDDQYJG2610106513_R00122 owner= owner_demand=
+  INFO CP candidate detail: ref=254 op=FC_UNIN_OP_R00196_01.04.00776_1P1 demand=FC_UNIN_QY_01.04.00776_SCQY2610000136_R00196 owner= owner_demand=
+  INFO CP candidate detail: ref=255 op=FC_UNIN_OP_R00374_01.04.00978_1P1 demand=FC_UNIN_QY_01.04.00978_SCQY2610000136_R00374 owner= owner_demand=
+  INFO CP candidate detail: ref=256 op=Ship 01.04.00094B @ FC_FACTORY demand=TEST_LOCAL_ORDER_INSERT_20261016 owner= owner_demand=
+  INFO Running CP-SAT after FAS (throughput, horizon 3 days, objective lexicographic, throughput=personnel, lot_split=0)
+  INFO CP result validation: applied=0 local_ok=False stage=solver_no_solution schedule_problems={'material shortage': 2, 'overload': 9}
+  INFO Rolled back unapplied CP candidate expansion
+  EXIT:0
+
+===== INSERT + L2 =====
+exit=0 126.2s dem=TEST_LOCAL_ORDER_INSERT_20261016|qty=40|planned=40|due=2026-10-16|delay=00:00:00
+  INFO CP local skip-supply: keeping loaded plan, running CP only (no FAS/MRP rebuild)
+  WARNING CP soft preflight: 4 open demands in the 3-day window incomplete after FAS; continuing CP (cp.abort_on_conflict=0). samples: FC_UNIN_QYJG_01.04.00800_WWDDQYJG2610106513_R00122(0/360), FC_UNIN_QY_01.04.00776_SCQY2610000136_R00196(0/300), FC_UNIN_QY_01.04.00978_SCQY2610000136_R00374(0/600), TEST_LOCAL_ORDER_INSERT_20261016(0/40)
+  INFO CP local insert: locking historical proposed plan; generating candidates only for 1 named demand(s)
+  INFO CP local insert demands: TEST_LOCAL_ORDER_INSERT_20261016
+  INFO CP candidate expansion added 6 operation plans for 1 incomplete demands
+  INFO CP local insert: tagged 1 manufacturing root(s)
+  INFO CP candidate detail: ref=251 op=FC_OP_SYNC_G_FCM-QY-003_11 demand= owner= owner_demand=
+  INFO CP candidate detail: ref=252 op=FC_OP_SYNC_G_FCM-QY-003_11__H01__P1 demand= owner=251 owner_demand=
+  INFO CP candidate detail: ref=253 op=FC_UNIN_OP_R00122_01.04.00800_1P1 demand=FC_UNIN_QYJG_01.04.00800_WWDDQYJG2610106513_R00122 owner= owner_demand=
+  INFO CP candidate detail: ref=254 op=FC_UNIN_OP_R00196_01.04.00776_1P1 demand=FC_UNIN_QY_01.04.00776_SCQY2610000136_R00196 owner= owner_demand=
+  INFO CP candidate detail: ref=255 op=FC_UNIN_OP_R00374_01.04.00978_1P1 demand=FC_UNIN_QY_01.04.00978_SCQY2610000136_R00374 owner= owner_demand=
+  INFO CP candidate detail: ref=256 op=Ship 01.04.00094B @ FC_FACTORY demand=TEST_LOCAL_ORDER_INSERT_20261016 owner= owner_demand=
+  INFO Running CP-SAT after FAS (throughput, horizon 3 days, objective lexicographic, throughput=personnel, lot_split=0)
+  INFO CP result validation: applied=84 local_ok=True stage=solution_applied schedule_problems={}
+  INFO Kept CP candidate expansion (84 assignments applied)
+  EXIT:0
+
+===== INSERT + L3 =====
+exit=0 126.0s dem=TEST_LOCAL_ORDER_INSERT_20261016|qty=40|planned=40|due=2026-10-16|delay=00:00:00
+  INFO CP local skip-supply: keeping loaded plan, running CP only (no FAS/MRP rebuild)
+  WARNING CP soft preflight: 4 open demands in the 3-day window incomplete after FAS; continuing CP (cp.abort_on_conflict=0). samples: FC_UNIN_QYJG_01.04.00800_WWDDQYJG2610106513_R00122(0/360), FC_UNIN_QY_01.04.00776_SCQY2610000136_R00196(0/300), FC_UNIN_QY_01.04.00978_SCQY2610000136_R00374(0/600), TEST_LOCAL_ORDER_INSERT_20261016(0/40)
+  INFO CP local insert: locking historical proposed plan; generating candidates only for 1 named demand(s)
+  INFO CP local insert demands: TEST_LOCAL_ORDER_INSERT_20261016
+  INFO CP candidate expansion added 6 operation plans for 1 incomplete demands
+  INFO CP local insert: tagged 1 manufacturing root(s)
+  INFO CP candidate detail: ref=251 op=FC_OP_SYNC_G_FCM-QY-003_11 demand= owner= owner_demand=
+  INFO CP candidate detail: ref=252 op=FC_OP_SYNC_G_FCM-QY-003_11__H01__P1 demand= owner=251 owner_demand=
+  INFO CP candidate detail: ref=253 op=FC_UNIN_OP_R00122_01.04.00800_1P1 demand=FC_UNIN_QYJG_01.04.00800_WWDDQYJG2610106513_R00122 owner= owner_demand=
+  INFO CP candidate detail: ref=254 op=FC_UNIN_OP_R00196_01.04.00776_1P1 demand=FC_UNIN_QY_01.04.00776_SCQY2610000136_R00196 owner= owner_demand=
+  INFO CP candidate detail: ref=255 op=FC_UNIN_OP_R00374_01.04.00978_1P1 demand=FC_UNIN_QY_01.04.00978_SCQY2610000136_R00374 owner= owner_demand=
+  INFO CP candidate detail: ref=256 op=Ship 01.04.00094B @ FC_FACTORY demand=TEST_LOCAL_ORDER_INSERT_20261016 owner= owner_demand=
+  INFO Running CP-SAT after FAS (throughput, horizon 3 days, objective lexicographic, throughput=personnel, lot_split=0)
+  INFO CP result validation: applied=88 local_ok=True stage=solution_applied schedule_problems={}
+  INFO Kept CP candidate expansion (88 assignments applied)
+  EXIT:0
+
+Summary: /home/c/ccapps/fc_data/20261016/local_order_insert_20261029_200115.md
+
+SCRIPT_EXIT:0 elapsed=270.5s
+
+######## test_local_order_delete_s9.py 2026-10-29 20:05:46 ########
+
+===== PURE DELETE + L1 =====
+freed: 'H01@2026-10-17 qty=1200\nMOLD_FC-W-03105@2026-10-17 qty=1200\nPERSON_制造部4工段@2026-10-17 qty=1200'
+exit=0 5.3s
+  INFO CP local skip-supply: keeping loaded plan, running CP only (no FAS/MRP rebuild)
+  WARNING CP soft preflight: 3 open demands in the 3-day window incomplete after FAS; continuing CP (cp.abort_on_conflict=0). samples: FC_UNIN_QYJG_01.04.00800_WWDDQYJG2610106513_R00122(0/360), FC_UNIN_QY_01.04.00776_SCQY2610000136_R00196(0/300), FC_UNIN_QY_01.04.00978_SCQY2610000136_R00374(0/600)
+  INFO Running CP-SAT after FAS (throughput, horizon 3 days, objective lexicographic, throughput=personnel, lot_split=0)
+  INFO CP result validation: applied=0 local_ok=True stage=local_delete_complete schedule_problems={'material shortage': 4}
+  EXIT:0
+
+===== PURE DELETE + L2 =====
+freed: 'H01@2026-10-17 qty=1200\nMOLD_FC-W-03105@2026-10-17 qty=1200\nPERSON_制造部4工段@2026-10-17 qty=1200'
+exit=0 5.1s
+  INFO CP local skip-supply: keeping loaded plan, running CP only (no FAS/MRP rebuild)
+  WARNING CP soft preflight: 3 open demands in the 3-day window incomplete after FAS; continuing CP (cp.abort_on_conflict=0). samples: FC_UNIN_QYJG_01.04.00800_WWDDQYJG2610106513_R00122(0/360), FC_UNIN_QY_01.04.00776_SCQY2610000136_R00196(0/300), FC_UNIN_QY_01.04.00978_SCQY2610000136_R00374(0/600)
+  INFO Running CP-SAT after FAS (throughput, horizon 3 days, objective lexicographic, throughput=personnel, lot_split=0)
+  INFO CP result validation: applied=0 local_ok=True stage=local_delete_complete schedule_problems={'material shortage': 4}
+  EXIT:0
+
+===== PURE DELETE + L3 =====
+freed: 'H01@2026-10-17 qty=1200\nMOLD_FC-W-03105@2026-10-17 qty=1200\nPERSON_制造部4工段@2026-10-17 qty=1200'
+exit=0 5.1s
+  INFO CP local skip-supply: keeping loaded plan, running CP only (no FAS/MRP rebuild)
+  WARNING CP soft preflight: 3 open demands in the 3-day window incomplete after FAS; continuing CP (cp.abort_on_conflict=0). samples: FC_UNIN_QYJG_01.04.00800_WWDDQYJG2610106513_R00122(0/360), FC_UNIN_QY_01.04.00776_SCQY2610000136_R00196(0/300), FC_UNIN_QY_01.04.00978_SCQY2610000136_R00374(0/600)
+  INFO Running CP-SAT after FAS (throughput, horizon 3 days, objective lexicographic, throughput=personnel, lot_split=0)
+  INFO CP result validation: applied=0 local_ok=True stage=local_delete_complete schedule_problems={'material shortage': 4}
+  EXIT:0
+
+Summary: /home/c/ccapps/fc_data/20261016/local_order_delete_pure_20261029_200546.md
+
+SCRIPT_EXIT:0 elapsed=25.5s
+
+######## test_local_order_delete_insert_s9.py 2026-10-29 20:06:11 ########
+
+===== DELETE+INSERT L1 =====
+freed: 'H01@2026-10-17 qty=1200\nMOLD_FC-W-03105@2026-10-17 qty=1200\nPERSON_制造部4工段@2026-10-17 qty=1200'
+exit=0 5.9s insert=TEST_LOCAL_ORDER_INSERT_20261016|qty=40|planned=40|due=2026-10-16|delay=13 days 00:00:01 alarm_ontime=0 late=17
+  INFO CP local skip-supply: keeping loaded plan, running CP only (no FAS/MRP rebuild)
+  WARNING CP soft preflight: 4 open demands in the 3-day window incomplete after FAS; continuing CP (cp.abort_on_conflict=0). samples: FC_UNIN_QYJG_01.04.00800_WWDDQYJG2610106513_R00122(0/360), FC_UNIN_QY_01.04.00776_SCQY2610000136_R00196(0/300), FC_UNIN_QY_01.04.00978_SCQY2610000136_R00374(0/600), TEST_LOCAL_ORDER_INSERT_20261016(0/40)
+  INFO CP local insert: locking historical proposed plan; generating candidates only for 1 named demand(s)
+  INFO CP local insert demands: TEST_LOCAL_ORDER_INSERT_20261016
+  INFO CP candidate expansion added 10 operation plans for 1 incomplete demands
+  INFO CP local insert: tagged 1 manufacturing root(s)
+  INFO CP candidate detail: ref=251 op=FC_OP_SYNC_G_FC-W-03105_4 demand= owner= owner_demand=
+  INFO CP candidate detail: ref=252 op=FC_OP_SYNC_G_FC-W-03105_4 demand= owner= owner_demand=
+  INFO CP candidate detail: ref=253 op=FC_OP_SYNC_G_FC-W-03105_4__H01__P6 demand= owner=251 owner_demand=
+  INFO CP candidate detail: ref=254 op=FC_OP_SYNC_G_FC-W-03105_4__H01__P6 demand= owner=252 owner_demand=
+  INFO CP candidate detail: ref=255 op=FC_OP_SYNC_G_FCM-QY-003_11 demand= owner= owner_demand=
+  INFO CP candidate detail: ref=256 op=FC_OP_SYNC_G_FCM-QY-003_11__H01__P1 demand= owner=255 owner_demand=
+  INFO CP candidate detail: ref=257 op=FC_UNIN_OP_R00122_01.04.00800_1P1 demand=FC_UNIN_QYJG_01.04.00800_WWDDQYJG2610106513_R00122 owner= owner_demand=
+  INFO CP candidate detail: ref=258 op=FC_UNIN_OP_R00196_01.04.00776_1P1 demand=FC_UNIN_QY_01.04.00776_SCQY2610000136_R00196 owner= owner_demand=
+  INFO CP candidate detail: ref=259 op=FC_UNIN_OP_R00374_01.04.00978_1P1 demand=FC_UNIN_QY_01.04.00978_SCQY2610000136_R00374 owner= owner_demand=
+  INFO CP candidate detail: ref=260 op=Ship 01.04.00094B @ FC_FACTORY demand=TEST_LOCAL_ORDER_INSERT_20261016 owner= owner_demand=
+  INFO CP result validation: applied=0 local_ok=False stage=solver_no_solution schedule_problems={'material shortage': 2, 'overload': 6}
+  INFO Rolled back unapplied CP candidate expansion
+  EXIT:0
+
+===== DELETE+INSERT L2 =====
+freed: 'H01@2026-10-17 qty=1200\nMOLD_FC-W-03105@2026-10-17 qty=1200\nPERSON_制造部4工段@2026-10-17 qty=1200'
+exit=0 126.3s insert=TEST_LOCAL_ORDER_INSERT_20261016|qty=40|planned=40|due=2026-10-16|delay=00:00:00 alarm_ontime=16 late=1
+  INFO CP local skip-supply: keeping loaded plan, running CP only (no FAS/MRP rebuild)
+  WARNING CP soft preflight: 4 open demands in the 3-day window incomplete after FAS; continuing CP (cp.abort_on_conflict=0). samples: FC_UNIN_QYJG_01.04.00800_WWDDQYJG2610106513_R00122(0/360), FC_UNIN_QY_01.04.00776_SCQY2610000136_R00196(0/300), FC_UNIN_QY_01.04.00978_SCQY2610000136_R00374(0/600), TEST_LOCAL_ORDER_INSERT_20261016(0/40)
+  INFO CP local insert: locking historical proposed plan; generating candidates only for 1 named demand(s)
+  INFO CP local insert demands: TEST_LOCAL_ORDER_INSERT_20261016
+  INFO CP candidate expansion added 10 operation plans for 1 incomplete demands
+  INFO CP local insert: tagged 1 manufacturing root(s)
+  INFO CP candidate detail: ref=251 op=FC_OP_SYNC_G_FC-W-03105_4 demand= owner= owner_demand=
+  INFO CP candidate detail: ref=252 op=FC_OP_SYNC_G_FC-W-03105_4 demand= owner= owner_demand=
+  INFO CP candidate detail: ref=253 op=FC_OP_SYNC_G_FC-W-03105_4__H01__P6 demand= owner=251 owner_demand=
+  INFO CP candidate detail: ref=254 op=FC_OP_SYNC_G_FC-W-03105_4__H01__P6 demand= owner=252 owner_demand=
+  INFO CP candidate detail: ref=255 op=FC_OP_SYNC_G_FCM-QY-003_11 demand= owner= owner_demand=
+  INFO CP candidate detail: ref=256 op=FC_OP_SYNC_G_FCM-QY-003_11__H01__P1 demand= owner=255 owner_demand=
+  INFO CP candidate detail: ref=257 op=FC_UNIN_OP_R00122_01.04.00800_1P1 demand=FC_UNIN_QYJG_01.04.00800_WWDDQYJG2610106513_R00122 owner= owner_demand=
+  INFO CP candidate detail: ref=258 op=FC_UNIN_OP_R00196_01.04.00776_1P1 demand=FC_UNIN_QY_01.04.00776_SCQY2610000136_R00196 owner= owner_demand=
+  INFO CP candidate detail: ref=259 op=FC_UNIN_OP_R00374_01.04.00978_1P1 demand=FC_UNIN_QY_01.04.00978_SCQY2610000136_R00374 owner= owner_demand=
+  INFO CP candidate detail: ref=260 op=Ship 01.04.00094B @ FC_FACTORY demand=TEST_LOCAL_ORDER_INSERT_20261016 owner= owner_demand=
+  INFO CP result validation: applied=86 local_ok=True stage=solution_applied schedule_problems={}
+  INFO Kept CP candidate expansion (86 assignments applied)
+  EXIT:0
+
+===== DELETE+INSERT L3 =====
+freed: 'H01@2026-10-17 qty=1200\nMOLD_FC-W-03105@2026-10-17 qty=1200\nPERSON_制造部4工段@2026-10-17 qty=1200'

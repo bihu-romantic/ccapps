@@ -44,6 +44,19 @@ class Command(BaseCommand):
         if database not in get_databases():
             raise CommandError("Unknown scenario '%s'" % database)
         document = json.loads(Path(options["file"]).read_text(encoding="utf-8"))
+        # Scenario input snapshots use Django's JSON fixture representation to
+        # preserve all model fields, supply paths and hierarchy losslessly.
+        # Keep accepting the original standard data object for API payloads.
+        if isinstance(document, list):
+            from django.core import management
+            if options["clean"]:
+                management.call_command("empty", database=database, all=True, verbosity=0)
+            management.call_command(
+                "loaddata", str(Path(options["file"]).resolve()),
+                database=database, keep_dates=True, verbosity=options["verbosity"],
+            )
+            self.stdout.write(self.style.SUCCESS("Imported scenario inputs into %s" % database))
+            return
         data = document["data"]
 
         # The existing empty command runs VACUUM and must not be nested in the

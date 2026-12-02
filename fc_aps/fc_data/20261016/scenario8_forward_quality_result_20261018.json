@@ -1,0 +1,847 @@
+{
+  "staff_first_three_days": [
+    {
+      "resource": "PERSON_制造部1工段",
+      "labor_hours": 1934.99527778,
+      "available_hours": 2295.99944444,
+      "utilization_pct": 84.27681820506496
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "labor_hours": 2315.74555555,
+      "available_hours": 2368.0,
+      "utilization_pct": 97.79330893369932
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "labor_hours": 1868.68489583,
+      "available_hours": 1903.99888889,
+      "utilization_pct": 98.1452723913832
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "labor_hours": 970.33111111,
+      "available_hours": 1491.99916667,
+      "utilization_pct": 65.03563358387703
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "labor_hours": 1955.81277777,
+      "available_hours": 2296.00388889,
+      "utilization_pct": 85.18333907158734
+    }
+  ],
+  "staff5_daily": [
+    {
+      "startdate": "2026-10-16 00:00:00",
+      "load": 585.21333333,
+      "available": 616.00388889
+    },
+    {
+      "startdate": "2026-10-17 00:00:00",
+      "load": 757.13111111,
+      "available": 840.0
+    },
+    {
+      "startdate": "2026-10-18 00:00:00",
+      "load": 613.46833333,
+      "available": 840.0
+    },
+    {
+      "startdate": "2026-10-19 00:00:00",
+      "load": 357.23555556,
+      "available": 840.0
+    },
+    {
+      "startdate": "2026-10-20 00:00:00",
+      "load": 241.83222222,
+      "available": 840.0
+    },
+    {
+      "startdate": "2026-10-21 00:00:00",
+      "load": 276.58055556,
+      "available": 840.0
+    },
+    {
+      "startdate": "2026-10-22 00:00:00",
+      "load": 321.26222222,
+      "available": 840.0
+    },
+    {
+      "startdate": "2026-10-23 00:00:00",
+      "load": 180.23,
+      "available": 840.0
+    },
+    {
+      "startdate": "2026-10-24 00:00:00",
+      "load": 96.0,
+      "available": 840.0
+    },
+    {
+      "startdate": "2026-10-25 00:00:00",
+      "load": 86.43111111,
+      "available": 840.0
+    },
+    {
+      "startdate": "2026-10-26 00:00:00",
+      "load": 70.89555556,
+      "available": 840.0
+    },
+    {
+      "startdate": "2026-10-27 00:00:00",
+      "load": 48.0,
+      "available": 840.0
+    },
+    {
+      "startdate": "2026-10-28 00:00:00",
+      "load": 37.69305556,
+      "available": 840.0
+    },
+    {
+      "startdate": "2026-10-29 00:00:00",
+      "load": 21.46305556,
+      "available": 840.0
+    }
+  ],
+  "assembly": [
+    {
+      "orders": 87,
+      "first_start": "2026-10-16 08:00:00",
+      "last_end": "2026-10-29 19:37:47"
+    }
+  ],
+  "assembly_overlap_pairs": [
+    {
+      "count": 671
+    }
+  ],
+  "demand_totals": [
+    {
+      "category": "未入库",
+      "orders": 484,
+      "quantity": 243790.0,
+      "planned_quantity": 183558.0,
+      "fully_planned": 391,
+      "not_fully_planned": 93
+    },
+    {
+      "category": "预警",
+      "orders": 2134,
+      "quantity": 230195.0,
+      "planned_quantity": 222055.0,
+      "fully_planned": 860,
+      "not_fully_planned": 104
+    }
+  ],
+  "manufacturing": [
+    {
+      "orders": 2191,
+      "first_start": "2026-10-16 08:00:00",
+      "last_end": "2026-10-29 22:05:47",
+      "last_modified": "2026-10-18 14:38:54"
+    }
+  ],
+  "problems": [
+    {
+      "name": "invalid data",
+      "count": 9882
+    },
+    {
+      "name": "material shortage",
+      "count": 2
+    }
+  ],
+  "constraints": [
+    {
+      "name": "manufacturing lead time",
+      "count": 1
+    },
+    {
+      "name": "material shortage",
+      "count": 30
+    }
+  ],
+  "negative_capacity_days": [],
+  "staff5_peak": [
+    {
+      "peak": 42.0
+    }
+  ],
+  "task": [
+    {
+      "id": 188,
+      "status": "Done",
+      "message": "",
+      "started": "2026-10-18 14:38:53.242501",
+      "finished": "2026-10-18 14:39:03.989122"
+    }
+  ],
+  "demand_status": [
+    {
+      "category": "未入库",
+      "status": "closed",
+      "orders": 75,
+      "quantity": 51067.0,
+      "planned_quantity": 0.0,
+      "fully_planned": 0,
+      "partial": 0,
+      "unplanned": 75
+    },
+    {
+      "category": "未入库",
+      "status": "open",
+      "orders": 409,
+      "quantity": 192723.0,
+      "planned_quantity": 183558.0,
+      "fully_planned": 391,
+      "partial": 0,
+      "unplanned": 18
+    },
+    {
+      "category": "预警",
+      "status": "closed",
+      "orders": 1170,
+      "quantity": 0.0,
+      "planned_quantity": 0.0,
+      "fully_planned": 0,
+      "partial": 0,
+      "unplanned": 0
+    },
+    {
+      "category": "预警",
+      "status": "open",
+      "orders": 964,
+      "quantity": 230195.0,
+      "planned_quantity": 222055.0,
+      "fully_planned": 860,
+      "partial": 0,
+      "unplanned": 104
+    }
+  ],
+  "daily_staff": [
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-16 00:00:00",
+      "load": 511.22805556,
+      "available": 567.99944444,
+      "utilization_pct": 90.00502739294545
+    },
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-17 00:00:00",
+      "load": 721.05027778,
+      "available": 864.0,
+      "utilization_pct": 83.45489326157407
+    },
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-18 00:00:00",
+      "load": 702.71694444,
+      "available": 864.0,
+      "utilization_pct": 81.33297968055555
+    },
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-19 00:00:00",
+      "load": 642.22722222,
+      "available": 864.0,
+      "utilization_pct": 74.3318544236111
+    },
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-20 00:00:00",
+      "load": 485.97416667,
+      "available": 864.0,
+      "utilization_pct": 56.24701003125
+    },
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-21 00:00:00",
+      "load": 424.72277778,
+      "available": 864.0,
+      "utilization_pct": 49.15772890972222
+    },
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-22 00:00:00",
+      "load": 427.20777778,
+      "available": 864.0,
+      "utilization_pct": 49.445344650462964
+    },
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-23 00:00:00",
+      "load": 35.48611111,
+      "available": 864.0,
+      "utilization_pct": 4.10718878587963
+    },
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-24 00:00:00",
+      "load": 0.0,
+      "available": 864.0,
+      "utilization_pct": 0.0
+    },
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-25 00:00:00",
+      "load": 0.0,
+      "available": 864.0,
+      "utilization_pct": 0.0
+    },
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-26 00:00:00",
+      "load": 0.0,
+      "available": 864.0,
+      "utilization_pct": 0.0
+    },
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-27 00:00:00",
+      "load": 0.0,
+      "available": 864.0,
+      "utilization_pct": 0.0
+    },
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-28 00:00:00",
+      "load": 0.0,
+      "available": 864.0,
+      "utilization_pct": 0.0
+    },
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-29 00:00:00",
+      "load": 0.0,
+      "available": 864.0,
+      "utilization_pct": 0.0
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-16 00:00:00",
+      "load": 587.48277778,
+      "available": 592.0,
+      "utilization_pct": 99.23695570608108
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-17 00:00:00",
+      "load": 868.77444444,
+      "available": 888.0,
+      "utilization_pct": 97.83495995945945
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-18 00:00:00",
+      "load": 859.48833333,
+      "available": 888.0,
+      "utilization_pct": 96.78922672635134
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-19 00:00:00",
+      "load": 745.36694444,
+      "available": 888.0,
+      "utilization_pct": 83.93771896846847
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-20 00:00:00",
+      "load": 541.56555556,
+      "available": 888.0,
+      "utilization_pct": 60.987112112612614
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-21 00:00:00",
+      "load": 399.81472222,
+      "available": 888.0,
+      "utilization_pct": 45.02418043018018
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-22 00:00:00",
+      "load": 259.76138889,
+      "available": 888.0,
+      "utilization_pct": 29.252408658783782
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-23 00:00:00",
+      "load": 187.06777778,
+      "available": 888.0,
+      "utilization_pct": 21.06619119144144
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-24 00:00:00",
+      "load": 62.89305556,
+      "available": 888.0,
+      "utilization_pct": 7.082551301801802
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-25 00:00:00",
+      "load": 0.0,
+      "available": 888.0,
+      "utilization_pct": 0.0
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-26 00:00:00",
+      "load": 0.0,
+      "available": 888.0,
+      "utilization_pct": 0.0
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-27 00:00:00",
+      "load": 0.0,
+      "available": 888.0,
+      "utilization_pct": 0.0
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-28 00:00:00",
+      "load": 0.0,
+      "available": 888.0,
+      "utilization_pct": 0.0
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-29 00:00:00",
+      "load": 2.6,
+      "available": 888.0,
+      "utilization_pct": 0.2927927927927928
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-16 00:00:00",
+      "load": 454.55677083,
+      "available": 463.99888889,
+      "utilization_pct": 97.96505588998545
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-17 00:00:00",
+      "load": 706.79923611,
+      "available": 720.0,
+      "utilization_pct": 98.16656057083334
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-18 00:00:00",
+      "load": 707.32888889,
+      "available": 720.0,
+      "utilization_pct": 98.24012345694445
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-19 00:00:00",
+      "load": 712.48819444,
+      "available": 720.0,
+      "utilization_pct": 98.95669367222222
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-20 00:00:00",
+      "load": 692.27736111,
+      "available": 720.0,
+      "utilization_pct": 96.1496334875
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-21 00:00:00",
+      "load": 693.84111111,
+      "available": 720.0,
+      "utilization_pct": 96.3668209875
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-22 00:00:00",
+      "load": 394.77569444,
+      "available": 720.0,
+      "utilization_pct": 54.82995756111111
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-23 00:00:00",
+      "load": 16.82972222,
+      "available": 720.0,
+      "utilization_pct": 2.3374614194444443
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-24 00:00:00",
+      "load": 0.0,
+      "available": 720.0,
+      "utilization_pct": 0.0
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-25 00:00:00",
+      "load": 0.0,
+      "available": 720.0,
+      "utilization_pct": 0.0
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-26 00:00:00",
+      "load": 0.0,
+      "available": 720.0,
+      "utilization_pct": 0.0
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-27 00:00:00",
+      "load": 0.0,
+      "available": 720.0,
+      "utilization_pct": 0.0
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-28 00:00:00",
+      "load": 0.0,
+      "available": 720.0,
+      "utilization_pct": 0.0
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-29 00:00:00",
+      "load": 0.0,
+      "available": 720.0,
+      "utilization_pct": 0.0
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-16 00:00:00",
+      "load": 236.0625,
+      "available": 363.99916667,
+      "utilization_pct": 64.85248363604447
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-17 00:00:00",
+      "load": 340.1325,
+      "available": 564.0,
+      "utilization_pct": 60.307180851063826
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-18 00:00:00",
+      "load": 394.13611111,
+      "available": 564.0,
+      "utilization_pct": 69.88228920390071
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-19 00:00:00",
+      "load": 324.72555556,
+      "available": 564.0,
+      "utilization_pct": 57.57545311347518
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-20 00:00:00",
+      "load": 231.07555556,
+      "available": 564.0,
+      "utilization_pct": 40.97084318439716
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-21 00:00:00",
+      "load": 143.19833333,
+      "available": 564.0,
+      "utilization_pct": 25.389775413120567
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-22 00:00:00",
+      "load": 6.02833333,
+      "available": 564.0,
+      "utilization_pct": 1.0688534273049646
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-23 00:00:00",
+      "load": 0.0,
+      "available": 564.0,
+      "utilization_pct": 0.0
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-24 00:00:00",
+      "load": 0.0,
+      "available": 564.0,
+      "utilization_pct": 0.0
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-25 00:00:00",
+      "load": 0.0,
+      "available": 564.0,
+      "utilization_pct": 0.0
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-26 00:00:00",
+      "load": 0.0,
+      "available": 564.0,
+      "utilization_pct": 0.0
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-27 00:00:00",
+      "load": 0.0,
+      "available": 564.0,
+      "utilization_pct": 0.0
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-28 00:00:00",
+      "load": 0.0,
+      "available": 564.0,
+      "utilization_pct": 0.0
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-29 00:00:00",
+      "load": 0.0,
+      "available": 564.0,
+      "utilization_pct": 0.0
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-16 00:00:00",
+      "load": 585.21333333,
+      "available": 616.00388889,
+      "utilization_pct": 95.00156474409883
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-17 00:00:00",
+      "load": 757.13111111,
+      "available": 840.0,
+      "utilization_pct": 90.13465608452381
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-18 00:00:00",
+      "load": 613.46833333,
+      "available": 840.0,
+      "utilization_pct": 73.03194444404762
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-19 00:00:00",
+      "load": 357.23555556,
+      "available": 840.0,
+      "utilization_pct": 42.52804232857143
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-20 00:00:00",
+      "load": 241.83222222,
+      "available": 840.0,
+      "utilization_pct": 28.789550264285715
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-21 00:00:00",
+      "load": 276.58055556,
+      "available": 840.0,
+      "utilization_pct": 32.92625661428571
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-22 00:00:00",
+      "load": 321.26222222,
+      "available": 840.0,
+      "utilization_pct": 38.2455026452381
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-23 00:00:00",
+      "load": 180.23,
+      "available": 840.0,
+      "utilization_pct": 21.455952380952382
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-24 00:00:00",
+      "load": 96.0,
+      "available": 840.0,
+      "utilization_pct": 11.428571428571429
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-25 00:00:00",
+      "load": 86.43111111,
+      "available": 840.0,
+      "utilization_pct": 10.289417989285715
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-26 00:00:00",
+      "load": 70.89555556,
+      "available": 840.0,
+      "utilization_pct": 8.43994709047619
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-27 00:00:00",
+      "load": 48.0,
+      "available": 840.0,
+      "utilization_pct": 5.714285714285714
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-28 00:00:00",
+      "load": 37.69305556,
+      "available": 840.0,
+      "utilization_pct": 4.487268519047619
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-29 00:00:00",
+      "load": 21.46305556,
+      "available": 840.0,
+      "utilization_pct": 2.555125661904762
+    }
+  ],
+  "unin_item_deficits": [
+    {
+      "item_id": "02.03.01299",
+      "required": 660.0,
+      "produced": 0.0
+    },
+    {
+      "item_id": "02.03.03187",
+      "required": 102.0,
+      "produced": 0.0
+    },
+    {
+      "item_id": "02.03.03167",
+      "required": 552.0,
+      "produced": 0.0
+    },
+    {
+      "item_id": "02.03.03351",
+      "required": 711.0,
+      "produced": 390.0
+    },
+    {
+      "item_id": "02.03.01602",
+      "required": 190.0,
+      "produced": 0.0
+    },
+    {
+      "item_id": "02.03.02845",
+      "required": 80.0,
+      "produced": 0.0
+    },
+    {
+      "item_id": "02.03.01275",
+      "required": 700.0,
+      "produced": 0.0
+    },
+    {
+      "item_id": "01.03.00733",
+      "required": 3036.0,
+      "produced": 0.0
+    },
+    {
+      "item_id": "01.01.01097",
+      "required": 3.0,
+      "produced": 0.0
+    },
+    {
+      "item_id": "02.03.02851",
+      "required": 30.0,
+      "produced": 0.0
+    },
+    {
+      "item_id": "02.03.01598",
+      "required": 250.0,
+      "produced": 0.0
+    },
+    {
+      "item_id": "01.03.00735",
+      "required": 3402.0,
+      "produced": 802.0
+    },
+    {
+      "item_id": "02.03.02849",
+      "required": 60.0,
+      "produced": 0.0
+    },
+    {
+      "item_id": "02.03.01642",
+      "required": 44.0,
+      "produced": 0.0
+    },
+    {
+      "item_id": "02.03.02848",
+      "required": 18.0,
+      "produced": 0.0
+    },
+    {
+      "item_id": "02.03.02792",
+      "required": 50.0,
+      "produced": 0.0
+    },
+    {
+      "item_id": "02.03.02850",
+      "required": 60.0,
+      "produced": 0.0
+    },
+    {
+      "item_id": "02.03.03173",
+      "required": 409.0,
+      "produced": 0.0
+    }
+  ],
+  "independent_staff_capacity_audit": [
+    {
+      "resource": "PERSON_制造部1工段",
+      "maximum_calendar": "CAL_PERSON_制造部1工段",
+      "peak": 36.0,
+      "checked_intervals": 358,
+      "violation_count": 0,
+      "violations": []
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "maximum_calendar": "CAL_PERSON_制造部2工段",
+      "peak": 37.0,
+      "checked_intervals": 427,
+      "violation_count": 0,
+      "violations": []
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "maximum_calendar": "CAL_PERSON_制造部3工段",
+      "peak": 32.0,
+      "checked_intervals": 613,
+      "violation_count": 0,
+      "violations": []
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "maximum_calendar": "CAL_PERSON_制造部4工段",
+      "peak": 18.5,
+      "checked_intervals": 168,
+      "violation_count": 0,
+      "violations": []
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "maximum_calendar": "CAL_PERSON_制造部5工段",
+      "peak": 42.0,
+      "checked_intervals": 248,
+      "violation_count": 0,
+      "violations": []
+    }
+  ]
+}

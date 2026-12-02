@@ -6,6 +6,7 @@
       AI助手
     </span>
     <div class="assistant-header-actions">
+      {% if request.user.is_superuser %}<a class="assistant-header-btn" href="{{ request.prefix }}/assistant/configuration/" title="AI 助手配置"><span class="fa fa-cog"></span><span class="assistant-header-btn-text">配置</span></a>{% endif %}
       <button type="button" class="assistant-header-btn" id="assistant-history-toggle" title="查看历史记录">
         <span class="fa fa-history"></span>
         <span class="assistant-header-btn-text">历史记录</span>

@@ -158,12 +158,6 @@
   .warnings-list li { color: #ccc; font-size: 12px; padding: 2px 0; }
   .warnings-list li::before { content: "⚠ "; color: #ff9800; }
 
-  .history-section {
-    margin-bottom: 20px; padding: 12px 16px;
-    background: rgba(33,150,243,0.08); border: 1px solid rgba(33,150,243,0.3); border-radius: 8px;
-  }
-  .history-title { color: #42a5f5; font-size: 13px; font-weight: bold; margin-bottom: 4px; }
-  .history-detail { color: #aaa; font-size: 12px; }
 
   .sales-tip { font-size: 12px; color: #666; margin-top: 10px; margin-bottom: 24px; }
 
@@ -250,10 +244,7 @@
   <div class="warnings-title">报价警告（quote_warnings）</div>
   <ul class="warnings-list" id="warningsList"></ul>
 </div>
-<div class="history-section" id="historySection">
-  <div class="history-title">历史校准</div>
-  <div class="history-detail" id="historyDetail">加载中…</div>
-</div>
+
 <div class="sales-tip" id="salesTip"></div>
 
 <div class="overlay" id="overlay">处理中…</div>
@@ -338,7 +329,7 @@ class McpClient {
 }
 
 let mcp = null;
-let STATE = { orders: [], orderList: [], order: null, hist: null, delay: 0, scenario: "scenario2" };
+let STATE = { orders: [], orderList: [], order: null, delay: 0, scenario: "scenario2" };
 
 function toast(msg) {
   const el = document.getElementById("toast");
@@ -401,8 +392,7 @@ function render() {
   badge.textContent = status === "confirmed" ? "已确认 confirmed" : ("草稿 " + status);
   badge.className = "badge " + (status === "confirmed" ? "badge-confirmed" : "badge-draft");
   document.getElementById("topRight").textContent =
-    "状态 " + status + " · 计算方式 " + (o.calculation_method || "—")
-    + (o.history_calibration_enabled ? " · 历史校准已启用" : "");
+    "状态 " + status + " · 计算方式 " + (o.calculation_method || "—");
 
   document.getElementById("kpiUnit").textContent = "¥" + money(unit);
   document.getElementById("kpiTaxed").textContent = "¥" + money(taxed);
@@ -411,8 +401,7 @@ function render() {
 
   document.getElementById("deliveryInfo").innerHTML =
     "交期 " + dueShort(o.due)
-    + " · 数量 " + qty(q) + " 件 · 客户 " + (o.customer || "—")
-    + " · 历史校准样本 " + (o.history_sample_count || 0) + " 个";
+    + " · 数量 " + qty(q) + " 件 · 客户 " + (o.customer || "—");
 
   const unitMat = material / q, unitRes = resource / q, unitOh = overhead / q;
   const unitScrap = scrap / q, unitProfit = profit / q, unitTax = tax / q;
@@ -489,13 +478,6 @@ function render() {
     document.getElementById("warningsSection").style.display = "none";
   }
 
-  const hist = STATE.hist;
-  document.getElementById("historyDetail").textContent =
-    "历史校准：" + (o.history_calibration_enabled ? "已启用" : "未启用")
-    + " · 匹配样本数：" + (o.history_sample_count || (hist && hist.sample_count) || 0)
-    + " · 校准因子：" + ((hist && hist.calibration_factor) != null ? hist.calibration_factor : "未返回")
-    + " · 建议总额：" + ((hist && hist.suggested_total) != null ? money(hist.suggested_total) : "未返回");
-
   const matPct = pct(material, totalCost || taxed);
   document.getElementById("salesTip").textContent =
     "销售用法：材料费占 " + matPct.toFixed(1) + "%；利润率 " + margin.toFixed(2) + "%"
@@ -532,9 +514,6 @@ function showSelected() {
   if (hasQuote) {
     STATE.order = local;
     STATE.delay = local.delay_days || 0;
-    STATE.hist = (EMBEDDED && EMBEDDED.order && EMBEDDED.order.order_number === name)
-      ? (EMBEDDED.hist || null)
-      : (STATE.hist && STATE.order && STATE.order.order_number === name ? STATE.hist : null);
     render();
     toast("已切换 " + name);
     return;
@@ -560,10 +539,6 @@ async function loadCard() {
     STATE.orderList = STATE.orderList.map(function (o) {
       return o.order_number === name ? Object.assign({}, o, STATE.order) : o;
     });
-    STATE.hist = null;
-    try {
-      STATE.hist = await mcp.call("get_quote_history_calibration", { order_number: name });
-    } catch (e) {}
     render();
     const params = new URLSearchParams({ order: name, mcp: mcpUrl() });
     history.replaceState(null, "", "?" + params.toString());
@@ -586,8 +561,6 @@ function applyEmbedded() {
     || (EMBEDDED.order && EMBEDDED.order.order_number)
     || STATE.orders[0];
   STATE.order = findEmbeddedOrder(want) || EMBEDDED.order || STATE.orderList[0];
-  STATE.hist = (EMBEDDED.order && STATE.order && EMBEDDED.order.order_number === STATE.order.order_number)
-    ? (EMBEDDED.hist || null) : null;
   STATE.delay = (STATE.order && STATE.order.delay_days) || EMBEDDED.delay || 0;
   fillSelect(STATE.orderList, STATE.order.order_number);
   render();

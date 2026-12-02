@@ -19,8 +19,6 @@ RATES = {
     "Operators line 1": "55",
 }
 PARAMETERS = {
-    "quote.calculation_mode": "bom_routing",
-    "quote.history_calibration": "false",
     "quote.profit_margin": "8",
     "quote.overhead_rate": "0.08",
     "quote.material_scrap_rate": "0.02",

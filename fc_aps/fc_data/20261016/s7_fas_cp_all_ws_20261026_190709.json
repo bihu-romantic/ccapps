@@ -1,0 +1,407 @@
+[
+  {
+    "label": "FAS",
+    "scenario": "scenario7",
+    "db": "ccapps7",
+    "early_personnel_scope": "all",
+    "due_window": "2026-10-16 08:00:00+08 → 2026-10-19 08:00:00+08",
+    "late_metric": "cp_pegged_mo_end_vs_due",
+    "open_all": 1433,
+    "open": 367,
+    "full": 311,
+    "zero": 56,
+    "full_rate": 84.7,
+    "alarm_n": 292,
+    "alarm_full": 236,
+    "alarm_late": 58,
+    "alarm_late_rate": 24.6,
+    "unin_n": 75,
+    "unin_full": 75,
+    "util_resource": "PERSON_* (all workshops)",
+    "util_3d": 81.0,
+    "load_h_3d": 8384.4,
+    "avail_h_3d": 10356.0,
+    "util_days": [
+      {
+        "d": "2026-10-16",
+        "util": 84.6,
+        "load_h": 2202.0,
+        "avail_h": 2604.0
+      },
+      {
+        "d": "2026-10-17",
+        "util": 84.0,
+        "load_h": 3255.1,
+        "avail_h": 3876.0
+      },
+      {
+        "d": "2026-10-18",
+        "util": 75.5,
+        "load_h": 2927.3,
+        "avail_h": 3876.0
+      }
+    ],
+    "util_by_workshop": {
+      "PERSON_制造部1工段": {
+        "util_3d": 84.3,
+        "load_h": 1936.1,
+        "avail_h": 2296.0
+      },
+      "PERSON_制造部2工段": {
+        "util_3d": 96.3,
+        "load_h": 2281.1,
+        "avail_h": 2368.0
+      },
+      "PERSON_制造部3工段": {
+        "util_3d": 94.1,
+        "load_h": 1792.3,
+        "avail_h": 1904.0
+      },
+      "PERSON_制造部4工段": {
+        "util_3d": 51.7,
+        "load_h": 771.9,
+        "avail_h": 1492.0
+      },
+      "PERSON_制造部5工段": {
+        "util_3d": 69.8,
+        "load_h": 1603.1,
+        "avail_h": 2296.0
+      }
+    },
+    "util_days_by_workshop": {
+      "PERSON_制造部1工段": [
+        {
+          "d": "2026-10-16",
+          "util": 87.4,
+          "load_h": 496.5,
+          "avail_h": 568.0
+        },
+        {
+          "d": "2026-10-17",
+          "util": 84.1,
+          "load_h": 726.9,
+          "avail_h": 864.0
+        },
+        {
+          "d": "2026-10-18",
+          "util": 82.5,
+          "load_h": 712.7,
+          "avail_h": 864.0
+        }
+      ],
+      "PERSON_制造部2工段": [
+        {
+          "d": "2026-10-16",
+          "util": 94.5,
+          "load_h": 559.3,
+          "avail_h": 592.0
+        },
+        {
+          "d": "2026-10-17",
+          "util": 98.0,
+          "load_h": 870.2,
+          "avail_h": 888.0
+        },
+        {
+          "d": "2026-10-18",
+          "util": 95.9,
+          "load_h": 851.6,
+          "avail_h": 888.0
+        }
+      ],
+      "PERSON_制造部3工段": [
+        {
+          "d": "2026-10-16",
+          "util": 88.8,
+          "load_h": 412.2,
+          "avail_h": 464.0
+        },
+        {
+          "d": "2026-10-17",
+          "util": 95.7,
+          "load_h": 688.9,
+          "avail_h": 720.0
+        },
+        {
+          "d": "2026-10-18",
+          "util": 96.0,
+          "load_h": 691.2,
+          "avail_h": 720.0
+        }
+      ],
+      "PERSON_制造部4工段": [
+        {
+          "d": "2026-10-16",
+          "util": 50.1,
+          "load_h": 182.4,
+          "avail_h": 364.0
+        },
+        {
+          "d": "2026-10-17",
+          "util": 49.2,
+          "load_h": 277.7,
+          "avail_h": 564.0
+        },
+        {
+          "d": "2026-10-18",
+          "util": 55.3,
+          "load_h": 311.8,
+          "avail_h": 564.0
+        }
+      ],
+      "PERSON_制造部5工段": [
+        {
+          "d": "2026-10-16",
+          "util": 89.5,
+          "load_h": 551.6,
+          "avail_h": 616.0
+        },
+        {
+          "d": "2026-10-17",
+          "util": 82.3,
+          "load_h": 691.4,
+          "avail_h": 840.0
+        },
+        {
+          "d": "2026-10-18",
+          "util": 42.9,
+          "load_h": 360.1,
+          "avail_h": 840.0
+        }
+      ]
+    },
+    "mo": 2438,
+    "mo_top": 1546,
+    "split_demands": 0,
+    "split_pieces": 0,
+    "split_alarm": 0,
+    "by_tier": {
+      "alarm": {
+        "tier": "alarm",
+        "n": 292,
+        "full": 236,
+        "late_full": 58
+      },
+      "unin": {
+        "tier": "unin",
+        "n": 75,
+        "full": 75,
+        "late_full": 55
+      }
+    },
+    "exit": 0,
+    "log": "/home/c/ccapps/fc_data/20261016/s7_FAS_20261026_190709.log",
+    "params": {
+      "plan.solver": "fas",
+      "plan.lot_split": "0",
+      "cp.lot_split": "0",
+      "cp.lex_stages": "1",
+      "cp.early_personnel_resource": "all"
+    }
+  },
+  {
+    "label": "CP不拆单",
+    "scenario": "scenario7",
+    "db": "ccapps7",
+    "early_personnel_scope": "all",
+    "due_window": "2026-10-16 08:00:00+08 → 2026-10-19 08:00:00+08",
+    "late_metric": "cp_pegged_mo_end_vs_due",
+    "open_all": 1433,
+    "open": 367,
+    "full": 259,
+    "zero": 86,
+    "full_rate": 70.6,
+    "alarm_n": 292,
+    "alarm_full": 212,
+    "alarm_late": 4,
+    "alarm_late_rate": 1.9,
+    "unin_n": 75,
+    "unin_full": 47,
+    "util_resource": "PERSON_* (all workshops)",
+    "util_3d": 80.8,
+    "load_h_3d": 8371.9,
+    "avail_h_3d": 10356.0,
+    "util_days": [
+      {
+        "d": "2026-10-16",
+        "util": 83.9,
+        "load_h": 2185.0,
+        "avail_h": 2604.0
+      },
+      {
+        "d": "2026-10-17",
+        "util": 82.7,
+        "load_h": 3205.7,
+        "avail_h": 3876.0
+      },
+      {
+        "d": "2026-10-18",
+        "util": 76.9,
+        "load_h": 2981.2,
+        "avail_h": 3876.0
+      }
+    ],
+    "util_by_workshop": {
+      "PERSON_制造部1工段": {
+        "util_3d": 82.6,
+        "load_h": 1896.2,
+        "avail_h": 2296.0
+      },
+      "PERSON_制造部2工段": {
+        "util_3d": 92.7,
+        "load_h": 2195.2,
+        "avail_h": 2368.0
+      },
+      "PERSON_制造部3工段": {
+        "util_3d": 92.7,
+        "load_h": 1764.5,
+        "avail_h": 1904.0
+      },
+      "PERSON_制造部4工段": {
+        "util_3d": 57.7,
+        "load_h": 860.8,
+        "avail_h": 1492.0
+      },
+      "PERSON_制造部5工段": {
+        "util_3d": 72.1,
+        "load_h": 1655.2,
+        "avail_h": 2296.0
+      }
+    },
+    "util_days_by_workshop": {
+      "PERSON_制造部1工段": [
+        {
+          "d": "2026-10-16",
+          "util": 88.2,
+          "load_h": 500.8,
+          "avail_h": 568.0
+        },
+        {
+          "d": "2026-10-17",
+          "util": 81.7,
+          "load_h": 706.3,
+          "avail_h": 864.0
+        },
+        {
+          "d": "2026-10-18",
+          "util": 79.8,
+          "load_h": 689.1,
+          "avail_h": 864.0
+        }
+      ],
+      "PERSON_制造部2工段": [
+        {
+          "d": "2026-10-16",
+          "util": 92.7,
+          "load_h": 548.8,
+          "avail_h": 592.0
+        },
+        {
+          "d": "2026-10-17",
+          "util": 93.6,
+          "load_h": 831.0,
+          "avail_h": 888.0
+        },
+        {
+          "d": "2026-10-18",
+          "util": 91.8,
+          "load_h": 815.4,
+          "avail_h": 888.0
+        }
+      ],
+      "PERSON_制造部3工段": [
+        {
+          "d": "2026-10-16",
+          "util": 88.3,
+          "load_h": 409.8,
+          "avail_h": 464.0
+        },
+        {
+          "d": "2026-10-17",
+          "util": 93.1,
+          "load_h": 670.3,
+          "avail_h": 720.0
+        },
+        {
+          "d": "2026-10-18",
+          "util": 95.1,
+          "load_h": 684.4,
+          "avail_h": 720.0
+        }
+      ],
+      "PERSON_制造部4工段": [
+        {
+          "d": "2026-10-16",
+          "util": 59.3,
+          "load_h": 215.7,
+          "avail_h": 364.0
+        },
+        {
+          "d": "2026-10-17",
+          "util": 58.2,
+          "load_h": 328.2,
+          "avail_h": 564.0
+        },
+        {
+          "d": "2026-10-18",
+          "util": 56.2,
+          "load_h": 316.9,
+          "avail_h": 564.0
+        }
+      ],
+      "PERSON_制造部5工段": [
+        {
+          "d": "2026-10-16",
+          "util": 82.8,
+          "load_h": 510.0,
+          "avail_h": 616.0
+        },
+        {
+          "d": "2026-10-17",
+          "util": 79.7,
+          "load_h": 669.9,
+          "avail_h": 840.0
+        },
+        {
+          "d": "2026-10-18",
+          "util": 56.6,
+          "load_h": 475.3,
+          "avail_h": 840.0
+        }
+      ]
+    },
+    "mo": 1900,
+    "mo_top": 1152,
+    "split_demands": 0,
+    "split_pieces": 0,
+    "split_alarm": 0,
+    "by_tier": {
+      "alarm": {
+        "tier": "alarm",
+        "n": 292,
+        "full": 212,
+        "late_full": 4
+      },
+      "unin": {
+        "tier": "unin",
+        "n": 75,
+        "full": 47,
+        "late_full": 10
+      }
+    },
+    "exit": 0,
+    "log": "/home/c/ccapps/fc_data/20261016/s7_CP不拆单_20261026_190709.log",
+    "params": {
+      "plan.solver": "cp",
+      "cp.baseline": "fas",
+      "plan.lot_split": "0",
+      "cp.lot_split": "0",
+      "cp.lex_stages": "1",
+      "cp.time_limit_seconds": "300",
+      "cp.planning_mode": "throughput",
+      "cp.window_select": "1",
+      "cp.early_personnel_resource": "all",
+      "cp.abort_on_conflict": "0"
+    }
+  }
+]

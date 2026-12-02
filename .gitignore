@@ -31,3 +31,6 @@ pnpm-lock.yaml
 # ===== 说明 =====
 # bin/ 与 third_party/ 是随镜像发布的预编译产物（libccAPPS.so、or-tools），
 # 本地没有完整工具链无法重建，故保留在版本控制内，不要忽略。
+
+# WorkBuddy deployment credentials
+/deploy/workbuddy/remote.env

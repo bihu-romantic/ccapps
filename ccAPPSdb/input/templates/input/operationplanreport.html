@@ -82,6 +82,12 @@ rect.opplan {
 
   var urlParams = new URLSearchParams(window.location.search);
   var mode = preferences && preferences.mode || "table";
+  // Preferences can outlive display modes or contain an invalid imported value.
+  // Normalize before both the grid and Vue read it, so records remain visible.
+  if (!["table", "kanban", "gantt", "calendarmonth", "calendarweek", "calendarday"].includes(mode)) {
+    mode = "table";
+  }
+  preferences.mode = mode;
   var calendarmode = preferences && preferences.calendarmode || "{{reportclass.calendarmode}}";
   var grouping = preferences && preferences.grouping || null;
   var groupingdir = preferences && preferences.groupingdir || "asc";

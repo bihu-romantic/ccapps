@@ -6,6 +6,16 @@
 <meta name="robots" content="nofollow, noindex, noarchive">
 <title>{% block title %}{% endblock %}</title>
 {% block extrastyle %}{% endblock %}
+<style id="hide-help-controls">
+/* 暂时统一隐藏帮助问号及其独立入口，包含动态弹窗。 */
+.fa-question, .fa-question-circle, .fa-question-circle-o,
+a:has(> .fa-question), a:has(> .fa-question-circle),
+a:has(> .fa-question-circle-o),
+button:has(> .fa-question), button:has(> .fa-question-circle),
+button:has(> .fa-question-circle-o) {
+  display: none !important;
+}
+</style>
 {% block extrahead %}{% endblock %}{% google_analytics %}
 </head>
 
@@ -36,11 +46,7 @@
   </div>
   <div class="col-auto d-flex ms-auto align-items-top">
     {% block tools %}{% endblock %}
-    {% if reportclass.help_url %}<h1>
-      <a class="ms-1" href="{% setting "DOCUMENTATION_URL" %}/docs/{% version_short %}/{{reportclass.help_url}}" target="_blank" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-offset="0,7" data-bs-title="{% trans 'help'|capfirst|force_escape %}">
-        <span class="fa fa-question"/>
-      </a>
-    </h1>{% endif %}
+    {# 页面右上角的文档帮助入口暂时隐藏。 #}
   </div>
 </div>
 {% block tabs %}{% endblock %}

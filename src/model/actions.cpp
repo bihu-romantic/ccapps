@@ -355,7 +355,10 @@ CommandDeleteOperationPlan::CommandDeleteOperationPlan(OperationPlan* o)
     // list
     tmp->deleteFlowLoads();
     tmp->removeFromOperationplanList();
-    if (tmp->getDemand()) tmp->getDemand()->removeDelivery(opplan);
+    if (tmp->getDemand()) {
+      deliveries.push_back({tmp, tmp->getDemand()});
+      tmp->getDemand()->removeDelivery(tmp);
+    }
 
     // Push child operationplans on the stack
     OperationPlan::iterator x(tmp);

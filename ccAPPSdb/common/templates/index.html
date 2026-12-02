@@ -1,13 +1,14 @@
 {% extends "admin/base_site_nav.html" %}
 {% load i18n %}
 
-{% block title %}{% setting 'BRANDING' %}{% endblock %}
+{% block title %}{% if dashboard_scope %}{{ title }} · {% endif %}{% setting 'BRANDING' %}{% endblock %}
 
 {% block extrahead %}{{block.super}}
 <script src="/static/js/d3.min.js"></script>
 <script src="/static/js/vis-network.min.js?v=1"></script>
 <script>
     var currency = {{currency|json}};
+    dashboard.preferenceKey = "{{ dashboard_preference_key|default:'ccAPPSdb.common.cockpit'|escapejs }}";
   $(function() {
     widget.init(dashboard.save);
 

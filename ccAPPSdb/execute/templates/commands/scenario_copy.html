@@ -111,7 +111,7 @@
 {% setting "MAX_NUMBER_OF_SCENARIOS" as max_scenarios %}
 <tr>
   <td colspan="{% if THEMES|length > 1 %}5{% else %}4{% endif %}" style="padding: 10px; text-align: left;">
-      <button id="addScenarioBtn" class="btn btn-sm btn-primary" 
+      <button id="addScenarioBtn" class="btn btn-sm btn-primary" {% if scenario_limit_reached %}disabled{% endif %}
         data-bs-toggle="tooltip" data-bs-placement="right" data-bs-offset="0,5"
         data-bs-title="新增场景 (最多 {{ max_scenarios }})">
         <i class="fa fa-plus"></i>
@@ -162,7 +162,7 @@ function handleScenarioAction(action) {
       bootstrap.Toast.getOrCreateInstance($("#scenariotoast")[0], { delay: 5000 }).show();
 
       // Re-enable buttons
-      $addBtn.prop("disabled", false);
+      $addBtn.prop("disabled", {% if scenario_limit_reached %}true{% else %}false{% endif %});
       $removeBtn.prop("disabled", false);
     }
   });

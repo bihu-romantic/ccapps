@@ -1,0 +1,58 @@
+
+######## test_local_order_insert_s9.py 2026-10-29 20:00:45 ########
+
+===== INSERT + L1 =====
+dropdb: error: database removal failed: ERROR:  database "ccapps9" is being accessed by other users
+DETAIL:  There is 1 other session using the database.
+Traceback (most recent call last):
+  File "/home/c/ccapps/fc_data/20261016/test_local_order_insert_s9.py", line 240, in <module>
+    main()
+  File "/home/c/ccapps/fc_data/20261016/test_local_order_insert_s9.py", line 194, in main
+    restore_baseline()
+  File "/home/c/ccapps/fc_data/20261016/test_local_order_insert_s9.py", line 64, in restore_baseline
+    subprocess.run(
+  File "/home/c/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['dropdb', '-h', '127.0.0.1', '-U', 'ccapps', '--if-exists', 'ccapps9']' returned non-zero exit status 1.
+
+SCRIPT_EXIT:1 elapsed=5.2s
+
+######## test_local_order_delete_s9.py 2026-10-29 20:00:51 ########
+
+===== PURE DELETE + L1 =====
+dropdb: error: database removal failed: ERROR:  database "ccapps9" is being accessed by other users
+DETAIL:  There is 1 other session using the database.
+Traceback (most recent call last):
+  File "/home/c/ccapps/fc_data/20261016/test_local_order_delete_s9.py", line 281, in <module>
+    main()
+  File "/home/c/ccapps/fc_data/20261016/test_local_order_delete_s9.py", line 223, in main
+    restore_baseline()
+  File "/home/c/ccapps/fc_data/20261016/test_local_order_delete_s9.py", line 68, in restore_baseline
+    subprocess.run(
+  File "/home/c/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['dropdb', '-h', '127.0.0.1', '-U', 'ccapps', '--if-exists', 'ccapps9']' returned non-zero exit status 1.
+
+SCRIPT_EXIT:1 elapsed=5.1s
+
+######## test_local_order_delete_insert_s9.py 2026-10-29 20:00:56 ########
+
+===== DELETE+INSERT L1 =====
+dropdb: error: database removal failed: ERROR:  database "ccapps9" is being accessed by other users
+DETAIL:  There is 1 other session using the database.
+Traceback (most recent call last):
+  File "/home/c/ccapps/fc_data/20261016/test_local_order_delete_insert_s9.py", line 307, in <module>
+    main()
+  File "/home/c/ccapps/fc_data/20261016/test_local_order_delete_insert_s9.py", line 254, in main
+    restore_baseline()
+  File "/home/c/ccapps/fc_data/20261016/test_local_order_delete_insert_s9.py", line 65, in restore_baseline
+    subprocess.run(
+  File "/home/c/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['dropdb', '-h', '127.0.0.1', '-U', 'ccapps', '--if-exists', 'ccapps9']' returned non-zero exit status 1.
+
+SCRIPT_EXIT:1 elapsed=5.1s
+
+######## test_local_order_change_qty_s9.py 2026-10-29 20:01:01 ########
+
+===== CHANGE-QTY L1 =====

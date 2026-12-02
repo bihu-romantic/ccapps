@@ -1078,6 +1078,7 @@ void evaluateLocalRescheduleOutcome(const string& mode) {
   // is to drop the short lot. Combined allows that only when material is the
   // sole active family (no order/resource trigger).
   const bool allowZeroApplied =
+      (g_lastLocalStage == "local_scope_empty" && !hasOrderTrigger) ||
       mode == "material" ||
       (combined && hasMaterialTrigger && !hasOrderTrigger &&
        !hasResourceTrigger);
@@ -1153,10 +1154,25 @@ void evaluateLocalRescheduleOutcome(const string& mode) {
       return;
     }
     const size_t left = countNamedMaterialShortages(check);
-    g_lastIncomplete = left;
+    unordered_set<int> changedClusters;
+    for (auto* buffer : check) if (buffer) changedClusters.insert(buffer->getCluster());
+    size_t missingOrders = 0;
+    std::ostringstream missing;
+    for (auto demand = Demand::begin(); demand != Demand::end(); ++demand) {
+      if (demand->getStatus() != Demand::STATUS_OPEN ||
+          !changedClusters.count(demand->getCluster())) continue;
+      const double planned = demandDeliveredOrPlanned(&*demand);
+      if (planned + ROUNDING_ERROR < demand->getQuantity()) {
+        ++missingOrders;
+        missing << "订单“" << demand->getName() << "”未完整满足：已计划 "
+                << planned << " / " << demand->getQuantity() << "。\n";
+      }
+    }
+    if (missingOrders) g_lastPreflightConflicts += missing.str();
+    g_lastIncomplete = left + missingOrders;
     g_lastNamedLate = 0;
     g_lastWindowLate = 0;
-    g_lastLocalOk = left == 0 ? 1 : 0;
+    g_lastLocalOk = left == 0 && missingOrders == 0 ? 1 : 0;
     logger << "CP local outcome: type=material applied=" << g_lastLocalApplied
            << " changed_materials=" << check.size()
            << " shortages_left=" << left
@@ -1335,6 +1351,46 @@ void localSetPreflightConflicts(const std::string& text) {
 }
 std::string localLastPreflightConflicts() { return g_lastPreflightConflicts; }
 
+bool validateLocalOrderQuantities(bool approvedLocked) {
+  if (!localRescheduleEnabled()) return true;
+  std::ostringstream conflicts;
+  size_t count = 0;
+  for (const auto& name : localNewDemandNames()) {
+    Demand* demand = Demand::find(name);
+    if (!demand) continue;
+    double locked = 0;
+    std::unordered_set<OperationPlan*> seen;
+    for (auto* delivery : demand->getDelivery()) {
+      auto* root = delivery->getTopOwner();
+      if (!root) root = delivery;
+      if (!seen.insert(root).second) continue;
+      bool protectedTree = false;
+      std::vector<OperationPlan*> pending{root};
+      while (!pending.empty()) {
+        auto* node = pending.back();
+        pending.pop_back();
+        if (!node->getProposed() &&
+            (approvedLocked || !node->getApproved())) protectedTree = true;
+        for (OperationPlan::iterator child(node); child != node->end(); ++child)
+          pending.push_back(&*child);
+      }
+      if (protectedTree) locked += delivery->getQuantity();
+    }
+    if (locked > demand->getQuantity() + ROUNDING_ERROR) {
+      ++count;
+      conflicts << "订单“" << name << "”数量 " << demand->getQuantity()
+                << " 小于已锁定供应数量 " << locked
+                << "，请先处理锁定计划后再重排。\n";
+    }
+  }
+  if (!count) return true;
+  g_lastLocalOk = 0;
+  g_lastIncomplete = count;
+  g_lastLocalStage = "local_locked_quantity_conflict";
+  g_lastPreflightConflicts = conflicts.str();
+  return false;
+}
+
 LocalScopeGuard::LocalScopeGuard() = default;
 
 std::unordered_set<Buffer*> localChangedMaterials() {
@@ -1434,14 +1490,16 @@ LocalScopeGuard::~LocalScopeGuard() {
   if (active && !skipOptimization) evaluateLocalRescheduleOutcome(mode);
 }
 
-void applyLocalRescheduleScope(LocalScopeGuard& guard) {
+void applyLocalRescheduleScope(LocalScopeGuard& guard, bool restrictWindow) {
   if (!localRescheduleEnabled()) return;
   if (envInt("CP_PARTITION_GROUP", 0) > 0) return;
   const Date origin = Plan::instance().getCurrent();
   const int days =
       max(1, envInt("CP_HORIZON_DAYS", envInt("CP_EARLY_DAYS", 3)));
   const Date rangeStart = origin;
-  const Date rangeEnd = origin + Duration(static_cast<long>(days) * 86400L);
+  const Date rangeEnd = restrictWindow
+      ? origin + Duration(static_cast<long>(days) * 86400L)
+      : Date::infiniteFuture;
   const string levelSetting = envLocalString("LOCAL_RESCHEDULE_LEVEL", "CP_LOCAL_RESCHEDULE_LEVEL", "auto");
   int explicitLevel = 0;
   auto relaxHas = [](const string& relaxCsv, const char* token) -> bool {
@@ -1617,6 +1675,20 @@ void applyLocalRescheduleScope(LocalScopeGuard& guard) {
     logger << "CP local history boundary: frozen " << historicalFrozen
            << " started operationplan(s) before " << origin << "\n"
            << flush;
+  if (!restrictWindow) {
+    // FAS/MRP generate supply as well as schedule it. Their repair must not
+    // freeze future work based on CP/GA neighborhood or time-window knobs.
+    // Keep trigger validation, firm documents and started work protected.
+    for (auto plan = OperationPlan::begin(); plan != OperationPlan::end(); ++plan)
+      if (!plan->getOwner() && (plan->getProposed() || plan->getApproved()))
+        ++guard.hotRoots;
+    g_lastUnlockInWindow = 1;
+    g_lastLocalStage = "local_unrestricted";
+    logger << "Supply reschedule: all " << guard.hotRoots
+           << " future movable roots eligible; CP/GA window and level ignored, "
+              "firm and started work remain frozen\n" << flush;
+    return;
+  }
   if ((mode == "material" || combined) && !affectedMaterials.empty()) {
     logger << "CP local material-change set:";
     for (Buffer* buf : affectedMaterials)
@@ -1676,7 +1748,13 @@ void applyLocalRescheduleScope(LocalScopeGuard& guard) {
     if (selected) hot.insert(root);
   }
   const size_t directRoots = hot.size();
-  if (directRoots == 0) {
+  // A new demand has no root yet. Supply-generating solvers must still
+  // enter the scoped solve: existing in-window roots can be frozen while
+  // the new work is created and placed around their reservations.
+  const bool needsNewSupply =
+      envInt("LOCAL_SUPPLY_REGEN", 0) != 0 &&
+      !localSupplyExpansionNames().empty();
+  if (directRoots == 0 && !needsNewSupply) {
     // A deleted order with no resource assignments has no meaningful local
     // neighbor scope. The deletion itself is complete, so keep it a no-op.
     if (hasOrderDeleteOnly && !wantMaterialSeeds &&
@@ -1693,6 +1771,11 @@ void applyLocalRescheduleScope(LocalScopeGuard& guard) {
            << " affected_resources=" << affectedResources.size()
            << " matched no root work orders; skip local freeze\n"
            << flush;
+    // A resource/material change can affect no existing work. Validate the
+    // changed constraints before accepting that as a successful no-op.
+    // A missing named order remains a failure through the normal qty gate.
+    g_lastLocalStage = "local_scope_empty";
+    evaluateLocalRescheduleOutcome(mode);
     guard.skipOptimization = true;
     return;
   }

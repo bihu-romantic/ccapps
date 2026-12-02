@@ -1,0 +1,306 @@
+=== nosplit tardy audit 2026-10-23 11:16:47 ===
+UPDATE 1
+UPDATE 1
+UPDATE 84
+UPDATE 0
+TRUNCATE TABLE
+WARNING Warning: parameter forecast.calendar not set. No forecast will be calculated.
+INFO Start step 75 'Checking Measures'
+INFO Finished 'Checking Measures' in 0:00:00 
+
+INFO Start step 76 'Sanity check on the database'
+INFO Analyzed database
+INFO Finished 'Sanity check on the database' in 0:00:00 
+
+INFO Start step 78 'Check broken supply paths'
+INFO skipping search of broken supply
+INFO Finished 'Check broken supply paths' in 0:00:00 
+
+INFO Start step 79 'Checking Buckets'
+INFO Finished 'Checking Buckets' in 0:00:00 
+
+INFO Start step 90 'Importing parameters'
+INFO Current date: 2026-10-16 08:00:00
+INFO Finished 'Importing parameters' in 0:00:00 
+
+INFO Start step 90.25 'Load measures'
+INFO Loaded 12 measures in 0.00 seconds
+INFO Successfully compiled expressions
+INFO Finished 'Load measures' in 0:00:00 
+
+INFO Start step 90.5 'Setting database connection and cache'
+INFO Finished 'Setting database connection and cache' in 0:00:00 
+
+INFO Start step 91 'Importing locations'
+INFO Loaded 2 locations in 0.00 seconds
+INFO Finished 'Importing locations' in 0:00:00 
+
+INFO Start step 92 'Importing calendars'
+INFO Loaded 425 calendars in 0.00 seconds
+INFO Finished 'Importing calendars' in 0:00:00 
+
+INFO Start step 93 'Importing calendar buckets'
+INFO Loaded 14115 calendar buckets in 0.13 seconds
+INFO Finished 'Importing calendar buckets' in 0:00:00 
+
+INFO Start step 94 'Importing customers'
+INFO Loaded 1 customers in 0.00 seconds
+INFO Finished 'Importing customers' in 0:00:00 
+
+INFO Start step 94.5 'Importing resources'
+INFO Loaded 1042 resources in 0.53 seconds
+INFO Finished 'Importing resources' in 0:00:00 
+
+INFO Start step 95 'Importing suppliers'
+INFO Loaded 0 suppliers in 0.00 seconds
+INFO Finished 'Importing suppliers' in 0:00:00 
+
+INFO Start step 96 'Importing operations'
+INFO Loaded 4133 operations in 0.04 seconds
+INFO Finished 'Importing operations' in 0:00:00 
+
+INFO Start step 97 'Importing suboperations'
+INFO Loaded 2360 suboperations in 0.01 seconds
+INFO Finished 'Importing suboperations' in 0:00:00 
+
+INFO Start step 97.5 'Importing operation dependencies'
+INFO Loaded 0 operation dependencies in 0.00 seconds
+INFO Finished 'Importing operation dependencies' in 0:00:00 
+
+INFO Start step 98 'Importing items'
+INFO Loaded 11931 items in 0.11 seconds
+INFO Finished 'Importing items' in 0:00:00 
+
+INFO Start step 99 'Importing item suppliers'
+INFO Loaded 0 item suppliers in 0.00 seconds
+INFO Finished 'Importing item suppliers' in 0:00:00 
+
+INFO Start step 100 'Importing item distributions'
+INFO Loaded 0 item distributions in 0.00 seconds
+INFO Finished 'Importing item distributions' in 0:00:00 
+
+INFO Start step 101 'Importing buffers'
+INFO Loaded 11930 buffers in 0.08 seconds
+INFO Finished 'Importing buffers' in 0:00:00 
+
+INFO Start step 102 'Importing setup matrix rules'
+INFO Loaded 0 setup matrices in 0.00 seconds
+INFO Loaded 0 setup matrix rules in 0.00 seconds
+INFO Finished 'Importing setup matrix rules' in 0:00:00 
+
+INFO Start step 104 'Importing resources skills'
+INFO Loaded 0 resource skills in 0.00 seconds
+INFO Finished 'Importing resources skills' in 0:00:00 
+
+INFO Start step 105 'Importing operation materials'
+INFO Loaded 17059 operation materials in 0.07 seconds
+INFO Auto-update operation items...
+INFO Auto-update of 0 operation items in 0.00 seconds
+INFO Finished 'Importing operation materials' in 0:00:00 
+
+INFO Start step 105.5 'Associate calendars to the buffers'
+INFO Finished 'Associate calendars to the buffers' in 0:00:00 
+
+INFO Start step 106 'Importing operation resources'
+INFO Loaded 8199 resource loads in 0.03 seconds
+INFO Finished 'Importing operation resources' in 0:00:00 
+
+INFO Start step 107 'Importing demands'
+INFO Loaded 84 demands in 0.00 seconds
+INFO Finished 'Importing demands' in 0:00:00 
+
+INFO Start step 107.46 'Aggregate demand'
+INFO Aggregate - creating temp tables in 0.05 seconds
+INFO Aggregate - deleted 0 obsolete forecast buckets in 0.00 seconds
+INFO Aggregate - deleted 0 invalid combinations in 0.00 seconds
+INFO Aggregate - updating orders open/total in 0.02 seconds
+INFO Aggregate - pruned 0 empty records in 0.00 seconds
+INFO Aggregate - wrapping up in 0.01 seconds
+INFO Finished 'Aggregate demand' in 0:00:00 
+
+INFO Start step 199 'Initial plan problems'
+INFO Propagating work-in-progress status information
+Initial problems:
+     invalid data: 9013
+INFO Finished 'Initial plan problems' in 0:00:00 
+
+INFO Start step 200 '生成供应计划'
+INFO Applied FC SNP/lifecycle policy to 3301 operations (economic batch enabled)
+INFO Supply planning window ends at 2027-05-01 00:00:00
+INFO Complete-order priority window ends at 2026-10-19 08:00:00; later bottleneck-scope orders may split (61 pulled into window as fillers); near-term capped split on bottleneck scope (max 2 parts, 0 demands, 260 items / prefixes 01.52); economic batch on; demand rank 预警>未入库>备库
+INFO Loaded generic SNP partial-shipment policy for 11930 materials (84 due-date searches)
+INFO Preserving imported demand priority; complete orders are attempted first
+INFO FAS baseline for CP: expanding demand supply and scheduling forward
+INFO Plan type: 1
+INFO Constraints: capa,mfg_lt,po_lt
+INFO Supply solve timeout: hard=930s (loglimit=20000)
+INFO FAS SNP mop-up: 0 bottleneck tails after first pass (delivery map 71 demands)
+INFO Solver completed
+INFO Lifecycle production limits verified for 456 materials
+INFO FAS (CP baseline) plan committed
+INFO FAS remainder pass: froze 166 plans; scheduling 3 later demands through 2027-05-01 00:00:00
+INFO Standalone SolverFAS remainder pass committed
+INFO All open demands fully planned after FAS; entering CP
+INFO Starting CP-SAT on the FAS manufacturing plan
+INFO Running CP-SAT after FAS (all, horizon 3 days, objective lexicographic, throughput=personnel, lot_split=0)
+INFO CP entry: run_cp (no partition)
+INFO Finished '生成供应计划' in 0:02:00 
+
+INFO Start step 400 'Erasing previous plan'
+INFO Finished 'Erasing previous plan' in 0:00:00 
+
+INFO Start step 401 'G'
+INFO Start step export2 1 'Exporting resource plans'
+INFO Start step export1 1 'Exporting operationplans'
+INFO Finished 'Exporting operationplans' in 0:00:00 
+INFO Start step export1 2 'Exporting operationplan materials'
+INFO Finished 'Exporting operationplan materials' in 0:00:00 
+INFO Start step export1 3 'Exporting operationplan resources'
+INFO Finished 'Exporting operationplan resources' in 0:00:00 
+INFO Start step export1 4 'Exporting demand pegging'
+INFO Finished 'Exporting demand pegging' in 0:00:00 
+INFO Start step export1 5 'Compute period of cover'
+INFO Finished 'Exporting resource plans' in 0:00:00 
+INFO Start step export2 2 'Exporting problems'
+INFO Finished 'Exporting problems' in 0:00:00 
+INFO Start step export2 3 'Exporting constraints'
+INFO Finished 'Exporting constraints' in 0:00:00 
+INFO Finished 'Compute period of cover' in 0:00:00 
+INFO Finished 'G' in 0:00:01 
+
+INFO Start step 401.95 'Generate quote from plan costs'
+INFO Generating quotes for quotation demands...
+INFO No quotation demands found.
+INFO Finished 'Generate quote from plan costs' in 0:00:00 
+
+INFO Start step 402 'Show plan statistics'
+INFO Table operationplan: 2643 records
+INFO Table operationplanmaterial: 3054 records
+INFO Table operationplanresource: 284 records
+INFO Table out_constraint: 0 records
+INFO Table out_problem: 9013 records
+INFO Table out_resourceplan: 69664 records
+INFO Finished 'Show plan statistics' in 0:00:00 
+
+INFO Start step 403 'Archiving of data snapshot'
+Skipping archiving: missing or invalid 'archive.frequency' parameter
+INFO Finished 'Archiving of data snapshot' in 0:00:00 
+
+INFO Start step 450 'Updates last_currentdate parameter'
+INFO Finished 'Updates last_currentdate parameter' in 0:00:00 
+
+INFO Start step 530 'Update item and resource metrics'
+INFO Finished 'Update item and resource metrics' in 0:00:00 
+
+INFO Finished planning at 11:18:53
+ENGINE=logs/CCAPPS_scenario8-20261023111648.log
+302:CP lex baseline (FAS/MRP) tardiness=6459270 earlyPersonnel=1749
+304:CP tardiness window=3d demands=17/81 missPenalty=0
+310:CP lex soft objective: tardiness >> early-personnel scale=60s earlyCapMin=326479 tardyPrimary=326480
+312:CP-SAT status=2 wall=120.046s goal=lex_tardy_early
+313:CP-SAT point makespan=584519 maxLoad=412722 tardiness=0 earlyPersonnel=2268300
+314:CP lexicographic export tardiness=0 earlyPersonnel=2268300 makespan=584519 maxLoad=412722
+315:CP: aligned 55 delivery commitments to max(receipt, due)
+317:CP post-check material=0 inventory=0 capacity=0 resource=0 mo_missing_result=0/96
+=== plan current / window ===
+        value        
+---------------------
+ 2026-10-16 08:00:00
+(1 row)
+
+=== all open: due vs MO/DLVR ends ===
+                        name                         |          due           |         mo_end         |        dlvr_end        |        last_end        |   planned    |   quantity    | status  |   late_sec   
+-----------------------------------------------------+------------------------+------------------------+------------------------+------------------------+--------------+---------------+---------+--------------
+ FC_UNIN_QYJG_01.04.00648_WWDDQYJG2610106592_R00366  | 2027-05-01 00:00:00+08 |                        |                        |                        |   0.00000000 |  720.00000000 | UNDER   |             
+ FC_UNIN_QY_01.04.00978_SCQY2610000165_R00373        | 2027-05-01 00:00:00+08 |                        |                        |                        |   0.00000000 | 1200.00000000 | UNDER   |             
+ FC_UNIN_QYJG_01.04.00646_WWDDQYJG2610106513_R00302  | 2027-05-01 00:00:00+08 |                        |                        |                        |   0.00000000 |  800.00000000 | UNDER   |             
+ FC_ALARM_QY_01.04.00978_20261019_R00546             | 2026-10-19 23:59:59+08 |                        | 2026-10-20 19:37:31+08 | 2026-10-20 19:37:31+08 | 326.00000000 |  326.00000000 | LATE    | 70652.000000
+ FC_ALARM_QY_01.04.00789_20261016_R00450             | 2026-10-16 23:59:59+08 |                        | 2026-10-16 23:59:59+08 | 2026-10-16 23:59:59+08 |  52.00000000 |   52.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00644_20261016_R00342           | 2026-10-16 23:59:59+08 |                        | 2026-10-16 23:59:59+08 | 2026-10-16 23:59:59+08 |  15.00000000 |   15.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00110B_20261016_R00217          | 2026-10-16 23:59:59+08 |                        | 2026-10-16 23:59:59+08 | 2026-10-16 23:59:59+08 |   5.00000000 |    5.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00094B_20261016_R00212          | 2026-10-16 23:59:59+08 |                        | 2026-10-16 23:59:59+08 | 2026-10-16 23:59:59+08 |  20.00000000 |   20.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00599_20261017_R00321           | 2026-10-17 23:59:59+08 |                        | 2026-10-17 23:59:59+08 | 2026-10-17 23:59:59+08 |   2.00000000 |    2.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00956_20261017_R00528           | 2026-10-17 23:59:59+08 |                        | 2026-10-17 23:59:59+08 | 2026-10-17 23:59:59+08 |  24.00000000 |   24.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00957_20261017_R00529           | 2026-10-17 23:59:59+08 |                        | 2026-10-17 23:59:59+08 | 2026-10-17 23:59:59+08 |  24.00000000 |   24.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00779B_20261017_R00448          | 2026-10-17 23:59:59+08 |                        | 2026-10-17 23:59:59+08 | 2026-10-17 23:59:59+08 |  14.00000000 |   14.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00955_20261017_R00527           | 2026-10-17 23:59:59+08 |                        | 2026-10-17 23:59:59+08 | 2026-10-17 23:59:59+08 |  24.00000000 |   24.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00534_20261017_R00293           | 2026-10-17 23:59:59+08 |                        | 2026-10-17 23:59:59+08 | 2026-10-17 23:59:59+08 |  10.00000000 |   10.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00648_20261017_R00362           | 2026-10-17 23:59:59+08 |                        | 2026-10-17 23:59:59+08 | 2026-10-17 23:59:59+08 |   5.00000000 |    5.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00111B_20261017_R00219          | 2026-10-17 23:59:59+08 |                        | 2026-10-17 23:59:59+08 | 2026-10-17 23:59:59+08 |  18.00000000 |   18.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00115B_20261017_R00221          | 2026-10-17 23:59:59+08 |                        | 2026-10-17 23:59:59+08 | 2026-10-17 23:59:59+08 |  18.00000000 |   18.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00954_20261017_R00526           | 2026-10-17 23:59:59+08 |                        | 2026-10-17 23:59:59+08 | 2026-10-17 23:59:59+08 |  24.00000000 |   24.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00605_20261017_R00323           | 2026-10-17 23:59:59+08 |                        | 2026-10-17 23:59:59+08 | 2026-10-17 23:59:59+08 |  30.00000000 |   30.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00646_20261017_R00350           | 2026-10-17 23:59:59+08 |                        | 2026-10-17 23:59:59+08 | 2026-10-17 23:59:59+08 | 425.00000000 |  425.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00652_20261017_R00368           | 2026-10-17 23:59:59+08 |                        | 2026-10-17 23:59:59+08 | 2026-10-17 23:59:59+08 |  18.00000000 |   18.00000000 | ON_TIME |             
+ FC_ALARM_QY_01.04.00775_20261019_R00426             | 2026-10-19 23:59:59+08 |                        | 2026-10-19 23:59:59+08 | 2026-10-19 23:59:59+08 | 174.00000000 |  174.00000000 | ON_TIME |             
+ FC_ALARM_QY_01.04.00789_20261019_R00451             | 2026-10-19 23:59:59+08 |                        | 2026-10-19 23:59:59+08 | 2026-10-19 23:59:59+08 |   7.00000000 |    7.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00800_20261019_R00487           | 2026-10-19 23:59:59+08 |                        | 2026-10-19 23:59:59+08 | 2026-10-19 23:59:59+08 | 200.00000000 |  200.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00648_20261019_R00363           | 2026-10-19 23:59:59+08 |                        | 2026-10-19 23:59:59+08 | 2026-10-19 23:59:59+08 | 390.00000000 |  390.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00652_20261019_R00369           | 2026-10-19 23:59:59+08 |                        | 2026-10-19 23:59:59+08 | 2026-10-19 23:59:59+08 |  90.00000000 |   90.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00644_20261019_R00344           | 2026-10-19 23:59:59+08 |                        | 2026-10-19 23:59:59+08 | 2026-10-19 23:59:59+08 | 390.00000000 |  390.00000000 | ON_TIME |             
+ FC_ALARM_QY_01.04.00697_20261019_R00404             | 2026-10-19 23:59:59+08 |                        | 2026-10-19 23:59:59+08 | 2026-10-19 23:59:59+08 |  43.00000000 |   43.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00605_20261019_R00324           | 2026-10-19 23:59:59+08 |                        | 2026-10-19 23:59:59+08 | 2026-10-19 23:59:59+08 |  90.00000000 |   90.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00608_20261019_R00336           | 2026-10-19 23:59:59+08 |                        | 2026-10-19 23:59:59+08 | 2026-10-19 23:59:59+08 |  76.00000000 |   76.00000000 | ON_TIME |             
+ FC_ALARM_QY_01.04.00792_20261019_R00469             | 2026-10-19 23:59:59+08 |                        | 2026-10-19 23:59:59+08 | 2026-10-19 23:59:59+08 | 467.00000000 |  467.00000000 | ON_TIME |             
+ FC_ALARM_QY_01.04.00775_20261020_R00427             | 2026-10-20 23:59:59+08 |                        | 2026-10-20 23:59:59+08 | 2026-10-20 23:59:59+08 | 510.00000000 |  510.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00605_20261020_R00325           | 2026-10-20 23:59:59+08 |                        | 2026-10-20 23:59:59+08 | 2026-10-20 23:59:59+08 |  30.00000000 |   30.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00659_20261020_R00386           | 2026-10-20 23:59:59+08 |                        | 2026-10-20 23:59:59+08 | 2026-10-20 23:59:59+08 | 412.00000000 |  412.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00652_20261020_R00370           | 2026-10-20 23:59:59+08 |                        | 2026-10-20 23:59:59+08 | 2026-10-20 23:59:59+08 |  30.00000000 |   30.00000000 | ON_TIME |             
+ FC_ALARM_QY_01.04.00697_20261020_R00405             | 2026-10-20 23:59:59+08 |                        | 2026-10-20 23:59:59+08 | 2026-10-20 23:59:59+08 | 540.00000000 |  540.00000000 | ON_TIME |             
+ FC_ALARM_QY_01.04.00790_20261020_R00458             | 2026-10-20 23:59:59+08 |                        | 2026-10-20 23:59:59+08 | 2026-10-20 23:59:59+08 | 500.00000000 |  500.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00647_20261020_R00358           | 2026-10-20 23:59:59+08 |                        | 2026-10-20 23:59:59+08 | 2026-10-20 23:59:59+08 | 530.00000000 |  530.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00800_20261020_R00488           | 2026-10-20 23:59:59+08 |                        | 2026-10-20 23:59:59+08 | 2026-10-20 23:59:59+08 | 505.00000000 |  505.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00644_20261020_R00345           | 2026-10-20 23:59:59+08 |                        | 2026-10-20 23:59:59+08 | 2026-10-20 23:59:59+08 | 470.00000000 |  470.00000000 | ON_TIME |             
+ FC_ALARM_QY_01.04.00789_20261020_R00452             | 2026-10-20 23:59:59+08 |                        | 2026-10-20 23:59:59+08 | 2026-10-20 23:59:59+08 |   7.00000000 |    7.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00607_20261020_R00331           | 2026-10-20 23:59:59+08 |                        | 2026-10-20 23:59:59+08 | 2026-10-20 23:59:59+08 |  30.00000000 |   30.00000000 | ON_TIME |             
+ FC_ALARM_QY_01.04.00791_20261020_R00464             | 2026-10-20 23:59:59+08 |                        | 2026-10-20 23:59:59+08 | 2026-10-20 23:59:59+08 | 480.00000000 |  480.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00368_20261021_R00273           | 2026-10-21 23:59:59+08 |                        | 2026-10-21 23:59:59+08 | 2026-10-21 23:59:59+08 |  53.00000000 |   53.00000000 | ON_TIME |             
+ FC_ALARM_QY_01.04.00775_20261021_R00428             | 2026-10-21 23:59:59+08 |                        | 2026-10-21 23:59:59+08 | 2026-10-21 23:59:59+08 | 522.00000000 |  522.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00658_20261021_R00381           | 2026-10-21 23:59:59+08 |                        | 2026-10-21 23:59:59+08 | 2026-10-21 23:59:59+08 | 670.00000000 |  670.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00648_20261021_R00365           | 2026-10-21 23:59:59+08 |                        | 2026-10-21 23:59:59+08 | 2026-10-21 23:59:59+08 | 460.00000000 |  460.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00652_20261021_R00371           | 2026-10-21 23:59:59+08 |                        | 2026-10-21 23:59:59+08 | 2026-10-21 23:59:59+08 |  30.00000000 |   30.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00799_20261021_R00483           | 2026-10-21 23:59:59+08 |                        | 2026-10-21 23:59:59+08 | 2026-10-21 23:59:59+08 | 290.00000000 |  290.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00605_20261021_R00326           | 2026-10-21 23:59:59+08 |                        | 2026-10-21 23:59:59+08 | 2026-10-21 23:59:59+08 |  30.00000000 |   30.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00607_20261021_R00332           | 2026-10-21 23:59:59+08 |                        | 2026-10-21 23:59:59+08 | 2026-10-21 23:59:59+08 |  30.00000000 |   30.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00713_20261021_R00414           | 2026-10-21 23:59:59+08 |                        | 2026-10-21 23:59:59+08 | 2026-10-21 23:59:59+08 |  60.00000000 |   60.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00646_20261021_R00353           | 2026-10-21 23:59:59+08 |                        | 2026-10-21 23:59:59+08 | 2026-10-21 23:59:59+08 | 390.00000000 |  390.00000000 | ON_TIME |             
+ FC_ALARM_QY_01.04.00791_20261021_R00465             | 2026-10-21 23:59:59+08 |                        | 2026-10-21 23:59:59+08 | 2026-10-21 23:59:59+08 | 510.00000000 |  510.00000000 | ON_TIME |             
+ FC_ALARM_QY_01.04.00697_20261021_R00406             | 2026-10-21 23:59:59+08 |                        | 2026-10-21 23:59:59+08 | 2026-10-21 23:59:59+08 | 540.00000000 |  540.00000000 | ON_TIME |             
+ FC_ALARM_QY_01.04.00789_20261021_R00453             | 2026-10-21 23:59:59+08 |                        | 2026-10-21 23:59:59+08 | 2026-10-21 23:59:59+08 |   7.00000000 |    7.00000000 | ON_TIME |             
+ FC_ALARM_QY_01.04.00790_20261021_R00459             | 2026-10-21 23:59:59+08 |                        | 2026-10-21 23:59:59+08 | 2026-10-21 23:59:59+08 | 515.00000000 |  515.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00797_20261021_R00475           | 2026-10-21 23:59:59+08 |                        | 2026-10-21 23:59:59+08 | 2026-10-21 23:59:59+08 | 184.00000000 |  184.00000000 | ON_TIME |             
+ FC_ALARM_QY_01.04.00789_20261022_R00454             | 2026-10-22 23:59:59+08 |                        | 2026-10-22 23:59:59+08 | 2026-10-22 23:59:59+08 |   7.00000000 |    7.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00605_20261022_R00327           | 2026-10-22 23:59:59+08 |                        | 2026-10-22 23:59:59+08 | 2026-10-22 23:59:59+08 |  60.00000000 |   60.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00658_20261022_R00382           | 2026-10-22 23:59:59+08 |                        | 2026-10-22 23:59:59+08 | 2026-10-22 23:59:59+08 | 396.00000000 |  396.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00607_20261022_R00333           | 2026-10-22 23:59:59+08 |                        | 2026-10-22 23:59:59+08 | 2026-10-22 23:59:59+08 |  60.00000000 |   60.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00647_20261022_R00360           | 2026-10-22 23:59:59+08 |                        | 2026-10-22 23:59:59+08 | 2026-10-22 23:59:59+08 | 320.00000000 |  320.00000000 | ON_TIME |             
+ FC_ALARM_QY_01.04.00774_20261022_R00423             | 2026-10-22 23:59:59+08 |                        | 2026-10-22 23:59:59+08 | 2026-10-22 23:59:59+08 |  11.00000000 |   11.00000000 | ON_TIME |             
+ FC_ALARM_QY_01.04.00697_20261022_R00407             | 2026-10-22 23:59:59+08 |                        | 2026-10-22 23:59:59+08 | 2026-10-22 23:59:59+08 | 611.00000000 |  611.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00799_20261022_R00484           | 2026-10-22 23:59:59+08 |                        | 2026-10-22 23:59:59+08 | 2026-10-22 23:59:59+08 | 356.00000000 |  356.00000000 | ON_TIME |             
+ FC_ALARM_QY_01.04.00791_20261022_R00466             | 2026-10-22 23:59:59+08 |                        | 2026-10-22 23:59:59+08 | 2026-10-22 23:59:59+08 | 510.00000000 |  510.00000000 | ON_TIME |             
+ FC_ALARM_QY_01.04.00790_20261022_R00460             | 2026-10-22 23:59:59+08 |                        | 2026-10-22 23:59:59+08 | 2026-10-22 23:59:59+08 | 500.00000000 |  500.00000000 | ON_TIME |             
+ FC_ALARM_QY_01.04.00775_20261022_R00429             | 2026-10-22 23:59:59+08 |                        | 2026-10-22 23:59:59+08 | 2026-10-22 23:59:59+08 | 510.00000000 |  510.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00368_20261022_R00274           | 2026-10-22 23:59:59+08 |                        | 2026-10-22 23:59:59+08 | 2026-10-22 23:59:59+08 |  37.00000000 |   37.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00652_20261022_R00372           | 2026-10-22 23:59:59+08 |                        | 2026-10-22 23:59:59+08 | 2026-10-22 23:59:59+08 |  60.00000000 |   60.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00644_20261022_R00347           | 2026-10-22 23:59:59+08 |                        | 2026-10-22 23:59:59+08 | 2026-10-22 23:59:59+08 | 390.00000000 |  390.00000000 | ON_TIME |             
+ FC_ALARM_QYJG_01.04.00797_20261022_R00476           | 2026-10-22 23:59:59+08 |                        | 2026-10-22 23:59:59+08 | 2026-10-22 23:59:59+08 |   8.00000000 |    8.00000000 | ON_TIME |             
+ FC_UNIN_QY_01.04.00776_SCQY2610000136_R00196        | 2027-05-01 00:00:00+08 | 2026-10-22 15:57:31+08 |                        | 2026-10-22 15:57:31+08 | 300.00000000 |  300.00000000 | ON_TIME |             
+ FC_UNIN_QYJG_01.04.00120B_WWDDQYJG2610106628_R00269 | 2027-05-01 00:00:00+08 | 2026-10-17 15:06:07+08 |                        | 2026-10-17 15:06:07+08 |  40.00000000 |   40.00000000 | ON_TIME |             
+ FC_UNIN_QY_01.04.00978_SCQY2610000136_R00374        | 2027-05-01 00:00:00+08 | 2026-10-20 19:37:31+08 |                        | 2026-10-20 19:37:31+08 | 600.00000000 |  600.00000000 | ON_TIME |             
+ FC_UNIN_QY_01.04.00792_SCQY2610000136_R00071        | 2027-05-01 00:00:00+08 | 2026-10-21 08:17:31+08 |                        | 2026-10-21 08:17:31+08 | 600.00000000 |  600.00000000 | ON_TIME |             
+ FC_UNIN_QYJG_01.04.00608_WWDDQYJG2610106638_R00286  | 2027-05-01 00:00:00+08 | 2026-10-19 13:04:01+08 |                        | 2026-10-19 13:04:01+08 | 300.00000000 |  300.00000000 | ON_TIME |             
+ FC_UNIN_QYJG_01.04.00691B_WWDDQYJG2610106639_R00203 | 2027-05-01 00:00:00+08 | 2026-10-18 01:05:11+08 |                        | 2026-10-18 01:05:11+08 |  10.00000000 |   10.00000000 | ON_TIME |             
+ FC_UNIN_QY_01.04.00698_SCQY2610000136_R00224        | 2027-05-01 00:00:00+08 | 2026-10-17 14:21:57+08 |                        | 2026-10-17 14:21:57+08 | 150.00000000 |  150.00000000 | ON_TIME |             
+ FC_UNIN_QYJG_01.04.00605_WWDDQYJG2610106592_R00287  | 2027-05-01 00:00:00+08 | 2026-10-19 20:38:41+08 |                        | 2026-10-19 20:38:41+08 | 440.00000000 |  440.00000000 | ON_TIME |             
+ FC_UNIN_QY_01.04.00774_SCQY2610000165_R00190        | 2027-05-01 00:00:00+08 | 2026-10-19 09:10:01+08 |                        | 2026-10-19 09:10:01+08 |  60.00000000 |   60.00000000 | ON_TIME |             
+ FC_UNIN_QYJG_01.04.00800_WWDDQYJG2610106513_R00122  | 2027-05-01 00:00:00+08 | 2026-10-20 02:50:41+08 |                        | 2026-10-20 02:50:41+08 | 360.00000000 |  360.00000000 | ON_TIME |             
+ FC_UNIN_QYJG_01.04.00652_WWDDQYJG2610106592_R00268  | 2027-05-01 00:00:00+08 | 2026-10-17 03:41:33+08 |                        | 2026-10-17 03:41:33+08 | 440.00000000 |  440.00000000 | ON_TIME |             
+(84 rows)
+
+=== summary ===
+ open_n | due_in_3d | underplanned | late_all | late_in_3d | late_by_mo | late_by_dlvr | sum_late_sec_all | sum_late_sec_3d 
+--------+-----------+--------------+----------+------------+------------+--------------+------------------+-----------------
+     84 |        17 |            3 |        1 |          0 |          0 |            1 |     70652.000000 |               0
+(1 row)
+
+=== done 2026-10-23 11:18:53 ===

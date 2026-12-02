@@ -1,4 +1,5 @@
 from django.urls import re_path
+from ccAPPSdb.quote.ctp_views import page as order_quote_page
 from django.views.generic.base import TemplateView
 
 from ccAPPSdb import mode
@@ -45,6 +46,7 @@ if mode == "WSGI":
             views.DemandList.as_view(),
             name="input_demand_changelist",
         ),
+        re_path(r"^data/input/quote/$", order_quote_page, name="input_quote_changelist"),
         re_path(
             r"^data/input/item/$",
             views.ItemList.as_view(),

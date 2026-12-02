@@ -1,29 +1,39 @@
 {% load i18n %}
-{% if widget %}
 <script type="text/javascript">
   function launchRunPlan(event) {
+    event.preventDefault();
+    const form = $(event.target).closest('form');
+    if (form.data('submitting')) return;
+    form.data('submitting', true);
+    const button = form.find('button[type=submit]');
+    button.prop('disabled', true);
+    let status = form.find('.runplan-submit-status');
+    if (!status.length) status = $('<span class="runplan-submit-status d-block small mt-2" role="status"></span>').insertAfter(button);
+    status.text('正在提交…');
     $.ajax({
           url: "{{request.prefix}}/execute/api/runplan/",
-          data: $(event.target).parents('form:first').serialize(),
+          data: form.serialize(),
           type: "POST",
-          error: ajaxerror
+          success: function () { status.text('任务已提交'); },
+          error: function (response, textStatus, error) { status.text('提交失败'); ajaxerror(response, textStatus, error); },
+          complete: function () { form.data('submitting', false); button.prop('disabled', false); }
         });
-    event.preventDefault();
   }
 
+{% if widget %}
   function cancelTask() {
     $.ajax({
       url: "{{request.prefix}}/execute/cancel/{{lastrun.id}}/",
       type: "POST",
       });
   }
-</script>
 {% endif %}
-<form role="form" method="post" {% if not widget %}action="{{request.prefix}}/execute/launch/runplan/"{% endif %}>{% csrf_token %}
+</script>
+<form role="form" method="post" onsubmit="if (window.frameElement &amp;&amp; window.frameElement.id === 'business-frame') launchRunPlan(event);" {% if not widget %}action="{{request.prefix}}/execute/launch/runplan/"{% endif %}>{% csrf_token %}
     <table class="w-100">
     <tr>
-    <td style="vertical-align:top; padding: 15px">
-        <button type="submit" class="btn btn-primary"{% if widget %} onclick="launchRunPlan(event)"{% endif%}>{% trans "launch"|capfirst %}</button>
+    <td style="vertical-align:top; padding:15px; width:1%">
+        <button type="submit" class="btn btn-primary text-nowrap"{% if widget %} onclick="launchRunPlan(event)"{% endif%}>执行</button>
     </td>
     <td class="ps-3 pt-3 pe-3">
     {% if widget and lastrun %}
@@ -38,7 +48,6 @@
     </div>
     </div>
     {% endif %}
-    加载所有输入数据，运行计划算法，并导出结果。<br><br>
     {% if planning_options %}
     <div {% if planning_options|length <= 1 %}class="d-none"{% endif %}><b>{% filter capfirst %}{% translate "planning steps" %}{% endfilter %}</b><br>
     {% for b in planning_options %}
@@ -50,6 +59,12 @@
     {% if b.2 %}<span class="fa fa-question-circle"></span>{% endif %}
     </label>
     </div>
+    {% if b.0 == 'supply' %}
+    <div class="form-check">
+      <input type="checkbox" class="form-check-input" name="env" value="schedule" id="option_schedule" {% if schedule_selected %}checked{% endif %}>
+      <label class="form-check-label" for="option_schedule" data-bs-toggle="tooltip" data-bs-title="对生产计划安排工序时间和资源，排产算法由系统管理 → 参数中的 plan.scheduler 配置。与生成供应计划同时勾选时，先生成供应计划再排产；单独勾选时，对已有生产计划排产。">生成排产调度 <span class="fa fa-question-circle"></span></label>
+    </div>
+    {% endif %}
     {% endfor %}
     <br>
     </div>

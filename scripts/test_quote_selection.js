@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const html=fs.readFileSync('ccAPPSdb/quote/templates/quote/ctp.html','utf8');
+const code=html.slice(html.indexOf('function planCheckedSelection('),html.indexOf('function documentMode('));
+const context={};vm.createContext(context);vm.runInContext(code,context);
+const rows=[{id:'a',customer:'A'},{id:'b',customer:'B'},{id:'c',customer:'A'}],before=JSON.stringify(rows);
+const select=(current,ids,enabled=true,data=rows,limit=50)=>context.planCheckedSelection(data,new Set(current),ids,enabled,limit);
+let result=select([],['a']);assert.deepEqual(Array.from(result.ids),['a']);
+result=select(['a'],['b','c']);assert.deepEqual(Array.from(result.ids),['a','b','c']);
+result=select(['a','c'],['a'],false);assert.deepEqual(Array.from(result.ids),['c']);
+result=select(['a'],['a','c']);assert.deepEqual(Array.from(result.ids),['a','c']);
+const many=Array.from({length:55},(_,i)=>({id:String(i),customer:'A'}));
+result=select([],many.map(row=>row.id),true,many);assert.equal(result.ids.length,50);assert.equal(result.skippedLimit,5);
+result=select([],['a','c'],true,rows,1);assert.equal(result.ids.length,1);assert.equal(result.skippedLimit,1);
+assert.equal(JSON.stringify(rows),before);
+console.log('PASS: selected-order list preserves cross-page choices, allows switching between customers, removes unchecked rows, deduplicates and enforces row limits without changing source records.');

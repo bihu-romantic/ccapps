@@ -33,25 +33,25 @@ let isDirty = computed(() => (detaildata.value.oldForecastmethod !== detaildata.
                 {{ ttt(detaildata.forecastmethod) }}&nbsp;&nbsp;
               </button>
               <ul :class="(detaildata.forecastmethod === 'aggregate') ? 'd-none' : ''" class="dropdown-menu" aria-labelledby="forecastmethodbutton">
-                <li v-on:click="store.setForecastMethod('automatic')">
+                <li v-on:click.prevent="store.setForecastMethod('automatic')">
                   <a class="dropdown-item text-capitalize" id="automatic" href="#" data-bs-dismiss="dropdown"><span>{{ ttt('Automatic') }}</span></a>
                 </li>
-                <li v-on:click="store.setForecastMethod('constant')">
+                <li v-on:click.prevent="store.setForecastMethod('constant')">
                   <a class="dropdown-item text-capitalize" id="constant" href="#" data-bs-dismiss="dropdown"><span>{{ ttt('Constant') }}</span></a>
                 </li>
-                <li v-on:click="store.setForecastMethod('trend')">
+                <li v-on:click.prevent="store.setForecastMethod('trend')">
                   <a class="dropdown-item text-capitalize" id="trend" href="#" data-bs-dismiss="dropdown"><span>{{ ttt('Trend') }}</span></a>
                 </li>
-                <li v-on:click="store.setForecastMethod('seasonal')">
+                <li v-on:click.prevent="store.setForecastMethod('seasonal')">
                   <a class="dropdown-item text-capitalize" id="seasonal" href="#" data-bs-dismiss="dropdown"><span>{{ ttt('Seasonal') }}</span></a>
                 </li>
-                <li v-on:click=" store.setForecastMethod('intermittent')">
+                <li v-on:click.prevent=" store.setForecastMethod('intermittent')">
                   <a class="dropdown-item text-capitalize" id="intermittent" href="#" data-bs-dismiss="dropdown"><span>{{ ttt('Intermittent') }}</span></a>
                 </li>
-                <li v-on:click="store.setForecastMethod('moving average')">
+                <li v-on:click.prevent="store.setForecastMethod('moving average')">
                   <a class="dropdown-item text-capitalize" id="movingaverage" href="#" data-bs-dismiss="dropdown"><span>{{ ttt('Moving average') }}</span></a>
                 </li>
-                <li v-on:click="store.setForecastMethod('manual')">
+                <li v-on:click.prevent="store.setForecastMethod('manual')">
                   <a class="dropdown-item text-capitalize" id="manual" href="#" data-bs-dismiss="dropdown"><span>{{ ttt('Manual') }}</span></a>
                 </li>
               </ul>

@@ -1,0 +1,17 @@
+{% extends "admin/base_site_nav.html" %}
+{% block content_title %}{% endblock %}
+{% block content %}<div class="card m-3"><div class="card-body p-4">
+<h2 style="font-size:20px">MCP 连接器</h2>
+<p>粘贴远程 MCP 配置，连接后自动发现工具，并供五个智能体在对话中调用。支持 Streamable HTTP。</p>
+{% if notice %}<p class="alert alert-success">{{ notice }}</p>{% endif %}{% if error %}<p class="alert alert-danger">{{ error }}</p>{% endif %}
+<form method="post">{% csrf_token %}
+<label for="connector-json">MCP 服务 JSON</label>
+<textarea id="connector-json" name="config" rows="10" class="form-control my-2" spellcheck="false" placeholder='{"mcpServers":{"my-service":{"type":"http","url":"https://service.example.com/mcp","headers":{"Authorization":"Bearer YOUR_TOKEN"}}}}'></textarea>
+<button class="btn btn-outline-secondary" name="action" value="test">测试连接</button> <button class="btn btn-primary" name="action" value="save">保存并启用</button>
+</form>
+<p class="text-muted mt-3">同名服务会被替换。令牌只保存在服务器受限文件中，不回显；未声明只读的工具调用前需要确认。连接器配置与调用目前仅管理员可用。</p>
+<hr><h3 style="font-size:17px">已配置连接器</h3>
+{% for connector in connectors %}<section class="border rounded p-3 mb-3"><strong>{{ connector.name }}</strong> · {% if connector.enabled %}已启用{% else %}已停用{% endif %}<p class="text-muted">{{ connector.url }}</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="name" value="{{ connector.name }}"><button class="btn btn-sm btn-outline-secondary" name="action" value="toggle">{% if connector.enabled %}停用{% else %}启用{% endif %}</button> <button class="btn btn-sm btn-outline-danger" name="action" value="remove">删除</button></form>
+<details class="mt-2"><summary>{{ connector.tools|length }} 个工具</summary>{% for tool in connector.tools %}<p class="mt-2 mb-1"><strong>{{ tool.name }}</strong> · {% if tool.readonly %}只读{% else %}调用需确认{% endif %}<br>{{ tool.description }}</p>{% endfor %}</details></section>{% empty %}<p class="text-muted">尚未添加连接器。</p>{% endfor %}
+</div></div>{% endblock %}

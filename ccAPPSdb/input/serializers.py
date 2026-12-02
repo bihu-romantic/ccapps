@@ -1,4 +1,4 @@
-from rest_framework.serializers import SerializerMethodField
+from rest_framework.serializers import SerializerMethodField, ValidationError
 from rest_framework_bulk.drf3.serializers import BulkListSerializer, BulkSerializerMixin
 
 from ccAPPSdb.common.api.views import (
@@ -2023,6 +2023,25 @@ class DemandFilter(FilterSet):
 
 
 class DemandSerializer(BulkSerializerMixin, ModelSerializer):
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        request = self.context.get("request")
+        database = getattr(request, "database", "default")
+        name = attrs.get("name")
+        existing = isinstance(self.instance, models.Demand) or (
+            name and models.Demand.objects.using(database).filter(pk=name).exists()
+        )
+        # REST upserts remain partial for existing orders. A new order needs
+        # all non-null business fields even though the shared view enables
+        # partial serializers; otherwise PostgreSQL raises an HTTP 500.
+        if not existing:
+            missing = {field: "新建订单必须填写此字段。" for field in
+                       ("name", "item", "customer", "location", "due", "quantity")
+                       if attrs.get(field) is None}
+            if missing:
+                raise ValidationError(missing)
+        return attrs
+
     class Meta:
         model = models.Demand
         fields = (
