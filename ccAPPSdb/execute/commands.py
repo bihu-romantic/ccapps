@@ -16,8 +16,61 @@ from ccAPPSdb.common.models import Parameter, Bucket
 logger = logging.getLogger(__name__)
 
 
+def _run_cp_with_saved_schedule(database, engine):
+    """Stream the previous database plan; C++ matches and verifies the hint."""
+    import json
+    import tempfile
+
+    origin = engine.settings.current
+    if settings.USE_TZ and timezone.is_naive(origin):
+        origin = timezone.make_aware(origin, timezone.get_default_timezone())
+    end = origin + timedelta(days=3)
+    with tempfile.TemporaryDirectory(prefix="cp_seed_") as folder:
+        path = os.path.join(folder, "schedule")
+        count = 0
+        with connections[database].cursor() as cursor, open(path, "w", encoding="utf8") as out:
+            cursor.execute("""
+                select p.operation_id, coalesce(r.demand_id, p.demand_id, ''),
+                       p.quantity, p.startdate, p.enddate,
+                       array(select resource_id from operationplanresource
+                             where operationplan_id=p.reference order by resource_id)
+                from operationplan p
+                left join operationplan r on r.reference=p.owner_id
+                where p.type='MO' and p.status='proposed'
+                  and p.startdate >= %s and p.enddate <= %s
+                  and p.operation_id is not null
+                  and not exists (select 1 from operationplan c where c.owner_id=p.reference
+                                  and c.type='MO')
+                order by p.startdate, p.reference
+            """, [origin, end])
+            for op, demand, qty, start, finish, resources in cursor:
+                print("M", json.dumps(op, ensure_ascii=False),
+                      json.dumps(demand, ensure_ascii=False), int(qty * 100000000),
+                      int((start-origin).total_seconds()), int((finish-origin).total_seconds()),
+                      *(json.dumps(r, ensure_ascii=False) for r in resources), file=out)
+                count += 1
+            cursor.execute("""
+                select d.name from demand d join operationplan p on p.demand_id=d.name
+                where d.status='open' and d.due between %s and %s
+                  and p.type='DLVR' and p.enddate <= d.due
+                group by d.name, d.quantity having sum(p.quantity)>=d.quantity
+            """, [origin, end])
+            for (name,) in cursor:
+                print("D", json.dumps(name, ensure_ascii=False), file=out)
+        logger.info("CP saved schedule: %s proposed operations", count)
+        previous = os.environ.get("CP_SAVED_SCHEDULE")
+        try:
+            os.environ["CP_SAVED_SCHEDULE"] = path if count else ""
+            engine.run_cp()
+        finally:
+            if previous is None:
+                os.environ.pop("CP_SAVED_SCHEDULE", None)
+            else:
+                os.environ["CP_SAVED_SCHEDULE"] = previous
+
+
 def schedule_supply_signature(plan):
-    """Keep supply fixed while allowing a proposed alternate to change machine."""
+    """Quantity plus status/operation for diagnostics; audits compare quantity."""
     import ccAPPS
 
     operation = plan.operation.name
@@ -28,6 +81,63 @@ def schedule_supply_signature(plan):
         # the machine choice. Only the latter is a scheduling decision.
         operation = ("alternate", owner.reference, owner.operation.name)
     return (float(plan.quantity), plan.status, operation)
+
+
+def _supply_quantity(signature):
+    if isinstance(signature, (tuple, list)):
+        return float(signature[0])
+    return float(signature)
+
+
+def supply_status_signature(plan, firm):
+    signature = (plan.status, float(plan.quantity))
+    if firm:
+        signature += (
+            plan.start,
+            plan.end,
+            plan.operation.name,
+            tuple(sorted(
+                (load.resource.name, float(load.quantity))
+                for load in plan.loadplans
+            )),
+        )
+    return signature
+
+
+def existing_plan_differences(
+    before, after, allow_quantity_change=False, allow_new=True
+):
+    """Return quantity/deletion breaches on plans that existed before a reschedule.
+
+    New references are allowed for FAS/MRP inserts. Status, alternate machine
+    and supply-operation churn are ignored: only missing refs and quantity
+    changes are guarded (unless allow_quantity_change).
+    """
+    differences = []
+    for reference, signature in before.items():
+        current = after.get(reference)
+        if current is None:
+            differences.append((reference, signature, current))
+            continue
+        if (
+            not allow_quantity_change
+            and _supply_quantity(signature) != _supply_quantity(current)
+        ):
+            differences.append((reference, signature, current))
+    if not allow_new:
+        differences.extend(
+            (reference, None, signature)
+            for reference, signature in after.items()
+            if reference not in before
+        )
+    return differences
+
+
+def reschedule_allows_existing_quantity_change(database):
+    """Read the scenario switch; quantity protection is opt-out."""
+    return Parameter.getValue(
+        "plan.allow_qty_change", database, "false"
+    ).lower() in ("1", "true", "yes", "on")
 
 
 @PlanTaskRegistry.register
@@ -127,6 +237,54 @@ class MakePlanFeasible(PlanTask):
                 probs[i.name] = 1
         for i in sorted(probs.keys()):
             print("     %s: %s" % (i, probs[i]))
+
+
+@PlanTaskRegistry.register
+class SelectSupplySolver(PlanTask):
+    # Operations and their hierarchy are available at 96-97. Select before
+    # inventory targets (100.5) and review calendars (150) read the solver.
+    sequence = 100.25
+    description = "按制造节点选择供应计划算法"
+
+    @classmethod
+    def getWeight(cls, **kwargs):
+        return 1 if any(k in os.environ for k in ("supply", "inventorypolicy", "safetystock")) else -1
+
+    @classmethod
+    def run(cls, database=DEFAULT_DB_ALIAS, **kwargs):
+        import ccAPPS
+
+        requested = (os.environ.get("CCAPPS_SOLVER") or Parameter.getValue(
+            "plan.solver", database, "mrp"
+        )).strip().lower()
+        if requested not in ("distribution", "mrp", "heuristic"):
+            return
+        # Leave explicitly paired schedulers and local repair jobs alone.
+        if os.environ.get("CCAPPS_SCHEDULER") or os.environ.get("CCAPPS_SCHEDULE_ONLY") == "1":
+            return
+        if any(str(v).lower() in ("1", "true", "yes", "on") for v in (
+            os.environ.get("LOCAL_RESCHEDULE"), os.environ.get("CP_LOCAL_RESCHEDULE"),
+            Parameter.getValue("local.reschedule", database, "0"),
+            Parameter.getValue("cp.local_reschedule", database, "0"),
+        )):
+            return
+        manufacturing = ccAPPS.solver_distribution().requires_mrp()
+        if not manufacturing and not kwargs.get("skipLoad"):
+            # Co-products can leave operation.item empty. Their material
+            # flows aren't in the native model until step 105.
+            from ccAPPSdb.input.models import OperationMaterial
+
+            manufacturing = (
+                OperationMaterial.objects.using(database)
+                .filter(Q(quantity__gt=0) | Q(quantity_fixed__gt=0))
+                .exclude(operation__priority__lte=0)
+                .exclude(operation__effective_end__lte=ccAPPS.settings.current)
+                .exists()
+            )
+        selected = "mrp" if manufacturing else "distribution"
+        os.environ["CCAPPS_SOLVER"] = selected
+        logger.info("Supply solver: %s (manufacturing=%s, requested=%s)",
+                    selected, manufacturing, requested)
 
 
 @PlanTaskRegistry.register
@@ -309,6 +467,9 @@ class SupplyPlanning(PlanTask):
                         op.fc_economic_batch = 0.0
                     op.fc_snp = float(rule["snp"])
                     op.fc_exact_quantity = bool(rule["exact"])
+                    # Forward the physical production unit to C++; zero
+                    # explicitly keeps continuous/weight-based production.
+                    op.fc_quantity_unit = float(rule.get("quantity_unit", 1.0))
                     op.fc_allow_coproduct_excess = bool(rule.get("coproduct", False))
                     op.size_multiple = 0
                     # Older imported datasets stored the economic batch as a
@@ -442,7 +603,7 @@ class SupplyPlanning(PlanTask):
         open_demands = [
             demand
             for demand in ccAPPS.demands()
-            if demand.status in ("open", "quote")
+            if demand.status in ("open", "quote") and demand.item is not None
         ]
         economic_split_items = set()
         if lot_split:
@@ -597,6 +758,14 @@ class SupplyPlanning(PlanTask):
             # Rank: 预警 > 未入库 > 备库, then near-term before later within
             # each class. 备库 is an idle-capacity filler only.
             if complete_first and priority_window_end is not None:
+                # Preserve the 10/20 tiers for CP before assigning FAS ranks.
+                # Keep the native ascending rank separate from the stored label.
+                if objective_rule.get("unfinished_priority_tiers"):
+                    for demand in open_demands:
+                        if demand.name.startswith("FC_UNIN_") and demand.priority in (20, 10):
+                            demand.fc_unfinished_priority = float(demand.priority)
+                            if "承接FC_ALARM_" in (getattr(demand, "description", "") or ""):
+                                demand.fc_alarm_transfer = True
                 ordered = sorted(
                     open_demands,
                     key=lambda d: (
@@ -761,7 +930,7 @@ class SupplyPlanning(PlanTask):
                 objective_metadata = policy.get("rolling", {}).get("items", {})
                 ranked_demands = []
                 for demand in ccAPPS.demands():
-                    if demand.status not in ("open", "quote") or demand.quantity <= 0:
+                    if demand.status not in ("open", "quote") or demand.quantity <= 0 or demand.item is None:
                         continue
                     labor = objective_metadata.get(demand.item.name, {}).get(
                         "labor_hours_per_unit", {}
@@ -828,7 +997,12 @@ class SupplyPlanning(PlanTask):
             or os.environ.get("CP_LOCAL_RESCHEDULE", "").lower()
             in ("1", "true", "yes", "on")
         )
-        local_skip_supply = schedule_only or local_enabled and (
+        # Direct CP is only when the supply solver itself is CP (pure-resource
+        # or explicit CP-only). local.scheduler=cp means FAS/MRP first, then CP.
+        direct_local_cp = local_enabled and solver_mode == "cp"
+        if direct_local_cp:
+            is_fas = False
+        local_skip_supply = direct_local_cp or schedule_only or local_enabled and (
             _local_param("plan.skip_supply", "cp.local_skip_supply", "1").lower()
             in ("1", "true", "yes", "on")
             or os.environ.get("LOCAL_SKIP_SUPPLY", "").lower()
@@ -890,6 +1064,11 @@ class SupplyPlanning(PlanTask):
             # (backward sweep + forward repair). Ignored by FAS/CP/GA engines.
             solver_kwargs["algorithm"] = mrp_algorithm
         if is_distribution:
+            if "fcst" in os.environ:
+                from ccAPPSdb.safetystock.commands import inventory_targets_active
+                from ccAPPSdb.safetystock.distribution_demand import refresh_after_forecast
+                if inventory_targets_active(database):
+                    refresh_after_forecast(database, ccAPPS.settings.current)
             cls.solver = ccAPPS.solver_distribution(**solver_kwargs)
             # Sync distribution-pack fair share / push / global_purchase into
             # the loaded model before solve. Safe no-op when the pack tables
@@ -903,6 +1082,14 @@ class SupplyPlanning(PlanTask):
                     "Failed to sync distribution pack settings into the engine"
                 )
         elif is_fas:
+            # Full FAS and FAS baselines must read these controls too, not
+            # only the skip-supply/local path below.
+            os.environ["FAS_JOB_ORDER"] = Parameter.getValue(
+                "plan.fas_job_order", database, "spt"
+            ).lower()
+            os.environ["FAS_IMPROVE_SECONDS"] = str(
+                Parameter.getValue("plan.fas_improve_seconds", database, "10")
+            )
             cls.solver = ccAPPS.solverFAS(**solver_kwargs)
         else:
             cls.solver = ccAPPS.solver_mrp(**solver_kwargs)
@@ -914,7 +1101,7 @@ class SupplyPlanning(PlanTask):
             except Exception:
                 cls.solver.erasepreviousfirst = False
             os.environ["FAS_JOB_ORDER"] = Parameter.getValue(
-                "plan.fas_job_order", database, "lpt"
+                "plan.fas_job_order", database, "spt"
             ).lower()
             os.environ["FAS_IMPROVE_SECONDS"] = str(
                 Parameter.getValue("plan.fas_improve_seconds", database, "10")
@@ -1223,6 +1410,8 @@ class SupplyPlanning(PlanTask):
                     ):
                         remaining = []
                         for demand in ccAPPS.demands():
+                            if demand.item is None:
+                                continue
                             if demand.status not in ("open", "quote"):
                                 continue
                             if demand.planned_quantity + 1e-6 >= demand.quantity:
@@ -1545,6 +1734,13 @@ class SupplyPlanning(PlanTask):
                         Parameter.getValue(legacy, database, default),
                     )
 
+                follow_scheduler = Parameter.getValue(
+                    "local.scheduler", database, ""
+                ).lower().strip()
+                needs_scheduler_scope = solver_mode in ("ga", "cp") or follow_scheduler in (
+                    "ga",
+                    "cp",
+                )
                 local_repair_env = {
                     # Keep constraint mode aligned for FAS/GA/CP entry points
                     # that re-read CCAPPS_* instead of the Python solver object.
@@ -1563,22 +1759,22 @@ class SupplyPlanning(PlanTask):
                     ),
                     "LOCAL_RESCHEDULE_LEVEL": _lp(
                         "local.reschedule_level", "cp.local_reschedule_level", "auto"
-                    ),
+                    ) if needs_scheduler_scope else "",
                     "CP_LOCAL_RESCHEDULE_LEVEL": _lp(
                         "local.reschedule_level", "cp.local_reschedule_level", "auto"
-                    ),
+                    ) if needs_scheduler_scope else "",
                     "LOCAL_SCOPE_BASE": _lp(
                         "local.scope_base", "cp.local_scope_base", "1"
-                    ),
+                    ) if needs_scheduler_scope else "",
                     "CP_LOCAL_SCOPE_BASE": _lp(
                         "local.scope_base", "cp.local_scope_base", "1"
-                    ),
+                    ) if needs_scheduler_scope else "",
                     "LOCAL_SCOPE_RELAX": _lp(
                         "local.scope_relax", "cp.local_scope_relax", ""
-                    ),
+                    ) if needs_scheduler_scope else "",
                     "CP_LOCAL_SCOPE_RELAX": _lp(
                         "local.scope_relax", "cp.local_scope_relax", ""
-                    ),
+                    ) if needs_scheduler_scope else "",
                     "LOCAL_CHANGED_RESOURCES": _lp(
                         "local.changed_resources",
                         "cp.local_changed_resources",
@@ -1613,11 +1809,12 @@ class SupplyPlanning(PlanTask):
                     ),
                     "CP_HORIZON_DAYS": Parameter.getValue(
                         "cp.horizon_days", database, "3"
-                    ),
+                    ) if needs_scheduler_scope else "",
                 }
                 if solver_mode == "ga":
                     local_repair_env.update(
                         {
+                            "CCAPPS_SCHEDULER": "ga",
                             "GA_SEED": Parameter.getValue(
                                 "ga.seed", database, "123456"
                             ),
@@ -1649,17 +1846,19 @@ class SupplyPlanning(PlanTask):
                         }
                     )
                 prev_env = {k: os.environ.get(k) for k in local_repair_env}
+                prev_env["LOCAL_SUPPLY_REGEN"] = os.environ.get("LOCAL_SUPPLY_REGEN")
+                prev_env["LOCAL_SUPPLY_REBUILD"] = os.environ.get("LOCAL_SUPPLY_REBUILD")
                 try:
                     os.environ.update(
                         {k: str(v) for k, v in local_repair_env.items()}
                     )
-                    logger.info(
-                        "Local %s entry: shared scope + repair "
-                        "(type=%s level=%s)",
-                        solver_mode.upper(),
-                        local_repair_env["LOCAL_RESCHEDULE_TYPE"],
-                        local_repair_env["LOCAL_RESCHEDULE_LEVEL"],
-                    )
+                    if solver_mode in ("fas", "mrp"):
+                        logger.info("Local %s entry: supply repair with firm/history protection (type=%s)",
+                                    solver_mode.upper(), local_repair_env["LOCAL_RESCHEDULE_TYPE"])
+                    else:
+                        logger.info("Local %s entry: scoped repair (type=%s level=%s)",
+                                    solver_mode.upper(), local_repair_env["LOCAL_RESCHEDULE_TYPE"],
+                                    local_repair_env["LOCAL_RESCHEDULE_LEVEL"])
                     def _supply_expansion_names(env):
                         """Orders allowed to receive new supply on this run.
 
@@ -1726,11 +1925,126 @@ class SupplyPlanning(PlanTask):
                         return allow
 
                     expansion_names = _supply_expansion_names(local_repair_env)
+                    affected_order_names = {
+                        part.strip()
+                        for key in (
+                            "LOCAL_NEW_DEMANDS",
+                            "LOCAL_DELETED_DEMANDS",
+                        )
+                        for part in str(
+                            local_repair_env.get(key) or ""
+                        ).replace(";", ",").split(",")
+                        if part.strip()
+                    }
+
+                    def related_order_name(plan):
+                        current = plan
+                        while current is not None:
+                            demand = getattr(current, "demand", None)
+                            if demand is not None:
+                                return str(demand.name)
+                            current = getattr(current, "owner", None)
+                        return ""
+
+                    def protected_existing_plan(plan):
+                        # The target order's complete supply tree is allowed
+                        # to be deleted and regenerated.  The guard protects
+                        # all unrelated orders.
+                        return (
+                            related_order_name(plan)
+                            not in affected_order_names
+                        )
+
+                    allow_existing_quantity_change = (
+                        reschedule_allows_existing_quantity_change(database)
+                    )
+                    supply_rebuild = (
+                        solver_mode in ("fas", "mrp")
+                        and allow_existing_quantity_change
+                    )
+                    resource_placement = (
+                        solver_mode in ("fas", "mrp")
+                        and local_repair_env["LOCAL_RESCHEDULE_TYPE"] == "resource"
+                        and not supply_rebuild
+                    )
+                    os.environ["LOCAL_SUPPLY_REBUILD"] = "1" if supply_rebuild else "0"
+                    if resource_placement:
+                        logger.info(
+                            "Local %s resource repair: place existing work without regenerating supply",
+                            solver_mode.upper(),
+                        )
+                    # Firm status takes precedence over order scope and the
+                    # optional quantity switch. Approved work can be placed
+                    # again, but its quantity and status remain protected.
+                    status_protected = {}
+                    if solver_mode in ("fas", "mrp"):
+                        for plan in ccAPPS.operationplans():
+                            status = plan.status
+                            if status not in ("approved", "confirmed", "completed", "closed"):
+                                continue
+                            status_protected[plan.reference] = supply_status_signature(
+                                plan, firm=status != "approved"
+                            )
+                    # A supply rebuild may replace future proposals. Continue to
+                    # audit firm plans and proposals that have already started.
+                    existing_supply_audit = {
+                        p.reference: schedule_supply_signature(p)
+                        for p in ccAPPS.operationplans()
+                        if protected_existing_plan(p)
+                        and not (
+                            supply_rebuild
+                            and p.status == "proposed"
+                            and p.start >= ccAPPS.settings.current
+                        )
+                    }
+                    incremental_statuses = {}
+                    if (
+                        solver_mode in ("fas", "mrp")
+                        and not allow_existing_quantity_change
+                        and not resource_placement
+                    ):
+                        # Existing proposals are fixed supply for an
+                        # incremental reschedule. This prevents the supply
+                        # solver from resizing, excess-cleaning or replacing
+                        # them while it creates a separate shortage plan.
+                        def remember_tree(plan, depth=0):
+                            if not protected_existing_plan(plan):
+                                return
+                            key = str(plan.reference)
+                            saved = incremental_statuses.get(key)
+                            if saved is None or depth > saved[2]:
+                                # Save confirmed children too: changing a
+                                # routing parent's status can cascade into
+                                # descendants, and every original state must
+                                # be restored explicitly afterwards.
+                                incremental_statuses[key] = (
+                                    plan, plan.status, depth
+                                )
+                            for child in plan.operationplans:
+                                remember_tree(child, depth + 1)
+
+                        roots = list(ccAPPS.operationplans())
+                        for p in roots:
+                            remember_tree(p)
+                        saved_statuses = sorted(
+                            incremental_statuses.values(),
+                            key=lambda saved: saved[2],
+                        )
+                        for p, status, _depth in saved_statuses:
+                            if status in ("proposed", "approved"):
+                                p.setStatusForSupplyRepair("confirmed")
+                        roots = p = None
+                        logger.info(
+                            "Incremental supply guard: fixed %s existing plans",
+                            len(incremental_statuses),
+                        )
                     # MRP and FAS may create work orders. GA and CP may not.
                     os.environ["LOCAL_SUPPLY_REGEN"] = (
-                        "1" if solver_mode in ("mrp", "fas") else "0"
+                        "1"
+                        if solver_mode in ("mrp", "fas") and not resource_placement
+                        else "0"
                     )
-                    if solver_mode == "fas":
+                    if solver_mode == "fas" or resource_placement:
                         ccAPPS.run_fas()
                     elif solver_mode == "ga":
                         ga_quantity_audit = {
@@ -1777,6 +2091,54 @@ class SupplyPlanning(PlanTask):
                             cls.solver.solve(cluster=0)
                         else:
                             cls.solver.solve()
+                    if incremental_statuses:
+                        # Restore descendants first and parents last.  A
+                        # confirmed child can promote its owner to approved;
+                        # the final parent assignment restores the exact
+                        # original parent state.
+                        for plan, status, _depth in reversed(saved_statuses):
+                            plan.setStatusForSupplyRepair(status)
+                        plan = saved_statuses = None
+                    existing_supply_after = {
+                        p.reference: schedule_supply_signature(p)
+                        for p in ccAPPS.operationplans()
+                    }
+                    if status_protected:
+                        preserved = set()
+                        for plan in ccAPPS.operationplans():
+                            before = status_protected.get(plan.reference)
+                            if before is None:
+                                continue
+                            after = supply_status_signature(
+                                plan, firm=before[0] != "approved"
+                            )
+                            if before == after:
+                                preserved.add(plan.reference)
+                        violations = sorted(status_protected.keys() - preserved)
+                        if violations:
+                            raise RuntimeError(
+                                "重调度修改或删除了受状态保护的计划，已保留原计划："
+                                + "、".join(violations[:10])
+                            )
+                    existing_supply_changes = existing_plan_differences(
+                        existing_supply_audit,
+                        existing_supply_after,
+                        allow_quantity_change=(
+                            allow_existing_quantity_change
+                            and not resource_placement
+                            and not supply_rebuild
+                        ),
+                        allow_new=solver_mode in ("fas", "mrp") and not resource_placement,
+                    )
+                    if existing_supply_changes:
+                        logger.error(
+                            "Reschedule changed existing supply plans: %s",
+                            existing_supply_changes[:10],
+                        )
+                        raise RuntimeError(
+                            "重调度改变或删除了已有计划的数量，"
+                            "已阻止导出并保留原计划"
+                        )
                     local_outcome = {}
                     try:
                         raw_outcome = ccAPPS.cp_last_local_outcome()
@@ -1789,6 +2151,10 @@ class SupplyPlanning(PlanTask):
                             "applied": int(ccAPPS.cp_last_run_applied()),
                         }
                     local_outcome["solver"] = solver_mode
+                    if supply_rebuild:
+                        local_outcome["supply_policy"] = "rebuild_proposed"
+                    if resource_placement:
+                        local_outcome["capacity_engine"] = "fas"
                     local_outcome["status"] = bool(
                         local_outcome.pop("local_ok", False)
                     )
@@ -1864,8 +2230,32 @@ class SupplyPlanning(PlanTask):
                         local_outcome["scheduler"] = follow
                         if follow == "ga":
                             os.environ["LOCAL_SUPPLY_REGEN"] = "0"
-                            ga_quantity_audit = {
-                                p.reference: float(p.quantity)
+                            # This pass schedules the supply just repaired by
+                            # FAS/MRP. External receipts must be hard inputs,
+                            # not deferred postcheck hints. FAS's local env
+                            # doesn't otherwise initialize GA preferences.
+                            ga_preferences = {
+                                "CCAPPS_SCHEDULER": "ga",
+                                "GA_MATERIAL_MODE": "precheck",
+                                "GA_SEED": Parameter.getValue("ga.seed", database, "123456"),
+                                "GA_OBJECTIVE_PROFILE": Parameter.getValue("ga.objective_profile", database, "due_date"),
+                            }
+                            for key, parameter, default in (
+                                ("GA_POPULATION", "ga.population", "500"),
+                                ("GA_GENERATIONS", "ga.generations", "50"),
+                                ("GA_TIME_LIMIT_SECONDS", "ga.time_limit_seconds", "60"),
+                                ("GA_ENABLE_VNS", "ga.enable_vns", "true"),
+                                ("GA_STAGE2_SOLUTIONS", "ga.stage2_solutions", "1"),
+                                ("GA_STAGNATION_LIMIT", "ga.stagnation_limit", "10"),
+                            ):
+                                ga_preferences[key] = os.environ.get(
+                                    key, Parameter.getValue(parameter, database, default)
+                                )
+                            for key, value in ga_preferences.items():
+                                prev_env.setdefault(key, os.environ.get(key))
+                                os.environ[key] = str(value)
+                            ga_supply_audit = {
+                                p.reference: schedule_supply_signature(p)
                                 for p in ccAPPS.operationplans()
                             }
                             logger.info(
@@ -1886,26 +2276,25 @@ class SupplyPlanning(PlanTask):
                                 "Local GA follow-up completed",
                                 "Local GA follow-up timed out after %s seconds",
                             )
-                            for audit_plan in ccAPPS.operationplans():
-                                old_quantity = ga_quantity_audit.get(
-                                    audit_plan.reference
+                            ga_supply_after = {
+                                p.reference: schedule_supply_signature(p)
+                                for p in ccAPPS.operationplans()
+                            }
+                            ga_supply_changes = existing_plan_differences(
+                                ga_supply_audit,
+                                ga_supply_after,
+                                allow_quantity_change=(
+                                    allow_existing_quantity_change and not supply_rebuild
+                                ),
+                                allow_new=False,
+                            )
+                            if ga_supply_changes:
+                                logger.error("Local GA supply differences: %s", [
+                                    *ga_supply_changes[:10]
+                                ])
+                                raise RuntimeError(
+                                    "GA 后续排程改变或删除了供应计划的数量，已阻止导出"
                                 )
-                                if (
-                                    old_quantity is not None
-                                    and abs(
-                                        old_quantity - float(audit_plan.quantity)
-                                    )
-                                    > 1e-6
-                                ):
-                                    logger.warning(
-                                        "GA quantity audit: ref=%s operation=%s "
-                                        "before=%s after=%s",
-                                        audit_plan.reference,
-                                        audit_plan.operation.name,
-                                        old_quantity,
-                                        audit_plan.quantity,
-                                    )
-                            audit_plan = None
                             try:
                                 raw_outcome = ccAPPS.cp_last_local_outcome()
                                 if isinstance(raw_outcome, dict):
@@ -1940,6 +2329,18 @@ class SupplyPlanning(PlanTask):
                                     name="local.last_outcome",
                                     defaults={"value": outcome_json},
                                 )
+                                # API status reads the immutable per-task
+                                # message, not the latest scenario parameter.
+                                # Replace the supply-only result with the
+                                # complete supply + scheduling outcome.
+                                task_id = os.environ.get("CCAPPS_TASKID")
+                                if task_id:
+                                    from ccAPPSdb.execute.models import Task
+                                    Task.objects.using(database).filter(id=int(task_id)).update(
+                                        message="local_outcome=" + _json.dumps(
+                                            local_outcome, ensure_ascii=False, separators=(",", ":")
+                                        )
+                                    )
                             except Exception:
                                 logger.exception(
                                     "Failed to persist GA follow-up outcome"
@@ -2365,23 +2766,83 @@ class SupplyPlanning(PlanTask):
                             return str(raw).strip()
                         return Parameter.getValue(db_key, database, default)
 
+                    def _normalize_cp_goal(method_raw, planning_raw):
+                        """Unify CP goals under cp.objective_method.
+
+                        Public values: throughput | weighted | lexicographic
+                        (+ epsilon). cp.planning_mode is derived/compat and
+                        yields to objective_method on conflict so
+                        weighted/epsilon are never silently swallowed by a
+                        default planning_mode=throughput.
+                        """
+                        method = str(method_raw or "weighted").strip().lower()
+                        aliases = {
+                            "lex": "lexicographic",
+                            "hierarchical": "lexicographic",
+                            "层次": "lexicographic",
+                            "层次序列": "lexicographic",
+                            "层次序列法": "lexicographic",
+                            "weight": "weighted",
+                            "加权": "weighted",
+                            "加权法": "weighted",
+                            "eps": "epsilon",
+                            "ε": "epsilon",
+                            "约束": "epsilon",
+                            "ε-约束法": "epsilon",
+                            "ε约束法": "epsilon",
+                            "吞吐": "throughput",
+                            "packing": "throughput",
+                            "pack": "throughput",
+                        }
+                        method = aliases.get(method, method)
+                        if method not in (
+                            "throughput",
+                            "weighted",
+                            "lexicographic",
+                            "epsilon",
+                        ):
+                            method = "weighted"
+                        planning = str(planning_raw or "auto").strip().lower()
+                        if planning in ("", "auto"):
+                            if method in ("throughput", "lexicographic"):
+                                planning = "throughput"
+                            else:
+                                planning = "all"
+                        if method == "throughput":
+                            planning = "throughput"
+                        elif method in ("weighted", "epsilon") and planning == (
+                            "throughput"
+                        ):
+                            logger.info(
+                                "CP unify: objective_method=%s overrides "
+                                "planning_mode=throughput -> all",
+                                method,
+                            )
+                            planning = "all"
+                        return method, planning
+
+                    objective_method, planning_mode = _normalize_cp_goal(
+                        _cp_env(
+                            "CP_OBJECTIVE_METHOD",
+                            "cp.objective_method",
+                            "weighted",
+                        ),
+                        _cp_env(
+                            "CP_PLANNING_MODE",
+                            "cp.planning_mode",
+                            "auto",
+                        ),
+                    )
+
                     cp_environment = {
                         "CCAPPS_CONSTRAINT": os.environ.get(
                             "CCAPPS_CONSTRAINT", "capa,mfg_lt,po_lt"
                         ),
                         "CCAPPS_PLANTYPE": str(plantype),
-                        "CP_OBJECTIVE_METHOD": _cp_env(
-                            "CP_OBJECTIVE_METHOD",
-                            "cp.objective_method",
-                            "weighted",
-                        ),
-                        # Default throughput so lex uses util window
-                        # (current .. +horizon_days, e.g. 16 08:00→19 08:00).
-                        "CP_PLANNING_MODE": _cp_env(
-                            "CP_PLANNING_MODE",
-                            "cp.planning_mode",
-                            "throughput",
-                        ),
+                        # Single public knob: throughput | weighted | lexicographic.
+                        "CP_OBJECTIVE_METHOD": objective_method,
+                        # Derived/compat window switch; objective_method wins.
+                        "CP_PLANNING_MODE": planning_mode,
                         "CP_MATERIAL_MODE": _cp_env(
                             "CP_MATERIAL_MODE",
                             "cp.material_mode",
@@ -2391,6 +2852,9 @@ class SupplyPlanning(PlanTask):
                             "CP_HORIZON_DAYS",
                             "cp.horizon_days",
                             "3",
+                        ),
+                        "CP_FIRST_DAY_MIN_ORDERS": _cp_env(
+                            "CP_FIRST_DAY_MIN_ORDERS", "cp.first_day_min_orders", "0"
                         ),
                         "CP_THROUGHPUT_OBJECTIVE": _cp_env(
                             "CP_THROUGHPUT_OBJECTIVE",
@@ -2634,19 +3098,16 @@ class SupplyPlanning(PlanTask):
                         "CP_BASELINE_VARIABLE": (
                             "1" if generate_candidates and all_candidates_variable else "0"
                         ),
-                        "CP_KEEP_MRP": (
-                            "1" if all_candidates_variable or not generate_candidates else "0"
-                        ),
                     }
                     # Do not freeze FAS lots past the CP window. All proposed
-                    # lots stay movable; throughput may drop some, and
-                    # CP_KEEP_MRP keeps the FAS baseline when CP covers less.
+                    # lots stay movable; throughput may drop some when the
+                    # seeded baseline no longer fits.
                     previous_cp_environment = {
                         key: os.environ.get(key) for key in cp_environment
                     }
                     os.environ.update(cp_environment)
                     logger.info(
-                        "%s (%s, horizon %s days, objective %s, "
+                        "%s (goal=%s, planning=%s, horizon %s days, "
                         "throughput=%s, lot_split=%s)",
                         (
                             "Running CP-SAT local reschedule on existing plan"
@@ -2654,9 +3115,9 @@ class SupplyPlanning(PlanTask):
                             else "Running CP-SAT after %s"
                             % ("FAS" if is_fas else "MRP")
                         ),
+                        cp_environment["CP_OBJECTIVE_METHOD"],
                         cp_environment["CP_PLANNING_MODE"],
                         cp_environment["CP_HORIZON_DAYS"],
-                        cp_environment["CP_OBJECTIVE_METHOD"],
                         cp_environment["CP_THROUGHPUT_OBJECTIVE"],
                         cp_environment["CP_LOT_SPLIT"],
                     )
@@ -2756,6 +3217,9 @@ class SupplyPlanning(PlanTask):
                                                 attempt_level,
                                             )
                                         ccAPPS.cp_local_restore()
+                                except Exception:
+                                    ccAPPS.cp_local_restore()
+                                    raise
                                 finally:
                                     ccAPPS.cp_local_snapshot_clear()
                             else:
@@ -2772,7 +3236,11 @@ class SupplyPlanning(PlanTask):
                                 if fixed_local_guard:
                                     ccAPPS.cp_local_snapshot()
                                 try:
-                                    ccAPPS.run_cp()
+                                    if (not local_enabled and cp_environment["CP_THROUGHPUT_OBJECTIVE"]
+                                            in ("mixed", "mixed_delivery")):
+                                        _run_cp_with_saved_schedule(database, ccAPPS)
+                                    else:
+                                        ccAPPS.run_cp()
                                     if fixed_local_guard and not bool(
                                         ccAPPS.cp_last_local_ok()
                                     ):
@@ -2782,6 +3250,10 @@ class SupplyPlanning(PlanTask):
                                             local_level,
                                         )
                                         ccAPPS.cp_local_restore()
+                                except Exception:
+                                    if fixed_local_guard:
+                                        ccAPPS.cp_local_restore()
+                                    raise
                                 finally:
                                     if fixed_local_guard:
                                         ccAPPS.cp_local_snapshot_clear()
@@ -2867,6 +3339,7 @@ class SupplyPlanning(PlanTask):
                                     ),
                                     "stage": str(ccAPPS.cp_last_run_stage()),
                                 }
+                            local_outcome["solver"] = "cp"
                             local_outcome["status"] = bool(
                                 local_outcome.pop("local_ok", False)
                             )
@@ -3081,13 +3554,20 @@ class SupplyPlanning(PlanTask):
                 plan.reference: schedule_supply_signature(plan)
                 for plan in ccAPPS.operationplans()
             }
-            if schedule_output != schedule_input:
-                logger.error("Schedule supply differences: %s", [
-                    (reference, schedule_input.get(reference), schedule_output.get(reference))
-                    for reference in schedule_input.keys() | schedule_output.keys()
-                    if schedule_input.get(reference) != schedule_output.get(reference)
-                ][:10])
-                raise RuntimeError("排产改变了供应计划的数量或状态，已阻止导出，请检查排产算法")
+            allow_existing_quantity_change = (
+                reschedule_allows_existing_quantity_change(database)
+            )
+            schedule_changes = existing_plan_differences(
+                schedule_input,
+                schedule_output,
+                allow_quantity_change=allow_existing_quantity_change,
+                allow_new=False,
+            )
+            if schedule_changes:
+                logger.error(
+                    "Schedule supply differences: %s", schedule_changes[:10]
+                )
+                raise RuntimeError("排产改变或删除了供应计划的数量，已阻止导出，请检查排产算法")
         thread = Thread(target=ccAPPS.printsize)
         thread.start()
         thread.join(timeout=30)

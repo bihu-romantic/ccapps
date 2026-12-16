@@ -9,7 +9,7 @@
  *   5) Create dated DOs and deliveries
  *   6) Inventory rebalance: reverse DO when a destination is above target
  *   7) Optional push of excess (buffer.push_mode / route push_priority)
- *   8) Manufacturing/BOM nodes: skip or MRP-fallback (bomMode)
+ * Manufacturing anywhere in the active model selects MRP before planning.
  *
  * Not a replacement for finite-capacity FAS on complex BOM models.
  ***************************************************************************/
@@ -71,9 +71,8 @@ class SolverDistribution : public Solver {
   double getRebalanceTotalCost() const { return rebalanceTotalCost; }
   void setRebalanceTotalCost(double);
 
-  /* skip | mrp_fallback | forbid */
-  const string& getBomMode() const { return bomMode; }
-  void setBomMode(const string& value);
+  static bool hasManufacturing();
+  static PyObject* requiresMRP(PyObject*, PyObject*);
 
   // Native callers can provide policies without a database (eg simulations).
   void setInventoryPolicy(const string& item, const string& location,
@@ -110,6 +109,7 @@ class SolverDistribution : public Solver {
     Date due;
     Date release = Date::infinitePast;
     double demand = 0.0;
+    double history = 0.0;  // Virtual part of demand, without a delivery
     double need = 0.0;       // local + dependent net need at this due
     double dependent = 0.0;  // rolled-up child need at this due
     double allocated = 0.0;  // supply assigned covering this due
@@ -120,7 +120,6 @@ class SolverDistribution : public Solver {
     Buffer* buffer = nullptr;
     NodeKey key;
     short level = 0;
-    bool manufacturing = false;
     double ss = 0.0;
     double onhand = 0.0;
     double rebalance_in = 0.0;  // prevent duplicate safety-stock rebalancing
@@ -132,7 +131,6 @@ class SolverDistribution : public Solver {
     std::map<Date, double> planned_flows;
     std::map<Date, double> allocated_dependent;
     std::vector<Period> periods;
-    std::vector<Demand*> demands;
   };
 
   bool erasePreviousFirst = true;
@@ -143,9 +141,8 @@ class SolverDistribution : public Solver {
   bool rebalance = true;
   double rebalancePartCost = 0.0;
   double rebalanceTotalCost = 0.0;
-  string bomMode = "mrp_fallback";
-  mutable SolverCreate mrpExpander;
   InventoryReplenishmentPolicies inventoryPolicies;
+  DistributionDemands distributionDemands;
 
   static double roundLot(double qty, double minimum, double multiple,
                          double maximum);
@@ -159,7 +156,6 @@ class SolverDistribution : public Solver {
   static double projectedAt(const Node&, Date);
   static double protectedSurplus(const Node&, Date);
   void loadRebalanceThresholds(const std::string&);
-  static bool isManufacturingBuffer(Buffer* buffer);
   static Period& ensurePeriod(Node& node, Date due);
 
   void eraseProposedPlans() const;
@@ -179,7 +175,6 @@ class SolverDistribution : public Solver {
                           const std::vector<Edge>& edges) const;
   void pushExcessInventory(std::map<NodeKey, Node>& nodes,
                            const std::vector<Edge>& edges) const;
-  void fallbackManufacturing(std::map<NodeKey, Node>& nodes) const;
   static double bufferMaximumAt(Buffer* buffer, Date when);
   OperationPlan* createPlan(Operation* oper, double qty, Date end,
                             Demand* demand = nullptr,

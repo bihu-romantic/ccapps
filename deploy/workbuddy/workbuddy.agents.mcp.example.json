@@ -1,0 +1,44 @@
+{
+  "mcpServers": {
+    "ccapps-overview": {
+      "type": "http",
+      "url": "http://127.0.0.1:9011/mcp",
+      "headers": { "Authorization": "Bearer REPLACE_WITH_MCP_TOKEN" }
+    },
+    "ccapps-full": {
+      "type": "http",
+      "url": "http://127.0.0.1:9017/mcp",
+      "headers": { "Authorization": "Bearer REPLACE_WITH_MCP_TOKEN" }
+    },
+    "ccapps-quote": {
+      "type": "http",
+      "url": "http://127.0.0.1:9012/mcp",
+      "headers": { "Authorization": "Bearer REPLACE_WITH_MCP_TOKEN" }
+    },
+    "ccapps-forecast": {
+      "type": "http",
+      "url": "http://127.0.0.1:9013/mcp",
+      "headers": { "Authorization": "Bearer REPLACE_WITH_MCP_TOKEN" }
+    },
+    "ccapps-inventory": {
+      "type": "http",
+      "url": "http://127.0.0.1:9014/mcp",
+      "headers": { "Authorization": "Bearer REPLACE_WITH_MCP_TOKEN" }
+    },
+    "ccapps-supply": {
+      "type": "http",
+      "url": "http://127.0.0.1:9015/mcp",
+      "headers": { "Authorization": "Bearer REPLACE_WITH_MCP_TOKEN" }
+    },
+    "ccapps-schedule": {
+      "type": "http",
+      "url": "http://127.0.0.1:9016/mcp",
+      "headers": { "Authorization": "Bearer REPLACE_WITH_MCP_TOKEN" }
+    },
+    "mrp_ccapps": {
+      "type": "http",
+      "url": "https://openview-aps.czy3d.com/cc-apps-mrp-mcp/mcp",
+      "headers": { "Authorization": "Bearer REPLACE_WITH_MRP_MCP_TOKEN" }
+    }
+  }
+}

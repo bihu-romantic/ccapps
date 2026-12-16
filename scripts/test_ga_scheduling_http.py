@@ -8,6 +8,7 @@ from scripts.compare_jobshop_fas_ga import rows,metrics
 from scripts.audit_saved_plan import audit
 from psycopg2 import sql
 import requests
+from scripts import scenario4_reschedule_cases as business
 OUT=Path(os.environ.get('GA_TEST_OUTPUT',str(ROOT/'artifacts/ga_scheduling_20261201/http')));OUT.mkdir(parents=True,exist_ok=True)
 
 
@@ -15,15 +16,21 @@ def configure(alias,tokenfile):
     from ccAPPSdb.common.models import Parameter,APIKey,User
     from django.utils import timezone
     from datetime import timedelta
+    from django.db import connections,transaction
+    assert settings.DATABASES[alias]['NAME'].startswith('ccapps_ga_http_')
+    with connections[alias].cursor() as cursor:
+        cursor.execute("update execute_log set status='Canceled',finished=now(),processid=null where finished is null")
     values={'plan.scheduler':'ga','plan.webservice':'false','plan.skip_supply':'0',
             'local.reschedule':'0','cp.local_reschedule':'0','local.one_shot':'0','cp.local_one_shot':'0',
             'ga.population':os.environ.get('GA_TEST_POPULATION','20'),'ga.generations':os.environ.get('GA_TEST_GENERATIONS','15'),'ga.time_limit_seconds':os.environ.get('GA_TEST_TIME_LIMIT','20'),
             'ga.timeout_seconds':os.environ.get('GA_TEST_TIMEOUT','90'),'ga.enable_vns':'false','ga.stage2_solutions':'0','plan.loglevel':'1'}
     if os.environ.get('GA_TEST_STAGNATION'):values['ga.stagnation_limit']=os.environ['GA_TEST_STAGNATION']
+    if os.environ.get('GA_BUSINESS_SCHEDULER')=='cp':
+        values.update({'plan.scheduler':'cp','cp.time_limit_seconds':os.environ.get('CP_TEST_TIME_LIMIT','20'),
+                       'cp.objective_method':'weighted','cp.material_mode':'all','cp.lot_split':'0'})
     for k,v in values.items():Parameter.objects.using(alias).update_or_create(name=k,defaults={'value':v})
     if os.environ.get('GA_CONTROL')=='1':
         from datetime import datetime
-        from django.db import connections,transaction
         from ccAPPSdb.input.models import Item,Location,Buffer,Resource,Operation,OperationMaterial,OperationResource,Demand,OperationPlan,OperationPlanResource,Supplier,ItemSupplier
         assert settings.DATABASES[alias]['NAME'].startswith('ccapps_ga_http_'), 'fixture only in disposable databases'
         customer=Demand.objects.using(alias).first().customer_id
@@ -149,12 +156,17 @@ def main():
                         db=connect(alias,dbname);base=snapshot(db);db.close()
                         valid=base['audit']['capacity_passed'] and base['audit']['stock_passed'] and base['metrics']['open_orders']==base['metrics']['fully_covered_orders']
                     report['baselines'].append({'scenario':alias,'passed':valid,'initial_snapshot':initial_base,'copy_only_material_adjustments':adjustments,'snapshot':base})
+                    if os.environ.get('GA_BUSINESS_SUITE')=='1':
+                        saved_cp = os.environ.get('CP_DIRECT')=='1' and os.environ.get('GA_USE_SAVED_PLAN')=='1'
+                        assert alias in ('scenario3','scenario4') and (valid or saved_cp and base['audit']['capacity_passed'] and base['audit']['stock_passed']), 'Business suite requires a feasible saved schedule'
+                        db=connect(alias,dbname,admin=True);business.lock_fixture(db);db.close()
                     baselinefile=folder/(alias+'-baseline.dump');dump(dbname,baselinefile);drop(dbname)
                     cases=['default'] if valid else ['invalid-baseline']
                     if valid and alias=='scenario3':cases+=['repeat','different-seed','material-shortage','empty-plan']
                     if valid and alias=='scenario4':cases+=['with-vns']
                     if os.environ.get('GA_CONTROL')=='1':cases=os.environ.get('GA_CONTROL_CASES','local-move,local-fixed-conflict,local-due,local-insert').split(',')
                     elif os.environ.get('GA_CASES'):cases=os.environ['GA_CASES'].split(',')
+                    if os.environ.get('GA_BUSINESS_SUITE')=='1':cases=os.environ.get('GA_BUSINESS_CASES',','.join(business.CASES)).split(',')
                     repeatfile=folder/(alias+'-ga-once.dump')
                     for case in cases:
                         label=alias+'-'+case;print('START',label,flush=True)
@@ -187,6 +199,9 @@ def main():
                                 cursor.execute("update buffer set onhand=5 where item_id='GA_TEST_RAW'")
                                 cursor.execute("update operationplan set quantity=5 where type='STCK' and item_id='GA_TEST_RAW'")
                             db.close()
+                        context=None
+                        if case.startswith('business-'):
+                            db=connect(alias,dbname,admin=True);context=business.prepare(db,case);db.close()
                         db=connect(alias,dbname);prior=snapshot(db);db.close()
                         caseenv=dict(env,GA_SEED='654321' if case=='different-seed' else '123456',GA_ENABLE_VNS='true' if case=='with-vns' else 'false',GA_STAGE2_SOLUTIONS='1' if case=='with-vns' else '0',GA_DUMP_APPLY_DECISION=str(OUT/(label+'-decision.json')),GA_DUMP_APPLY_VERIFY=str(OUT/(label+'-verify.json')))
                         with socket.socket() as listener:listener.bind(('127.0.0.1',0));port=listener.getsockname()[1]
@@ -200,7 +215,26 @@ def main():
                         else:raise RuntimeError('HTTP server startup failed')
                         headers={'Authorization':'Bearer '+tokenfile.read_text(),'X-CSRFToken':net.cookies.get('csrftoken','')}
                         start=time.monotonic()
-                        if case.startswith('local-'):
+                        scope_rejections={}
+                        if os.environ.get('TEST_REJECT_SUPPLY_SCOPE')=='1' and context:
+                            assert context['payload']['solver'] in ('fas','mrp')
+                            assert not context['payload'].get('scheduler')
+                            db=connect(alias,dbname)
+                            task_count=rows(db,'select count(*) from execute_log')[0][0]
+                            db.close()
+                            for field,value in [('level','auto'),('window_days',7),('scope',{})]:
+                                invalid=dict(context['payload'],**{field:value})
+                                rejected=net.post(origin+'/'+alias+'/api/reschedule/',json=invalid,headers=headers,timeout=30)
+                                scope_rejections[field]={'status':rejected.status_code,'body':rejected.json()}
+                                assert rejected.status_code==400,(field,rejected.status_code,rejected.text[:500])
+                            db=connect(alias,dbname)
+                            unchanged=snapshot(db)
+                            assert rows(db,'select count(*) from execute_log')[0][0]==task_count
+                            assert unchanged['graph']==prior['graph'] and unchanged['orders']==prior['orders']
+                            db.close()
+                        if case.startswith('business-'):
+                            response=net.post(origin+'/'+alias+'/api/reschedule/',json=context['payload'],headers=headers,timeout=30)
+                        elif case.startswith('local-'):
                             resource='GA_TEST_M1' if case=='local-move' else 'GA_TEST_M2'
                             payload={'solver':'ga','category':'resource','level':'auto','resources':[{'name':resource,'start':'2026-12-01T08:00:00+08:00' if case=='local-move' else '2026-12-01T10:00:00+08:00','end':'2026-12-01T12:00:00+08:00' if case=='local-move' else '2026-12-01T11:00:00+08:00','capacity':0}]}
                             if case=='local-due':payload={'solver':'ga','category':'order','level':'2','orders':[{'name':'GA_TEST_ORDER_A','action':'change','due':'2026-12-01T09:30:00+08:00'}]}
@@ -209,10 +243,27 @@ def main():
                             response=net.post(origin+'/'+alias+'/api/reschedule/',json=payload,headers=headers,timeout=30)
                         else:
                             response=net.post(origin+'/'+alias+'/execute/api/runschedule/',data={'plantype':'1','constraint':'capa,mfg_lt,po_lt'},headers=headers,timeout=30)
-                        accepted=response.json();taskid=accepted.get('taskid');assert response.status_code in [200,202] and taskid,accepted
+                        if case == 'business-locked-delete':
+                            db=connect(alias,dbname);after=snapshot(db);db.close()
+                            checks={
+                                'request_rejected':response.status_code==400,
+                                'locked_reference_reported':context['blocked_reference'] in response.text,
+                                'plan_and_order_preserved':after['graph']==prior['graph'] and after['orders']==prior['orders'],
+                            }
+                            result={'scenario':alias,'case':case,'http_status':response.status_code,
+                                    'checks':checks,'passed':all(checks.values())}
+                            report['cases'].append(result)
+                            print('DONE',alias+'-'+case,result['passed'],response.status_code,flush=True)
+                            stop()
+                            drop(dbname)
+                            continue
+                        assert response.status_code in [200,202], (response.status_code,response.text[:1000])
+                        accepted=response.json();taskid=accepted.get('taskid');assert taskid,accepted
                         terminal=None;trace=[];limit=time.monotonic()+180
                         while time.monotonic()<limit:
-                            status=net.get(origin+'/'+alias+'/execute/api/status/',params={'id':taskid},headers=headers,timeout=15);row=status.json()[str(taskid)];trace.append(row['status'])
+                            status=net.get(origin+'/'+alias+'/execute/api/status/',params={'id':taskid},headers=headers,timeout=15)
+                            assert status.status_code==200,(status.status_code,status.text[:1000])
+                            row=status.json()[str(taskid)];trace.append(row['status'])
                             if row['status'] in ['Done','Failed','Canceled'] or isinstance(row['status'],bool):terminal=row;break
                             time.sleep(1)
                         if not terminal:raise RuntimeError('GA HTTP status timeout')
@@ -222,7 +273,10 @@ def main():
                                 'supply_identity_quantity_unchanged':prior['signature']==after['signature'],
                                 'locked_dates_resources_unchanged':prior['fixed']==after['fixed'],'log_readable':log.status_code==200}
                         success=terminal['status'] in ('Done',True)
-                        if case in ['local-fixed-conflict','local-insert','local-shortage']:
+                        if case.startswith('business-'):
+                            checks.pop('actual_schedule_only_entry');checks.pop('supply_identity_quantity_unchanged')
+                            db=connect(alias,dbname);checks.update(business.check(db,case,context,prior,after,terminal));db.close()
+                        elif case in ['local-fixed-conflict','local-insert','local-shortage']:
                             checks.update(infeasible_rejected=not success,old_plan_outputs_preserved=prior['graph']==after['graph'])
                         elif case=='invalid-baseline':
                             if success:
@@ -236,10 +290,22 @@ def main():
                         else:
                             checks.update(task_success=success,capacity_valid=after['audit']['capacity_passed'],finite_stock_valid=after['audit']['stock_passed'],orders_covered=after['metrics']['open_orders']==after['metrics']['fully_covered_orders'])
                         result={'scenario':alias,'case':case,'terminal':terminal,'seconds':round(time.monotonic()-start,3),'checks':checks,'passed':all(checks.values()),'before':prior,'after':after,'poll_trace':trace}
+                        if os.environ.get('CP_DIRECT')=='1':
+                            trigger=accepted.get('trigger',{})
+                            evidence=log.text+(OUT/(label+'-server.log')).read_text()
+                            result['route_checks']={
+                                'cp_only_accepted':trigger.get('solver')=='cp' and not trigger.get('scheduler'),
+                                'cp_solved_or_missing_work_rejected':('CP-SAT input:' in log.text or
+                                    terminal['status'] is False and 'matched no root work orders' in log.text),
+                                'no_supply_solver_execution':not any(marker in evidence for marker in ('Local FAS entry:','Local MRP entry:','Schedule follow-up after','FAS: expanding','Start safety stock replenishment')),
+                            }
+                        if scope_rejections:result['scope_rejections']=scope_rejections
+                        if context:result['request']=context['payload']
                         if case not in ['material-shortage','empty-plan']:
                             result['metric_changes']={k:{'before':prior['metrics'][k],'after':after['metrics'][k]} for k in ['on_time_percent','late_orders','total_order_late_hours','quantity_weighted_late_hours','manufacturing_span_days']}
                             result['changed_schedule_records']=sum(1 for a,b in zip(prior['dates'],after['dates']) if a!=b) if len(prior['dates'])==len(after['dates']) else None
                         report['cases'].append(result);(OUT/'report.json').write_text(json.dumps(report,ensure_ascii=False,default=str,indent=2))
+                        if not result['passed'] and os.environ.get('GA_SAVE_FAILED')=='1':dump(dbname,OUT/(label+'-failed.dump'))
                         print('DONE',label,result['passed'],terminal['status'],[k for k,v in checks.items() if not v],flush=True)
                         stop()
                         if case=='default' and success:dump(dbname,repeatfile)

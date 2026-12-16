@@ -19,6 +19,27 @@ def dec(value, default="0"):
     return Decimal(str(default if value in (None, "") else value))
 
 
+def close_unfinished_coproducts(data):
+    """Keep linked mold followers out of independent demand and delivery scoring."""
+    demands = data.get("demands", [])
+    followers = [
+        d for d in demands
+        if d["name"].startswith("FC_UNIN_") and d.get("coproduct_driver_item")
+    ]
+    if not followers:
+        return
+    drivers = {
+        (d["location"], d["item"]) for d in demands
+        if d["name"].startswith("FC_UNIN_") and d.get("operation")
+        and not d.get("coproduct_driver_item")
+    }
+    for d in followers:
+        driver = d["coproduct_driver_item"]
+        if d.get("operation") or driver == d["item"] or (d["location"], driver) not in drivers:
+            raise CommandError("共模随产需求缺少有效主件关联：%s" % d["name"])
+        d["status"] = "closed"
+
+
 def dt(value):
     if not value:
         return None
@@ -58,6 +79,7 @@ class Command(BaseCommand):
             self.stdout.write(self.style.SUCCESS("Imported scenario inputs into %s" % database))
             return
         data = document["data"]
+        close_unfinished_coproducts(data)
 
         # The existing empty command runs VACUUM and must not be nested in the
         # atomic import transaction.

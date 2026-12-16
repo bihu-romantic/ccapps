@@ -30,6 +30,11 @@ os.environ.update(LOCAL_RESCHEDULE='1',LOCAL_RESCHEDULE_TYPE='resource',LOCAL_RE
     LOCAL_CHANGED_RESOURCES='changed',CP_HORIZON_DAYS='3',LOCAL_SUPPLY_REGEN='1' if mode in ('fas','mrp') else '0',
     CP_TIME_LIMIT_SECONDS='2',CP_PREFLIGHT_MODEL='0',
     GA_POPULATION='3',GA_GENERATIONS='1',GA_TIME_LIMIT_SECONDS='1',GA_ENABLE_VNS='false',GA_STAGE2_SOLUTIONS='0')
+if os.environ.get('TEST_STALE_SCOPE')=='1' and mode in ('fas','mrp'):
+    os.environ.update(LOCAL_RESCHEDULE_LEVEL='custom',LOCAL_SCOPE_BASE='invalid',
+                      LOCAL_SCOPE_RELAX='personnel',CP_HORIZON_DAYS='invalid',CP_PARTITION_GROUP='7')
+    for key in ('CP_LOCAL_L2_INCLUDE_PERSONNEL','CP_CHANGE_RATE_ENABLED','CP_ANCHOR_SEED'):
+        os.environ.pop(key,None)
 if mode=='fas':ccAPPS.run_fas()
 elif mode=='mrp':
     solver=ccAPPS.solver_mrp(plantype=1,constraints=20,loglevel=1)
@@ -46,5 +51,8 @@ if mode in ('ga','cp'):assert b.start==before['b-plan'][0],(mode,'must retain it
 else:
     assert b.start<before['b-plan'][0],(mode,'unrelated future work was frozen by the CP/GA window',b.start)
     assert ccAPPS.cp_last_local_outcome()['level_used']==0
+    if os.environ.get('TEST_STALE_SCOPE')=='1':
+        assert all(key not in os.environ for key in
+                   ('CP_LOCAL_L2_INCLUDE_PERSONNEL','CP_CHANGE_RATE_ENABLED','CP_ANCHOR_SEED'))
 assert ccAPPS.cp_last_local_ok(),ccAPPS.cp_last_local_outcome()
 print('PASS',mode,'window restriction',mode in ('ga','cp'),'firm/history preserved')

@@ -56,8 +56,8 @@ MAP: dict[str, str] = {
     "Factory": "工厂",
     # 客户
     "All customers": "全部客户",
-    "Customer A Industries": "客户A工业",
-    "Customer B Manufacturing": "客户B制造",
+    "Customer A Industries": "客户-A",
+    "Customer B Manufacturing": "客户-B",
     # 供应商
     "Steel Supplier": "钢材供应商",
     # 工序
@@ -92,7 +92,7 @@ MAP: dict[str, str] = {
 }
 
 DEMAND_PREFIX = (
-    ("History ", "历史 "),
+    ("History ", ""),
     ("Forecast ", "预测 "),
 )
 

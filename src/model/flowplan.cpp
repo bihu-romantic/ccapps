@@ -43,6 +43,25 @@ int FlowPlan::initialize() {
   x.supportgetattro();
   x.supportsetattro();
   x.supportcreate(create);
+  x.addMethod(
+      "restoreTimeline",
+      +[](PyObject* self, PyObject* args) -> PyObject* {
+        double quantity;
+        PyObject* date;
+        if (!PyArg_ParseTuple(args, "dO:restoreTimeline", &quantity, &date))
+          return nullptr;
+        try {
+          auto* flow = static_cast<FlowPlan*>(self);
+          flow->buf->flowplans.update(flow, quantity, PythonData(date).getDate());
+          flow->buf->setChanged();
+          flow->fl->getOperation()->setChanged();
+          Py_RETURN_NONE;
+        } catch (...) {
+          PythonType::evalException();
+          return nullptr;
+        }
+      },
+      METH_VARARGS, "restore a saved material event without resizing its order");
   metadata->setPythonClass(x);
   return x.typeReady();
 }

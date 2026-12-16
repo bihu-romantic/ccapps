@@ -82,6 +82,7 @@
       row('入库',w=>flowText(w.produced_confirmed,w.produced_proposed,r,w.start,'in')),
       row('出库',w=>flowText(w.consumed_confirmed,w.consumed_proposed,r,w.start,'out')),
       row('待满足订单',w=>w.sales?num(w.sales,2):'—'),
+      row('历史日均补充需求',w=>w.history?num(w.history,2):'—'),
       row('待满足净预测',w=>w.forecast?num(w.forecast,2):'—'),
       ...(weeks.some(w=>w.coverage_credit)?[row('已计需求抵销',w=>w.coverage_credit?num(w.coverage_credit,2):'—')]:[]),
       row('期末',w=>num(w.ending,2),w=>w.short),
@@ -181,7 +182,9 @@
     el('ip-plan-table').innerHTML=balanceTable(r);
     const period=`${r.plan_window_start||date(r.asof)} 至 ${r.plan_window_end||'—'}（不含结束日）`;
     el('ip-plan-note').hidden=false;
-    el('ip-plan-note').textContent=`按日统计，范围：${period}。曲线计入每日需求与建议计划；期末＝期初＋入库－出库－待满足订单－待满足净预测＋已计需求抵销。已由交货流水覆盖的需求不重复扣减。${r.plan_window_warning||''}${r.demand_warning||''}`;
+    el('ip-plan-note').textContent=`按日统计，范围：${period}。曲线计入每日需求与建议计划；期末＝期初＋入库－出库－待满足订单－待满足净预测－历史日均补充需求＋已计需求抵销。已由交货流水覆盖的需求不重复扣减。${r.plan_window_warning||''}${r.demand_warning||''}`;
+    const plan=r.details?.distribution_demand;
+    if(plan) el('ip-plan-note').textContent+=' 分销需求按'+plan.basis+'计算。'+plan.warning;
     el('ip-orders-note').textContent=`范围：${period}。计划流水与未覆盖需求分别列出；需求抵销用于避免重复扣减。`;
     el('tab-forecast').textContent='预测';
     const forecastView=forecastDisplay(r);
@@ -191,7 +194,7 @@
     el('ip-forecast-meta').innerHTML=forecastMeta(forecastView);
     el('ip-comments').innerHTML=noteList(r.comments||[],'还没有备注。');
     el('ip-audit').innerHTML=noteList(r.audit||[],'还没有修改记录。');
-    const types={PO:'采购入库',DO:'调拨',MO:'制造',DLVR:'交货',WO:'工序',sales:'待满足订单',forecast:'待满足净预测',coverage_credit:'已计需求抵销'};
+    const types={PO:'采购入库',DO:'调拨',MO:'制造',DLVR:'交货',WO:'工序',history:'历史日均补充需求',sales:'待满足订单',forecast:'待满足净预测',coverage_credit:'已计需求抵销'};
     const statuses={proposed:'建议',confirmed:'已确认',approved:'已批准',closed:'已关闭',completed:'已完成',uncovered:'需求匹配'};
     const transactions=[...(r.orders||[]),...(r.demand_events||[])].sort((a,b)=>a.date.localeCompare(b.date));
     el('ip-orders-table').innerHTML=table(['参考号','类型 / 方向','日期','数量','状态','供应商 / 路径','策略'],transactions.map(o=>`<tr><td>${esc(o.reference)}</td><td>${types[o.type]||esc(o.type)} · ${o.quantity>=0?'流入':'流出'}</td><td>${date(o.date)}</td><td class="${o.quantity>=0?'ip-event-positive':'ip-event-negative'}">${o.quantity>=0?'+':''}${num(o.quantity,2)}</td><td>${statuses[o.status]||esc(o.status)}</td><td>${esc(o.supplier||[o.origin,o.destination].filter(Boolean).join(' → '))}</td><td>${esc(o.remark||'—')}</td></tr>`).join(''));

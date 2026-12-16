@@ -620,15 +620,51 @@ def saveSettings(request):
         return HttpResponseServerError("Error saving report settings")
 
 
+def _safe_login_next(request):
+    """Return a safe absolute-path next URL from login ?next= / POST next."""
+    from django.contrib.auth import REDIRECT_FIELD_NAME
+    from django.utils.http import url_has_allowed_host_and_scheme
+
+    redirect_to = request.POST.get(REDIRECT_FIELD_NAME) or request.GET.get(
+        REDIRECT_FIELD_NAME
+    )
+    if not redirect_to:
+        return None
+    # MCP links encode ?/& inside next; GET may still leave %3F in the value.
+    from urllib.parse import unquote
+
+    redirect_to = unquote(redirect_to)
+    if not redirect_to.startswith("/") or redirect_to.startswith("//"):
+        return None
+    allowed = {request.get_host(), *settings.ALLOWED_HOSTS}
+    if not url_has_allowed_host_and_scheme(
+        url=redirect_to,
+        allowed_hosts=allowed,
+        require_https=request.is_secure(),
+    ):
+        return None
+    return redirect_to
+
+
 def login(request, extra_context=None):
+    # AdminSite.login ignores ?next= for already-authenticated GET and sends
+    # users to /data/. MCP workspace links use /data/login/?next=/scenarioN/...
+    # so honor next first.
+    if request.method == "GET" and getattr(request.user, "is_authenticated", False):
+        redirect_to = _safe_login_next(request)
+        if redirect_to:
+            return HttpResponseRedirect(redirect_to)
     response = data_site.login(request, extra_context)
     if "remember_me" in request.POST and settings.SESSION_COOKIE_AGE:
         request.session.set_expiry(settings.SESSION_COOKIE_AGE)
+    redirect_to = _safe_login_next(request)
     if (
         request.path == "/data/login/"
         and isinstance(response, HttpResponseRedirect)
         and response.url in ("/", "/data/")
     ):
+        if redirect_to:
+            return HttpResponseRedirect(redirect_to)
         sc = getattr(request.user, "default_scenario", None)
         if sc not in get_databases() or (
             request.user.databases and sc not in request.user.databases

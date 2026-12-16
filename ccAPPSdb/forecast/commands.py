@@ -758,6 +758,16 @@ class LoadForecast(LoadTask):
             (row['item'], row['location']): row
             for row in select_demand(database, getCurrentDate(database))
         }
+        if os.environ.get("CCAPPS_SOLVER") == "distribution" and "supply" in os.environ:
+            from ccAPPSdb.safetystock.commands import inventory_targets_active
+            from ccAPPSdb.safetystock.models import InventoryResult
+            if inventory_targets_active(database):
+                for item, location, plan in InventoryResult.objects.using(database).filter(
+                    asof=getCurrentDate(database), details__has_key="distribution_demand"
+                ).values_list("buffer__item_id", "buffer__location_id", "details__distribution_demand"):
+                    selection[item, location] = dict(
+                        item=item, location=location, use_forecast=plan["use_forecast"], reason=plan["basis"]
+                    )
         if selection:
             logger.info('需求来源选择：%s', [
                 (row['item'], row['location'], row['reason'])
@@ -1219,6 +1229,24 @@ class CalculateForecast(PlanTask):
         # snapshot, silently changing quantities in a schedule-only run.
         if os.environ.get("CCAPPS_SCHEDULE_ONLY") == "1":
             return -1
+        # The local resource-reschedule API uses skip-supply parameters rather
+        # than --schedule-only. It consumes the same saved supply snapshot and
+        # must preserve its forecast deliveries too. Order/material repairs
+        # with a supply stage still perform normal forecast consumption.
+        enabled = ("1", "true", "yes", "on")
+        local = str(Parameter.getValue(
+            "local.reschedule", database,
+            Parameter.getValue("cp.local_reschedule", database, "0")
+        )).lower() in enabled
+        skip_supply = str(Parameter.getValue(
+            "plan.skip_supply", database,
+            Parameter.getValue("cp.local_skip_supply", database, "1")
+        )).lower() in enabled
+        # Skip forecast only for pure CP. FAS/MRP + scheduler=cp still has a
+        # supply stage and should consume forecast when skip_supply is off.
+        direct_cp = Parameter.getValue("plan.solver", database, "") == "cp"
+        if local and (skip_supply or direct_cp):
+            return -1
         if "fcst" in os.environ or "supply" in os.environ:
             if not Parameter.getValue("forecast.calendar", database, None):
                 return -1
@@ -1241,7 +1269,9 @@ class CalculateForecast(PlanTask):
             )
         except Exception:
             netting = True
-        if float(Parameter.getValue('inventoryplanning.demand_mode', database, '0')) in (1, 3):
+        if os.environ.get("CCAPPS_SOLVER") == "distribution" or float(
+            Parameter.getValue('inventoryplanning.demand_mode', database, '0')
+        ) in (1, 3):
             netting = True  # Selected forecasts supplement orders only after consumption.
         slvr.solve(run_fcst="fcst" in os.environ, run_netting=netting)
 
@@ -1409,16 +1439,18 @@ class ExportOutlierCount(PlanTask):
             if cluster == -1:
                 cursor.execute(
                     """
+                    update item set outlier_1b=0, outlier_6b=0, outlier_12b=0
+                    where outlier_1b<>0 or outlier_6b<>0 or outlier_12b<>0;
                     create temp table outlier_tmp as
                     select substring(owner,1,length(owner)-13) as forecast, enddate
                     from out_problem where name = 'outlier'
-                    and enddate >= %s - 12 * interval %s;
+                    and enddate > %s - 12 * interval %s;
                     create index on outlier_tmp (forecast);
                     with cte as (
                     select forecast.item_id,
-                    sum(case when outlier_tmp.enddate >= %s - interval %s then 1 else 0 end) as outlier_1b,
-                    sum(case when outlier_tmp.enddate >= %s - 6 * interval %s then 1 else 0 end) as outlier_6b,
-                    sum(case when outlier_tmp.enddate >= %s - 12 * interval %s then 1 else 0 end) as outlier_12b
+                    sum(case when outlier_tmp.enddate > %s - interval %s then 1 else 0 end) as outlier_1b,
+                    sum(case when outlier_tmp.enddate > %s - 6 * interval %s then 1 else 0 end) as outlier_6b,
+                    sum(case when outlier_tmp.enddate > %s - 12 * interval %s then 1 else 0 end) as outlier_12b
                     from outlier_tmp
                     inner join forecast
                     on forecast.name = outlier_tmp.forecast

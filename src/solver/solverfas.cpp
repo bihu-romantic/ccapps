@@ -3,6 +3,7 @@
  ***************************************************************************/
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <chrono>
 #include <cstdlib>
@@ -15,6 +16,8 @@
 
 #include "ccAPPS/solverfas.h"
 #include "ccAPPS/solverlocal.h"
+#include "ccAPPS/deliverypriority.h"
+#include "ccAPPS/quantity.h"
 
 namespace ccAPPS {
 
@@ -65,15 +68,16 @@ bool windowActive(const vector<DateRange>& windows, Date date) {
   });
 }
 
-// Job sequencing: demand priority → due, then tie-break.
-// Default "lpt" = longest total processing time first (stable, strong makespan).
+// Job sequencing: delivery day → demand priority → due, then tie-break.
+// With unfinished tiers stamped, hybrid order is:
+// D1 alarm → unfinished-10 → D2 alarm → unfinished-20 → D3 alarm → rest.
+// Default "spt" finishes short orders first within an equal urgency class.
 // "name" = routing operation name; "reference" = caixin MO.reference string.
-// Priority/due always come first: business urgency before processing length.
 enum class FASJobTieBreak { Lpt, Spt, Name, Reference };
 
 FASJobTieBreak fasJobTieBreakFromEnv() {
   const char* value = getenv("FAS_JOB_ORDER");
-  if (!value || !*value) return FASJobTieBreak::Lpt;
+  if (!value || !*value) return FASJobTieBreak::Spt;
   string mode(value);
   for (char& ch : mode) ch = static_cast<char>(tolower(ch));
   if (mode == "reference" || mode == "ref" || mode == "id" || mode == "priority")
@@ -81,6 +85,166 @@ FASJobTieBreak fasJobTieBreakFromEnv() {
   if (mode == "name") return FASJobTieBreak::Name;
   if (mode == "spt") return FASJobTieBreak::Spt;
   return FASJobTieBreak::Lpt;
+}
+
+bool fasIsAlarmDemand(const Demand* demand) {
+  if (!demand) return false;
+  if (demand->getCategory() == "预警") return true;
+  return deliveryAlarmName(demand->getName());
+}
+
+bool fasHybridPriorityActive() {
+  for (auto demand = Demand::begin(); demand != Demand::end(); ++demand)
+    if (demand->hasProperty("fc_unfinished_priority") ||
+        deliveryUnfinishedName(demand->getName()))
+      return true;
+  return false;
+}
+
+int fasHybridDemandRank(const Demand* demand) {
+  if (!demand) return 5;
+  const Date current = Plan::instance().getCurrent();
+  if (demand->hasProperty("fc_alarm_transfer"))
+    return hybridAlarmDayRank(orderDeliveryDay(
+        (demand->getDue() - current).getSeconds(), "FC_ALARM_"));
+  const int dueDay =
+      orderDeliveryDay((demand->getDue() - current).getSeconds(), demand->getName());
+  const bool unfinished = demand->hasProperty("fc_unfinished_priority") ||
+                          deliveryUnfinishedName(demand->getName());
+  const double tier =
+      unfinished ? (demand->hasProperty("fc_unfinished_priority")
+                        ? demand->getDoubleProperty("fc_unfinished_priority")
+                        : (demand->getPriority() == 10 ? 10.0 : 20.0))
+                 : 0.0;
+  return hybridDeliveryRank(fasIsAlarmDemand(demand), unfinished, tier, dueDay);
+}
+
+bool fasDemandLess(const Demand* left, const Demand* right) {
+  if (!left) return false;
+  if (!right) return true;
+  if (fasHybridPriorityActive()) {
+    const int leftRank = fasHybridDemandRank(left);
+    const int rightRank = fasHybridDemandRank(right);
+    if (leftRank != rightRank) return leftRank < rightRank;
+  } else {
+    const Date current = Plan::instance().getCurrent();
+    const int leftDay =
+        orderDeliveryDay((left->getDue() - current).getSeconds(), left->getName());
+    const int rightDay =
+        orderDeliveryDay((right->getDue() - current).getSeconds(), right->getName());
+    if (leftDay != rightDay) return leftDay < rightDay;
+  }
+  if (left->getPriority() != right->getPriority())
+    return left->getPriority() < right->getPriority();
+  if (left->getDue() != right->getDue()) return left->getDue() < right->getDue();
+  return left->getName() < right->getName();
+}
+
+struct FASDeliveryScore {
+  // Classic: full[0..2] = on-time by due day. Hybrid: lex tiers matching
+  // D1 alarm, unfinished-10 by day1/2/3, D2 alarm, unfinished-20 in window,
+  // D3 alarm — so later alarm gains cannot outweigh unfinished-10 losses.
+  array<size_t, 7> full{{0, 0, 0, 0, 0, 0, 0}};
+  array<long double, 3> delay{{0, 0, 0}};
+  Date completion = Date::infiniteFuture;
+  bool hybrid = false;
+
+  bool operator<(const FASDeliveryScore& other) const {
+    if (full != other.full) return full > other.full;
+    if (delay != other.delay) return delay < other.delay;
+    return completion < other.completion;
+  }
+};
+
+bool fasDemandFullyCovered(const Demand* demand, Date* completionOut) {
+  if (!demand) return false;
+  double planned = 0.0;
+  Date latest = Date::infinitePast;
+  bool any = false;
+  for (auto* delivery : demand->getDelivery()) {
+    if (!delivery || delivery->getQuantity() <= ROUNDING_ERROR) continue;
+    planned += delivery->getQuantity();
+    any = true;
+    if (delivery->getEnd() > latest) latest = delivery->getEnd();
+  }
+  if (!any) {
+    for (auto plan = OperationPlan::begin(); plan != OperationPlan::end();
+         ++plan) {
+      if (plan->getDemand() != demand || plan->getQuantity() <= ROUNDING_ERROR)
+        continue;
+      if (plan->getOperation() &&
+          plan->getOperation()->hasType<OperationItemSupplier,
+                                        OperationItemDistribution>())
+        continue;
+      planned += plan->getQuantity();
+      any = true;
+      if (plan->getEnd() > latest) latest = plan->getEnd();
+    }
+  }
+  if (planned + ROUNDING_ERROR < demand->getQuantity()) return false;
+  if (completionOut) *completionOut = any ? latest : Date::infiniteFuture;
+  return true;
+}
+
+FASDeliveryScore fasDeliveryScore(Date completion) {
+  FASDeliveryScore result;
+  result.completion = completion;
+  result.hybrid = fasHybridPriorityActive();
+  const Date current = Plan::instance().getCurrent();
+  const Date windowEnd = current + Duration(3L * 86400L);
+  const Date day1 = current + Duration(1L * 86400L);
+  const Date day2 = current + Duration(2L * 86400L);
+  for (auto demand = Demand::begin(); demand != Demand::end(); ++demand) {
+    if (demand->getStatus() != Demand::STATUS_OPEN ||
+        demand->getQuantity() <= ROUNDING_ERROR)
+      continue;
+    if (result.hybrid &&
+        (demand->hasProperty("fc_unfinished_priority") ||
+         deliveryUnfinishedName(demand->getName()))) {
+      Date done = Date::infiniteFuture;
+      if (!fasDemandFullyCovered(&*demand, &done) || done > windowEnd) continue;
+      const double tier = demand->hasProperty("fc_unfinished_priority")
+                              ? demand->getDoubleProperty("fc_unfinished_priority")
+                              : (demand->getPriority() == 10 ? 10.0 : 20.0);
+      if (tier == 10.0) {
+        ++result.full[3];
+        if (done <= day2) ++result.full[2];
+        if (done <= day1) ++result.full[1];
+      } else {
+        ++result.full[5];
+      }
+      continue;
+    }
+    if (demand->getDue() < current || demand->getDue() > windowEnd) continue;
+    if (result.hybrid && !fasIsAlarmDemand(&*demand)) continue;
+    const int day =
+        orderDeliveryDay((demand->getDue() - current).getSeconds(), demand->getName());
+    double onTime = 0.0, planned = 0.0;
+    for (auto* delivery : demand->getDelivery()) {
+      planned += delivery->getQuantity();
+      if (delivery->getEnd() <= demand->getDue())
+        onTime += delivery->getQuantity();
+      else
+        result.delay[day] += static_cast<long double>(delivery->getQuantity()) /
+                             demand->getQuantity() *
+                             (delivery->getEnd() - demand->getDue()).getSeconds();
+    }
+    const bool covered = onTime + ROUNDING_ERROR >= demand->getQuantity();
+    if (result.hybrid) {
+      if (covered) {
+        if (day == 0) ++result.full[0];
+        else if (day == 1) ++result.full[4];
+        else if (day == 2) ++result.full[6];
+      }
+    } else if (covered) {
+      ++result.full[day];
+    }
+    // Unplanned quantities must not improve a lateness score by disappearing.
+    result.delay[day] += max(0.0, demand->getQuantity() - planned) /
+                         demand->getQuantity() *
+                         max(1.0, (windowEnd - demand->getDue()).getSeconds());
+  }
+  return result;
 }
 
 string fasJobSortName(const OperationPlan* job) {
@@ -192,23 +356,18 @@ constexpr long kFASContentionUnit = 1800L;
 }  // namespace
 
 PyObject* run_fas(PyObject*, PyObject*) {
-  // Shared local scope (hot/freeze). FAS only repairs the movable set when
-  // local.reschedule / cp.local_reschedule is on; confirmed trees stay pinned.
+  // Supply repair uses trigger validation and firm/history protection only.
   LocalScopeGuard localScope;
-  applyLocalRescheduleScope(localScope, false);
+  applySupplyRescheduleProtection(localScope);
   if (!validateLocalOrderQuantities(true)) {
     localScope.skipOptimization = true;
     Py_RETURN_NONE;
   }
-  if (localScope.skipOptimization) {
-    if (localLastStage() != "local_l1_lock_all" &&
-        localLastStage() != "local_delete_complete" &&
-        localLastStage() != "local_delete_not_applied")
-      localSetStage("local_scope_empty");
-    Py_RETURN_NONE;
-  }
+  if (localScope.skipOptimization) Py_RETURN_NONE;
   SolverFAS fas;
   applyPlanConstraintsToFas(fas);
+  if (localScope.mode == "resource" && localLastStage() == "local_resource_placement")
+    fas.setMoveApproved(true);
   fas.setLogLevel(1);
   fas.solve();
   fas.commitPlan();
@@ -598,6 +757,8 @@ void SolverFAS::solve(void*) {
   // When open demands are already fully planned (caixin-style MRP then
   // forward), keep that supply network and only re-date / re-pick resources.
   const bool localRepair = localRescheduleEnabled();
+  const bool placementOnly =
+      localRepair && localLastStage() == "local_resource_placement";
   activeCommands = trialTransaction ? trialTransaction : &commands;
   if (trialRoots.empty()) {
     plansAtStart.clear();
@@ -672,10 +833,13 @@ void SolverFAS::solve(void*) {
   if (localRepair && !trial) {
     OperatorDelete cleanup(activeCommands);
     cleanup.setPropagate(true);
+    const auto changed = localDeletedDemands();
     for (const auto& name : localNewDemands()) {
       Demand* demand = Demand::find(name);
-      if (!demand || demand->getPlannedQuantity() <=
-                         demand->getQuantity() + ROUNDING_ERROR) continue;
+      if (!demand ||
+          (!changed.count(name) && demand->getPlannedQuantity() <=
+                                       demand->getQuantity() + ROUNDING_ERROR))
+        continue;
       // Remove only movable deliveries, then net the remaining requirement
       // against firm supply through the ordinary supply expansion kernel.
       // A proposed composite can own a firm child: never delete that tree.
@@ -718,16 +882,14 @@ void SolverFAS::solve(void*) {
       demands.push_back(&*demand);
       // FAS may produce a new work order wherever the loaded plan is short.
       // GA and CP do not; they only move work orders that already exist.
-      if (demand->getQuantity() - demand->getPlannedQuantity() >
+      if (!placementOnly && demand->getQuantity() - demand->getPlannedQuantity() >
           ROUNDING_ERROR)
         demandsToExpand.push_back(&*demand);
     }
   }
   const auto demandOrder = [](const Demand* left, const Demand* right) {
-    if (left->getPriority() != right->getPriority())
-      return left->getPriority() < right->getPriority();
-    if (left->getDue() != right->getDue())
-      return left->getDue() < right->getDue();
+    if (fasDemandLess(left, right)) return true;
+    if (fasDemandLess(right, left)) return false;
     // Keep the supply-creation tie break identical to SolverCreate's MRP
     // demand_comparison. This lets the same batch-window requests coalesce;
     // the FAS-specific forward ordering happens only after expansion.
@@ -1548,8 +1710,10 @@ void SolverFAS::solve(void*) {
   for (auto* op : work) {
     OperationPlan* job = jobOf(op);
     if (!job || !job->getOperation()) continue;
-    // Only routing MO leaves contribute to the LPT key (same as Python WOs).
-    if (job->getOperation()->getName().find("_ROUTING") == string::npos) continue;
+    // FC alternate and single-operation MOs need the same duration key as
+    // routing MOs. Purchase/distribution lead time is not manufacturing work.
+    if (job->getOperation()->hasType<OperationItemSupplier, OperationItemDistribution>() ||
+        job->getOperation()->hasType<OperationDelivery>()) continue;
     if (!op->getOperation()->hasType<OperationFixedTime, OperationTimePer>())
       continue;
     durationByJob[job] = durationByJob[job] + leafProcessingDuration(op);
@@ -1591,9 +1755,7 @@ void SolverFAS::solve(void*) {
       if (top) {
         auto existing = demandByJob.find(top);
         if (existing == demandByJob.end() ||
-            demand->getPriority() < existing->second->getPriority() ||
-            (demand->getPriority() == existing->second->getPriority() &&
-             demand->getDue() < existing->second->getDue()))
+            fasDemandLess(&*demand, existing->second))
           demandByJob[top] = &*demand;
       }
     }
@@ -1615,10 +1777,8 @@ void SolverFAS::solve(void*) {
     if (leftDemand != rightDemand) {
       if (!leftDemand) return false;
       if (!rightDemand) return true;
-      if (leftDemand->getPriority() != rightDemand->getPriority())
-        return leftDemand->getPriority() < rightDemand->getPriority();
-      if (leftDemand->getDue() != rightDemand->getDue())
-        return leftDemand->getDue() < rightDemand->getDue();
+      if (fasDemandLess(leftDemand, rightDemand)) return true;
+      if (fasDemandLess(rightDemand, leftDemand)) return false;
     }
     if (leftJob != rightJob)
       return fasJobTieLess(leftJob, rightJob, jobTieBreak, durationByJob);
@@ -1632,10 +1792,8 @@ void SolverFAS::solve(void*) {
     if (leftDemand || rightDemand) {
       if (!leftDemand) return false;
       if (!rightDemand) return true;
-      if (leftDemand->getPriority() != rightDemand->getPriority())
-        return leftDemand->getPriority() < rightDemand->getPriority();
-      if (leftDemand->getDue() != rightDemand->getDue())
-        return leftDemand->getDue() < rightDemand->getDue();
+      if (fasDemandLess(leftDemand, rightDemand)) return true;
+      if (fasDemandLess(rightDemand, leftDemand)) return false;
     }
     return fasJobTieLess(left, right, jobTieBreak, durationByJob);
   };
@@ -1644,10 +1802,10 @@ void SolverFAS::solve(void*) {
   unordered_set<OperationPlan*> sequencedJobs;
   const auto isSequencedJob = [](const OperationPlan* job) {
     if (!job || !job->getOperation()) return false;
-    // FJSP routing MOs look like J001_ROUTING. Purchase/distribution supply
-    // stays always-eligible so it can clear before the next MO needs material.
-    const string& name = job->getOperation()->getName();
-    return name.find("_ROUTING") != string::npos;
+    // All manufacturing roots take part, including FC alternate/single-step
+    // routes. PO/DO remain always eligible to release material to those MOs.
+    return !job->getOperation()->hasType<OperationItemSupplier, OperationItemDistribution>() &&
+           !job->getOperation()->hasType<OperationDelivery>();
   };
   for (auto* op : work) {
     OperationPlan* job = jobOf(op);
@@ -2439,12 +2597,13 @@ void SolverFAS::solve(void*) {
           if (flow->getEventType() != 1) continue;
           auto* fp = static_cast<FlowPlan*>(&*flow);
           if (fp->getQuantity() >= -ROUNDING_ERROR) continue;
-          if (fp->getOnhand() >= -ROUNDING_ERROR) continue;
+          const double balance = buffer->getOnHand(fp->getDate(), true);
+          if (balance >= -ROUNDING_ERROR) continue;
           OperationPlan* consumer = fp->getOperationPlan();
           if (!consumer || !isMovable(consumer)) continue;
           // Start from the balance *after* this consumption; walk forward
           // until later receipts restore a non-negative onhand.
-          double available = fp->getOnhand();
+          double available = balance;
           Date candidate = Date::infiniteFuture;
           for (auto future = flow; future != buffer->getFlowPlans().end();
                ++future) {
@@ -2495,6 +2654,117 @@ void SolverFAS::solve(void*) {
       logger << "FAS: material repair delayed " << repaired
              << " consumers, removed " << removed
              << " uncovered proposed networks\n";
+  }
+
+  // TimePer calendar fitting can leave co-product / matched legs with tiny
+  // quantity drift (e.g. 221.53333333 produced vs 221.53461538 consumed).
+  // PreferNearIntegerLot covers integer lots; this pass closes remaining
+  // sub-unit ledger crumbs by bumping a proposed producer slightly.
+  if (!trial && !localRepair) {
+    double microTol = 0.01;
+    if (const char* raw = getenv("FAS_MICRO_SHORTAGE_TOLERANCE"))
+      try {
+        microTol = max(ROUNDING_ERROR, stod(raw));
+      } catch (...) {
+      }
+    size_t closedMicro = 0;
+    for (auto bufferIt = Buffer::begin(); bufferIt != Buffer::end();
+         ++bufferIt) {
+      Buffer* buffer = &*bufferIt;
+      if (!buffer || buffer->hasType<BufferInfinite>()) continue;
+      double minOnhand = buffer->getOnHand(Plan::instance().getCurrent(), true);
+      OperationPlan* producer = nullptr;
+      double outputPer = 0.0;
+      for (auto flow = buffer->getFlowPlans().begin();
+           flow != buffer->getFlowPlans().end(); ++flow) {
+        if (flow->getEventType() != 1) continue;
+        auto* fp = static_cast<FlowPlan*>(&*flow);
+        const double oh = buffer->getOnHand(fp->getDate(), true);
+        if (oh < minOnhand) minOnhand = oh;
+        if (!producer && fp->getQuantity() > ROUNDING_ERROR) {
+          OperationPlan* plan = fp->getOperationPlan();
+          if (plan && plan->getProposed() &&
+              plan->getQuantity() > ROUNDING_ERROR) {
+            producer = plan;
+            outputPer = fp->getQuantity() / plan->getQuantity();
+          }
+        }
+      }
+      if (minOnhand >= -ROUNDING_ERROR || minOnhand <= -microTol) continue;
+      if (!producer || outputPer <= ROUNDING_ERROR) continue;
+      // Never manufacture a fractional piece to hide a small ledger gap.
+      // Discrete supply is sized and timed above; an outstanding deficit
+      // must remain visible to the material validation.
+      if (productionQuantityUnit(producer->getOperation()) > 0.0) continue;
+      const double deficit = -minOnhand;
+      const double oldQty = producer->getQuantity();
+      producer->setQuantity(oldQty + deficit / outputPer, false, true, true);
+      ++closedMicro;
+      if (getLogLevel() >= 0)
+        logger << "FAS: closed micro material shortage buffer='"
+               << buffer->getName() << "' deficit=" << deficit
+               << " production=" << oldQty << "->" << producer->getQuantity()
+               << '\n';
+    }
+    if (getLogLevel() >= 0 && closedMicro)
+      logger << "FAS: closed " << closedMicro
+             << " micro material shortage(s), tolerance=" << microTol << '\n';
+  }
+
+  // A pegged receipt can be later than other interchangeable supply.
+  // Move only the instantaneous issue and prove every intervening balance.
+  if (!trial && !localRepair) {
+    vector<OperationPlan*> late;
+    for (auto* op : work)
+      if (op && op->getProposed() && op->getOperation() &&
+          op->getOperation()->hasType<OperationDelivery>() && !op->getBatch() &&
+          op->getDemand() && fasIsAlarmDemand(op->getDemand()) &&
+          op->getStart() == op->getEnd() && op->getEnd() > op->getDemand()->getDue())
+        late.push_back(op);
+    stable_sort(late.begin(), late.end(), [](auto* a, auto* b) {
+      return a->getDemand()->getDue() < b->getDemand()->getDue();
+    });
+    for (auto* op : late) {
+      auto* demand = op->getDemand();
+      const Date due = demand->getDue();
+      if (due < Plan::instance().getCurrent()) continue;
+      bool safe = true;
+      for (auto& prior : Demand::all()) {
+        if (prior.getStatus() != Demand::STATUS_OPEN || !fasIsAlarmDemand(&prior) ||
+            prior.getItem() != demand->getItem() || prior.getLocation() != demand->getLocation() ||
+            prior.getBatch() != demand->getBatch() || prior.getDue() >= due) continue;
+        double shipped = 0;
+        for (auto* d : prior.getDelivery())
+          if (d->getEnd() <= due) shipped += d->getQuantity();
+        if (shipped + ROUNDING_ERROR < prior.getQuantity()) { safe = false; break; }
+      }
+      map<Buffer*, double> needs;
+      for (auto f = op->beginFlowPlans(); f != op->endFlowPlans(); ++f)
+        if (f->getQuantity() < -ROUNDING_ERROR && f->getBuffer())
+          needs[f->getBuffer()] -= f->getQuantity();
+      for (const auto& issue : needs) {
+        auto* b = issue.first;
+        if (b->hasType<BufferInfinite>()) continue;
+        if (b->getOnHand(due, true) + ROUNDING_ERROR < issue.second) safe = false;
+        for (auto f = b->getFlowPlans().begin(); safe && f != b->getFlowPlans().end(); ++f) {
+          if (f->getDate() >= op->getEnd()) break;
+          if (f->getDate() > due && f->getQuantity() < 0 &&
+              b->getOnHand(f->getDate(), true) + ROUNDING_ERROR < issue.second)
+            safe = false;
+        }
+      }
+      if (safe && !needs.empty())
+        activeCommands->add(new CommandMoveOperationPlan(op, due, due, -1.0, false, true, false));
+    }
+  }
+
+  for (auto* op : work) {
+    if (!op || !op->getOperation()) continue;
+    const double unit = productionQuantityUnit(op->getOperation());
+    if (unit > 0.0 && fabs(op->getQuantity() / unit -
+                           round(op->getQuantity() / unit)) > ROUNDING_ERROR)
+      throw DataException("按件工单数量不是整数，请重新生成供应计划：" +
+                          op->getReference());
   }
 
   // SolverCreate records capacity shortages encountered while it expands
@@ -2550,6 +2820,7 @@ void SolverFAS::improveJobOrder(
 
   Date best = forwardCompletion;
   if (best == Date::infinitePast) return;
+  FASDeliveryScore bestScore = fasDeliveryScore(best);
   const Date initial = best;
   size_t moves = 0;
   const auto clockStart = chrono::steady_clock::now();
@@ -2563,9 +2834,9 @@ void SolverFAS::improveJobOrder(
     return chrono::steady_clock::now() < deadline;
   };
 
-  const auto evaluate = [&](const vector<OperationPlan*>& trialSeq) -> Date {
+  const auto evaluate = [&](const vector<OperationPlan*>& trialSeq) -> bool {
     CommandManager* manager = activeCommands;
-    if (!manager) return Date::infiniteFuture;
+    if (!manager) return false;
     auto* bookmark = manager->setBookmark();
     overrideJobSequence = trialSeq;
     trialFixedPlans = fixed;
@@ -2589,12 +2860,15 @@ void SolverFAS::improveJobOrder(
     trialTransaction = outerTransaction;
     trialFixedPlans.clear();
     overrideJobSequence.clear();
-    if (reached == Date::infinitePast || !(reached < best)) {
+    const auto candidateScore = fasDeliveryScore(reached);
+    if (reached == Date::infinitePast || !(candidateScore < bestScore)) {
       manager->rollback(bookmark);
       forwardCompletion = best;
-      return reached;
+      return false;
     }
-    return reached;
+    bestScore = candidateScore;
+    best = reached;
+    return true;
   };
 
   // Cheap adjacent-swap pass first (same as Python).
@@ -2605,10 +2879,8 @@ void SolverFAS::improveJobOrder(
       if (!timeLeft()) break;
       vector<OperationPlan*> trial = jobSequence;
       swap(trial[i], trial[i + 1]);
-      const Date reached = evaluate(trial);
-      if (reached < best) {
+      if (evaluate(trial)) {
         jobSequence = trial;
-        best = reached;
         ++moves;
         changed = true;
         break;
@@ -2626,10 +2898,8 @@ void SolverFAS::improveJobOrder(
     OperationPlan* job = trial[i];
     trial.erase(trial.begin() + static_cast<long>(i));
     trial.insert(trial.begin() + static_cast<long>(j), job);
-    const Date reached = evaluate(trial);
-    if (reached < best) {
+    if (evaluate(trial)) {
       jobSequence = trial;
-      best = reached;
       ++moves;
     }
   }
@@ -2641,6 +2911,8 @@ void SolverFAS::improveJobOrder(
                              .count();
     logger << "FAS: job-order improve moves=" << moves
            << " initial=" << initial << " best=" << best
+           << " on-time by day=" << bestScore.full[0] << ','
+           << bestScore.full[1] << ',' << bestScore.full[2]
            << " elapsed=" << elapsed << "s\n";
   }
 }

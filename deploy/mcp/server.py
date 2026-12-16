@@ -236,7 +236,7 @@ def run_reschedule(
     mode: str | None = None,
     solver: str | None = None,
     scheduler: str | None = None,
-    level: str = "auto",
+    level: str | None = None,
     orders: list[dict] | None = None,
     new_orders: list[str] | None = None,
     deleted_orders: list[str] | None = None,
@@ -253,7 +253,7 @@ def run_reschedule(
       2) this tool — validates names, atomically applies pure deletion, and schedules
 
     mode: plan (生产计划, FAS/MRP only) | schedule (生产调度).
-      schedule + order/material → FAS/MRP first, optional scheduler=cp|ga;
+      schedule + order/material → FAS/MRP supply repair, then optional ga|cp;
       schedule + resource-only → ga|cp directly on existing work orders.
     solver/scheduler defaults follow mode+category when omitted.
     category: order|material|resource|all. all combines multiple trigger types.
@@ -262,7 +262,8 @@ def run_reschedule(
     delete captures the resource scope and removes the demand/plan tree;
     change keeps the demand row and replans it.
     new_orders/deleted_orders still work when orders is omitted.
-    Level: auto|1|2|3. Custom reschedule scope is not currently supported.
+    Level: auto|1|2|3, for CP/GA scheduling only. Omit for FAS/MRP supply repair.
+    Custom reschedule scope is not currently supported.
     """
     s = scenario or DEFAULT
     expanded_new = list(new_orders or [])
@@ -292,8 +293,9 @@ def run_reschedule(
     )
     payload = {
         "category": parameters["cp.local_reschedule_type"],
-        "level": parameters["cp.local_reschedule_level"],
     }
+    if level is not None:
+        payload["level"] = parameters["cp.local_reschedule_level"]
     if mode:
         payload["mode"] = mode
     if solver:

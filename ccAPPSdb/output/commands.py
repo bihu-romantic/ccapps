@@ -400,18 +400,25 @@ class ExportProblems(PlanTask):
     export = True
 
     @classmethod
-    def getWeight(cls, **kwargs):
-        if "supply" in os.environ and "noexport" not in os.environ:
-            return 1
-        else:
+    def getWeight(cls, database=DEFAULT_DB_ALIAS, **kwargs):
+        if "noexport" in os.environ:
             return -1
+        if "supply" in os.environ:
+            return 1
+        if "fcst" in os.environ and "ccAPPSdb.forecast" in settings.INSTALLED_APPS:
+            from ccAPPSdb.forecast.commands import CalculateForecast
+
+            return CalculateForecast.getWeight(database=database, **kwargs)
+        return -1
 
     @staticmethod
-    def getData(cluster=-1):
+    def getData(cluster=-1, outliers_only=False):
         import ccAPPS
 
         with_fcst = "ccAPPSdb.forecast" in settings.INSTALLED_APPS
         for i in ccAPPS.problems():
+            if outliers_only and i.name != "outlier":
+                continue
             if isinstance(i.owner, ccAPPS.operationplan):
                 owner = i.owner.operation
             else:
@@ -438,11 +445,18 @@ class ExportProblems(PlanTask):
 
     @classmethod
     def run(cls, cluster=-1, database=DEFAULT_DB_ALIAS, **kwargs):
-        if cluster == -2:
+        if cluster == -2 or "noexport" in os.environ:
             return
-        with connections[database].cursor() as cursor:
+        forecast_only = "supply" not in os.environ
+        if forecast_only and (cluster != -1 or "fcst" not in os.environ):
+            return
+        # A standalone forecast replaces only its own exceptions, atomically.
+        # Supply-only exports preserve them, combined exports truncate upstream.
+        with transaction.atomic(using=database), connections[database].cursor() as cursor:
+            if forecast_only:
+                cursor.execute("delete from out_problem where name = 'outlier'")
             cursor.copy_from(
-                CopyFromGenerator(cls.getData(cluster)),
+                CopyFromGenerator(cls.getData(cluster, outliers_only=forecast_only)),
                 "out_problem",
                 columns=(
                     "entity",

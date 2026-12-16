@@ -1,6 +1,8 @@
 """Shared business operations for the web workspace and MCP adapters."""
 
 from datetime import datetime
+from urllib.parse import quote
+
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Q
@@ -9,6 +11,27 @@ from ccAPPSdb.execute.models import Task
 from ccAPPSdb.execute.management.commands.runworker import launchWorker
 from .workspace import snapshot, PAGES, AGENTS, workspace_catalog
 from .scenario_features import enabled_features
+
+
+def workspace_path(prefix, workspace, page=None):
+    """Entry path used by browser agents: /assistant/workspace/?workspace=…"""
+    path = f"{prefix}/assistant/workspace/?workspace={workspace}"
+    if page:
+        path += f"&page={page}"
+    return path
+
+
+def browser_login_url(public_base, path):
+    """Same pattern as quote: /data/login/?next=/assistant/workspace/%3Fworkspace%3D…"""
+    base = (public_base or "").rstrip("/")
+    if not base:
+        return path
+    if path.startswith("http://") or path.startswith("https://"):
+        from urllib.parse import urlparse
+
+        parsed = urlparse(path)
+        path = parsed.path + (f"?{parsed.query}" if parsed.query else "")
+    return f"{base}/data/login/?next={quote(path, safe='/')}"
 
 OPERATIONS = {
     "forecast": {"name": "生成预测", "page": "forecast", "env": "fcst", "upstream": []},
@@ -59,17 +82,15 @@ def catalog(request):
                     {
                         "key": page,
                         "name": PAGES[page]["name"],
-                        "dashboard_url": request.prefix
-                        + "/assistant/workspace/?page="
-                        + page,
+                        "dashboard_url": workspace_path(
+                            request.prefix, key, page
+                        ),
                     }
                     for page in AGENTS[key]["related_pages"]
                     if page in pages
                 ],
                 **value,
-                "dashboard_url": request.prefix
-                + "/assistant/workspace/?page="
-                + value["page"],
+                "dashboard_url": workspace_path(request.prefix, key),
             }
             for key, value in OPERATIONS.items()
             if key in selected and request.user.has_perm(PAGES[value["page"]]["permission"])
@@ -89,7 +110,7 @@ def read_results(request, key):
             page = "distribution"
     result = snapshot(request, page, require_experiment=False)
     result["operation"] = key
-    result["dashboard_url"] = request.prefix + "/assistant/workspace/?page=" + page
+    result["dashboard_url"] = workspace_path(request.prefix, key, page)
     result["result_scope"] = "当前有效业务结果；尚未提供按任务保存的历史结果版本。"
     return result
 
@@ -177,7 +198,7 @@ def submit(request, key, options=None):
         "operation": key,
         "task_id": task.id,
         "status": task.status,
-        "dashboard_url": request.prefix + "/assistant/workspace/?page=" + info["page"],
+        "dashboard_url": workspace_path(request.prefix, key),
     }
 
 

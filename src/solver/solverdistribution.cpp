@@ -29,22 +29,6 @@ double compatibleMultiple(double route, double configured) {
   return larger;
 }
 
-bool isPurchaseOrDistribution(const Operation* oper) {
-  if (!oper) return false;
-  if (oper->hasType<OperationItemSupplier, OperationItemDistribution>())
-    return true;
-  if (oper->hasType<OperationAlternate, OperationSplit>()) {
-    bool any = false;
-    for (auto& sub : oper->getSubOperations()) {
-      if (!sub->getPriority()) continue;
-      any = true;
-      if (!isPurchaseOrDistribution(sub->getOperation())) return false;
-    }
-    return any;
-  }
-  return false;
-}
-
 }  // namespace
 
 void SolverDistribution::setRebalancePartCost(double value) {
@@ -76,15 +60,6 @@ void SolverDistribution::loadRebalanceThresholds(const std::string& connection) 
     if (rows.getValueString(row,0)=="distribution.rebalancing_part_cost_threshold") setRebalancePartCost(value);
     else setRebalanceTotalCost(value);
   }
-}
-
-void SolverDistribution::setBomMode(const string& value) {
-  string mode = value;
-  for (char& c : mode) c = static_cast<char>(::tolower(c));
-  if (mode != "skip" && mode != "mrp_fallback" && mode != "forbid")
-    throw DataException(
-        "bomMode must be skip, mrp_fallback or forbid");
-  bomMode = mode;
 }
 
 double SolverDistribution::roundLot(double qty, double minimum, double multiple,
@@ -139,7 +114,7 @@ std::map<Date,double> SolverDistribution::projectedEvents(const Node& node) {
   for (const Period& period:node.periods) {
     double local=period.demand;
     if (!period.demands.empty()) {
-      local=0;
+      local=period.history;
       for (const Demand* demand:period.demands)
         local+=max(0.0,demand->getQuantity()-demand->getPlannedQuantity());
     }
@@ -196,7 +171,7 @@ double SolverDistribution::capacityAvailable(const Node& node, Date receipt) {
     // demand can free additional space before a future receipt.
     double pending=period.demand;
     if (!period.demands.empty()) {
-      pending=0;
+      pending=period.history;
       for (const Demand* demand:period.demands)
         pending+=max(0.0,demand->getQuantity()-demand->getPlannedQuantity());
     }
@@ -283,18 +258,29 @@ double SolverDistribution::bufferMaximumAt(Buffer* buffer, Date when) {
   return buffer->getMaximum();
 }
 
-bool SolverDistribution::isManufacturingBuffer(Buffer* buffer) {
-  if (!buffer) return false;
-  Operation* oper = buffer->getProducingOperation();
-  if (!oper) return false;
-  if (isPurchaseOrDistribution(oper)) return false;
-  // Any consuming flow on the producing operation implies a BOM / process.
-  for (auto& flow : oper->getFlows())
-    if (flow.isConsumer()) return true;
-  // Explicit manufacturing-style operations without purchase/distribution.
-  if (oper->hasType<OperationFixedTime, OperationTimePer, OperationRouting>())
-    return true;
+// Decide once for the whole network. Generated purchasing, transport,
+// inventory and delivery operations must never trigger manufacturing.
+bool SolverDistribution::hasManufacturing() {
+  const Date current = Plan::instance().getCurrent();
+  for (auto& op : Operation::all()) {
+    if (op.getHidden() || op.getPriority() <= 0 || op.getEffectiveEnd() <= current ||
+        op.hasType<OperationItemSupplier, OperationItemDistribution>() ||
+        op.hasType<OperationInventory, OperationDelivery>())
+      continue;
+    if (op.getItem() || op.hasType<OperationRouting>()) return true;
+    for (auto& flow : op.getFlows())
+      if (flow.isProducer()) return true;
+  }
   return false;
+}
+
+PyObject* SolverDistribution::requiresMRP(PyObject*, PyObject*) {
+  try {
+    return PyBool_FromLong(hasManufacturing());
+  } catch (...) {
+    PythonType::evalException();
+    return nullptr;
+  }
 }
 
 SolverDistribution::Period& SolverDistribution::ensurePeriod(Node& node,
@@ -355,8 +341,6 @@ void SolverDistribution::collectNodes(std::map<NodeKey, Node>& nodes) const {
         node.stock[flow->getDate()] += flow->getQuantity();
     }
     node.ss = safetyStockAt(buffer, current);
-    buffer->getProducingOperation();
-    node.manufacturing = isManufacturingBuffer(buffer);
     auto inserted = nodes.emplace(key, node);
     return &inserted.first->second;
   };
@@ -373,12 +357,29 @@ void SolverDistribution::collectNodes(std::map<NodeKey, Node>& nodes) const {
     Item* item = demand->getItem();
     Location* location = demand->getLocation();
     if (!item || !location) continue;
+    if (demand->getType().type == "demand_forecastbucket") {
+      auto source = distributionDemands.find({item->getName(), location->getName()});
+      if (source != distributionDemands.end() && !source->second.use_forecast) continue;
+    }
     Node* node = ensure(item, location);
     if (!node) continue;
     Period& period = ensurePeriod(*node, demand->getDue());
     period.demand += open;
     period.demands.push_back(&*demand);
-    node->demands.push_back(&*demand);
+  }
+
+  for (const auto& point : distributionDemands) {
+    if (point.second.history.empty()) continue;
+    auto* item = Item::find(point.first.first);
+    auto* location = Location::find(point.first.second);
+    if (!item || !location) continue;
+    auto* node = ensure(item, location);
+    if (!node) continue;
+    for (const auto& day : point.second.history) {
+      auto& period = ensurePeriod(*node, day.first);
+      period.history = day.second;
+      period.demand += day.second;
+    }
   }
 
   for (const auto& policy : inventoryPolicies) {
@@ -487,7 +488,7 @@ void SolverDistribution::prepareInventoryPolicies(std::map<NodeKey, Node>& nodes
   for (auto& entry : nodes) {
     Node& node = entry.second;
     auto found = inventoryPolicies.find({entry.first.item->getName(), entry.first.location->getName()});
-    if (found == inventoryPolicies.end() || found->second.params.mrp || node.manufacturing || !node.buffer ||
+    if (found == inventoryPolicies.end() || found->second.params.mrp || !node.buffer ||
         node.buffer->getMinimumCalendar() || node.buffer->getMaximumCalendar()) continue;
     node.inventory_policy = true;
     node.policy = found->second;
@@ -529,7 +530,7 @@ void SolverDistribution::rollupNeeds(std::map<NodeKey, Node>& nodes,
   for (short level = 0; level <= max_level; ++level) {
     for (auto& entry : nodes) {
       Node& dest = entry.second;
-      if (dest.level != level || dest.manufacturing) continue;
+      if (dest.level != level) continue;
       netNode(dest);
       auto found = inbound.find(entry.first);
       if (found == inbound.end() || found->second.empty()) continue;
@@ -570,7 +571,7 @@ void SolverDistribution::createPurchases(
 
   for (auto& entry : nodes) {
     Node& node = entry.second;
-    if (has_inbound.count(&node) || node.manufacturing) continue;
+    if (has_inbound.count(&node)) continue;
     netNode(node);
     Item* item = node.key.item;
     Location* location = node.key.location;
@@ -642,7 +643,7 @@ void SolverDistribution::allocateDownstream(
   for (short level = max_level; level >= 0; --level) {
     for (auto& entry : nodes) {
       Node& origin = entry.second;
-      if (origin.level != level || origin.manufacturing) continue;
+      if (origin.level != level) continue;
       auto found = outbound.find(entry.first);
       if (found == outbound.end()) continue;
       std::vector<Date> dues;
@@ -683,7 +684,7 @@ void SolverDistribution::allocateDownstream(
           double total_need = 0.0;
           for (const Edge* edge : found->second) {
             Node& dest = nodes.at(edge->destination);
-            if (dest.manufacturing || (dest.inventory_policy && !dest.policy.isReviewDay(ship_date))) continue;
+            if (dest.inventory_policy && !dest.policy.isReviewDay(ship_date)) continue;
             if (dest.inventory_policy) netNode(dest);
             for (Period& period : dest.periods) {
               double need = period.need - period.allocated;
@@ -749,7 +750,6 @@ void SolverDistribution::allocateDownstream(
 void SolverDistribution::createDeliveries(std::map<NodeKey, Node>& nodes) const {
   for (auto& entry : nodes) {
     Node& node = entry.second;
-    if (node.manufacturing) continue;
     for (Period& period : node.periods) {
       stable_sort(period.demands.begin(), period.demands.end(), [](const Demand* a, const Demand* b) {
         if (a->getPriority() != b->getPriority()) return a->getPriority() < b->getPriority();
@@ -860,8 +860,7 @@ void SolverDistribution::rebalanceInventory(
     if (origin_it == nodes.end() || dest_it == nodes.end()) continue;
     Node& origin = origin_it->second;
     Node& dest = dest_it->second;
-    if (!origin.buffer || !dest.buffer || origin.manufacturing ||
-        dest.manufacturing)
+    if (!origin.buffer || !dest.buffer)
       continue;
     if (targetOf(origin) <= ROUNDING_ERROR) continue;
     double move = min(excessOf(origin), gapOf(dest,current+edge->leadtime));
@@ -881,7 +880,7 @@ void SolverDistribution::rebalanceInventory(
     if (dest_it == nodes.end() || origin_it == nodes.end()) continue;
     Node& dest = dest_it->second;
     Node& origin = origin_it->second;
-    if (!dest.buffer || !origin.buffer || dest.manufacturing) continue;
+    if (!dest.buffer || !origin.buffer) continue;
     if (targetOf(dest) <= ROUNDING_ERROR) continue;
     double excess = excessOf(dest);
     if (excess <= ROUNDING_ERROR) continue;
@@ -902,7 +901,7 @@ void SolverDistribution::pushExcessInventory(
 
   for (auto& entry : nodes) {
     Node& origin = entry.second;
-    if (!origin.buffer || origin.manufacturing) continue;
+    if (!origin.buffer) continue;
     if (!origin.buffer->getBoolProperty("push_mode", false)) continue;
 
     double excess = protectedSurplus(origin,current);
@@ -950,59 +949,23 @@ void SolverDistribution::pushExcessInventory(
   }
 }
 
-void SolverDistribution::fallbackManufacturing(
-    std::map<NodeKey, Node>& nodes) const {
-  if (bomMode == "skip") return;
-
-  std::vector<Demand*> leftover;
-  size_t mfg_nodes = 0;
-  for (auto& entry : nodes) {
-    if (!entry.second.manufacturing) continue;
-    ++mfg_nodes;
-    for (Demand* demand : entry.second.demands) {
-      double open = demand->getQuantity() - demand->getPlannedQuantity();
-      if (open > ROUNDING_ERROR) leftover.push_back(demand);
-    }
-  }
-  if (!mfg_nodes) return;
-
-  if (bomMode == "forbid") {
-    string msg =
-        "Distribution solver found manufacturing/BOM buffers; set "
-        "bomMode=mrp_fallback or use plan.solver=mrp/fas";
-    if (getLogLevel() >= 0) logger << "Error: " << msg << '\n';
-    throw DataException(msg);
-  }
-
-  // mrp_fallback
-  if (leftover.empty()) {
+void SolverDistribution::solve(void*) {
+  // Direct engine callers use the same rule as runplan. Delegate before
+  // changing any plans, so MRP sees the original downstream demands.
+  if (hasManufacturing()) {
     if (getLogLevel() > 0)
-      logger << "Distribution: " << mfg_nodes
-             << " manufacturing buffers, no open demand left for MRP\n";
+      logger << "Manufacturing detected: planning entire network with MRP\n";
+    SolverCreate mrp;
+    mrp.setConstraints(getConstraints());
+    mrp.setPlanType(getPlanType());
+    mrp.setLogLevel(getLogLevel());
+    mrp.setErasePreviousFirst(getErasePreviousFirst());
+    mrp.solve();
     return;
   }
   if (getLogLevel() > 0)
-    logger << "Distribution: MRP fallback for " << leftover.size()
-           << " demands on " << mfg_nodes << " manufacturing buffers\n";
-
-  short expandConstraints =
-      getConstraints() ? getConstraints()
-                       : static_cast<short>(SolverCreate::CAPACITY |
-                                            SolverCreate::FENCE |
-                                            SolverCreate::MFG_LEADTIME |
-                                            SolverCreate::PO_LEADTIME);
-  mrpExpander.setConstraints(expandConstraints);
-  mrpExpander.setPlanType(getPlanType());
-  mrpExpander.setLogLevel(getLogLevel());
-  mrpExpander.setErasePreviousFirst(false);
-  mrpExpander.planSelectedDemands(leftover);
-}
-
-void SolverDistribution::solve(void*) {
-  if (getLogLevel() > 0)
     logger << "Start distribution solver"
-           << (fairShare ? " (fair share on)" : " (fair share off)")
-           << " bomMode=" << bomMode << '\n';
+           << (fairShare ? " (fair share on)" : " (fair share off)") << '\n';
 
   // Validate topology before erasing an existing plan.
   std::vector<Edge> edges;
@@ -1018,6 +981,7 @@ void SolverDistribution::solve(void*) {
   const auto& connection = Plan::instance().getDBconnection();
   if (!connection.empty()) {
     inventoryPolicies = loadInventoryReplenishmentPolicies(connection, Plan::instance().getCurrent());
+    distributionDemands = loadDistributionDemands(connection, Plan::instance().getCurrent());
     loadRebalanceThresholds(connection);
   }
   if (getLogLevel() > 0)
@@ -1045,14 +1009,6 @@ void SolverDistribution::solve(void*) {
     return;
   }
 
-  if (bomMode == "forbid") {
-    for (auto& entry : nodes)
-      if (entry.second.manufacturing)
-        throw DataException(
-            "Distribution solver found manufacturing/BOM buffers; set "
-            "bomMode=mrp_fallback or use plan.solver=mrp/fas");
-  }
-
   computeLevels(nodes, edges);
   prepareInventoryPolicies(nodes);
 
@@ -1070,7 +1026,39 @@ void SolverDistribution::solve(void*) {
   allocateDownstream(nodes, edges);
   createDeliveries(nodes);
   pushExcessInventory(nodes, edges);
-  fallbackManufacturing(nodes);
+
+  // Publish the same safety levels used in netting to the plan timeline.
+  // This changes neither buffer master data nor explicit min/max calendars.
+  for (auto& entry : nodes) {
+    Node& node = entry.second;
+    if (!node.inventory_policy) continue;
+    auto& timeline = node.buffer->getFlowPlans();
+    const Date current = Plan::instance().getCurrent();
+    Date horizon = current;
+    // A repeated solve can have minimum events from the previous policy.
+    for (auto it = timeline.begin(); it != timeline.end();) {
+      auto* event = &*it;
+      ++it;
+      if (event->getEventType() == 3) {
+        timeline.erase(event);
+        delete event;
+      } else if (event->getDate() < Date::infiniteFuture) {
+        horizon = max(horizon, event->getDate());
+      }
+    }
+    node.buffer->setMinimum(node.ss);
+    if (!node.policy.recalculate || node.policy.weekdays == 127) continue;
+    double previous = node.ss;
+    Date day(current.toString("%Y-%m-%d").c_str(), "%Y-%m-%d");
+    const Duration oneDay(86400L);
+    for (day += oneDay; day <= horizon; day += oneDay) {
+      if (!node.policy.isReviewDay(day)) continue;
+      double safety = node.policy.levelsAt(day).ss;
+      if (fabs(safety - previous) <= ROUNDING_ERROR) continue;
+      timeline.insert(new Buffer::flowplanlist::EventMinQuantity(day, &timeline, safety));
+      previous = safety;
+    }
+  }
 
   if (getLogLevel() > 0) {
     size_t unmet = 0;
@@ -1111,19 +1099,18 @@ int SolverDistribution::initialize() {
       &SolverDistribution::getRebalancePartCost,&SolverDistribution::setRebalancePartCost);
   fields->addDoubleField<SolverDistribution>(Keyword::find("rebalanceTotalCost"),
       &SolverDistribution::getRebalanceTotalCost,&SolverDistribution::setRebalanceTotalCost);
-  fields->addStringRefField<SolverDistribution>(
-      Keyword::find("bomMode"), &SolverDistribution::getBomMode,
-      &SolverDistribution::setBomMode);
   Solver::registerFields<SolverDistribution>(fields);
 
   auto& x = PythonExtension<SolverDistribution>::getPythonType();
   x.setName("solver_distribution");
   x.setDoc(
       "Time-phased distribution solver with fair share, rebalance, push "
-      "and MRP fallback");
+      "and whole-network MRP for manufacturing");
   x.supportgetattro();
   x.supportsetattro();
   x.supportcreate(SolverDistribution::create);
+  x.addMethod("requires_mrp", SolverDistribution::requiresMRP, METH_NOARGS,
+              "whether the loaded model requires manufacturing");
   x.addMethod("solve", Solver::solve, METH_NOARGS, "run distribution solver");
   x.addMethod("commit", SolverDistribution::commit, METH_NOARGS,
               "commit distribution plan (no-op; plans activate during solve)");

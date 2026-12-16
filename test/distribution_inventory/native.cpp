@@ -62,7 +62,6 @@ double planned(const std::string& kind, Date* earliest = nullptr) {
 }
 void solve(SolverDistribution& solver) {
   solver.setLogLevel(0);
-  solver.setBomMode("skip");
   solver.setRebalance(false);
   solver.setPushExcess(false);
   solver.solve();
@@ -301,6 +300,17 @@ int main(int argc, char** argv) {
         model(0,false,confirmed(50));p.params.order_multiple=12;p.params.storage_capacity=100;
       }
       else if (name == "mrp_policy") { model(120); p.params.mrp=true; }
+      else if (name == "alert_minimum" || name == "alert_calendar") {
+        model(90, false, demand(10, "2026-11-25"));
+        Buffer::find("I @ DC")->setMinimum(150);
+        if (name == "alert_calendar") {
+          p.weekdays = (1u << 1) | (1u << 4);
+          p.recalculate = true;
+          p.mean = 0;
+          p.deviation = 2;
+          p.cost = 10;
+        }
+      }
       else if (name == "below") { model(90); }
       else if (name == "above") { model(120); }
       else if (name == "onorder") { model(60,false,confirmed(50)); }
@@ -325,12 +335,22 @@ int main(int argc, char** argv) {
       else throw std::runtime_error("Unknown test " + name);
       solver.setInventoryPolicy("I",(name == "push_consumed_capacity" || name == "rebalance_calendar" || name == "distribution" || name == "network_policies" || name == "network_policy_purchase" || name == "distribution_batches") ? "SHOP" : "DC",p);
       if (name=="push_consumed_capacity") {
-        solver.setLogLevel(0);solver.setBomMode("skip");solver.setRebalance(false);solver.setPushExcess(true);solver.solve();
+        solver.setLogLevel(0);solver.setRebalance(false);solver.setPushExcess(true);solver.solve();
       }
       else if (name=="rebalance_calendar") {
-        solver.setLogLevel(0);solver.setBomMode("skip");solver.setRebalance(true);solver.setPushExcess(false);solver.solve();
+        solver.setLogLevel(0);solver.setRebalance(true);solver.setPushExcess(false);solver.solve();
       } else solve(solver);
-      if (name=="push_consumed_capacity") {
+      if (name == "alert_minimum" || name == "alert_calendar") {
+        auto* buffer = Buffer::find("I @ DC");
+        solve(solver);
+        for (int i = 0; i < 14; ++i) {
+          Date day = Plan::instance().getCurrent() + Duration(i * 86400L);
+          close(buffer->getFlowPlans().getMin(day), p.levelsAt(day).ss,
+                "shortage threshold follows the dated distribution safety stock");
+        }
+        close(planned("PO"), 0, "obsolete minimum must not generate replenishment");
+      }
+      else if (name=="push_consumed_capacity") {
         close(planned("DO"),20,"fulfilled demand must not create phantom storage headroom");
         check(Buffer::find("I @ SHOP")->getOnHand(Date("2026-11-17T00:00:00"))<=50+1e-5,"actual stock cannot exceed capacity after push");
         for (auto& operation:Operation::all()) if (operation.hasType<OperationItemDistribution>())

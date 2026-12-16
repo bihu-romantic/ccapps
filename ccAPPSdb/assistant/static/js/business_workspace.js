@@ -1,16 +1,48 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id),pages=JSON.parse($('business-pages').textContent),groups=JSON.parse($('business-workspaces').textContent);
 const locationUrl=new URL(location.href),prefix=location.pathname.replace(/\/assistant\/workspace\/$/,''),frame=$('business-frame');
+const requestedWorkspaceParam=locationUrl.searchParams.get('workspace');
+const knownAgents=['quote','forecast','inventory','supply','schedule'];
+const requestedAgent=knownAgents.find(key=>key===requestedWorkspaceParam)||null;
+const agentEntry=requestedAgent&&groups[requestedAgent]?requestedAgent:null;
+const agentUnavailable=!!requestedAgent&&!groups[requestedAgent];
+const quoteEntry=agentEntry==='quote';
+const AGENT_NAMES={quote:'智能报价',forecast:'需求预测',inventory:'库存管理',supply:'生产计划',schedule:'排产调度'};
 const visibilityStorageKey='ccapps.workspace.visibility.'+(document.body.dataset.userId||'current');let savedVisibility={};try{savedVisibility=JSON.parse(localStorage.getItem(visibilityStorageKey)||'{}')||{};}catch(_){}
 function saveVisibility(){try{localStorage.setItem(visibilityStorageKey,JSON.stringify({nav:showNav,data:showData}));}catch(_){}}
 let executionStep=['forecast','inventory','supply','schedule'].includes(locationUrl.searchParams.get('step'))?locationUrl.searchParams.get('step'):null;let workspace='overview',page=null,showNav=savedVisibility.nav===true,showData=savedVisibility.data===true;
 $('business-nav').textContent=showNav?'隐藏导航栏':'显示导航栏';$('business-data').textContent=showData?'隐藏数据管理':'显示数据管理';
+if(requestedAgent){
+ // MCP deep-link: scenario stays switchable; agent list is locked to this agent.
+ showNav=false;showData=false;
+ for(const id of ['business-nav','business-data']){const el=$(id);if(el)el.hidden=true;}
+ if(quoteEntry){const el=$('business-execution-panel');if(el)el.hidden=true;}
+ if(agentEntry&&['forecast','inventory','supply','schedule'].includes(agentEntry))executionStep=agentEntry;
+ document.querySelectorAll('[data-workspace]').forEach(button=>{
+  button.hidden=button.dataset.workspace!==requestedAgent;
+ });
+}
+function showBlank(agent){
+ const blank=$('business-blank');
+ if(blank)blank.hidden=false;
+ frame.hidden=true;frame.removeAttribute('src');
+ if($('business-open'))$('business-open').hidden=true;
+ workspace=agent||workspace;page=null;
+ document.body.dataset.assistantAgent=workspace;
+ if($('workspace-current'))$('workspace-current').textContent=AGENT_NAMES[workspace]||workspace;
+ document.querySelectorAll('[data-workspace]').forEach(button=>button.toggleAttribute('aria-current',button.dataset.workspace===workspace));
+ if($('business-current'))$('business-current').textContent='选择页面';
+ if($('business-execution-panel'))$('business-execution-panel').hidden=true;
+ if($('business-dropdown')){for(const button of $('business-dropdown').querySelectorAll('[data-business-page]'))button.hidden=true;}
+ updateUrl();
+}
+function hideBlank(){const blank=$('business-blank');if(blank)blank.hidden=true;}
 function updateUrl(){const url=new URL(location.href);url.searchParams.set('workspace',workspace);if(page)url.searchParams.set('page',page);else url.searchParams.delete('page');if(page==='execute'&&executionStep)url.searchParams.set('step',executionStep);else url.searchParams.delete('step');history.replaceState(null,'',url.pathname+url.search);}
 function menu(){const related=(workspace==='overview'?['home','quotation','quote','execute','forecast','forecast_report','inventory','stock','routes','plan_editor','supply','workorder','purchase','distribution','schedule','resource_orders','resources','parameters'].filter(key=>pages[key]):(groups[workspace]?.pages||[])).filter((key,index,keys)=>keys.findIndex(other=>pages[other].path===pages[key].path)===index);const buttons=[...document.querySelectorAll('[data-business-page]')];for(const key of related){const button=buttons.find(button=>button.dataset.businessPage===key);if(button)button.parentElement.appendChild(button);}buttons.forEach(button=>{button.hidden=!related.includes(button.dataset.businessPage);button.toggleAttribute('aria-current',button.dataset.businessPage===page);});for(const option of $('business-choice').options)option.hidden=!related.includes(option.value);const actions=[...document.querySelectorAll('[data-execute-step]')];actions.forEach(button=>button.hidden=workspace!=='overview'&&button.dataset.executeStep!==workspace);if($('business-execute')){const visible=actions.filter(button=>!button.hidden);const quoteMode=workspace==='quote';if($('business-execution-panel')){$('business-execution-panel').hidden=!visible.length&&!quoteMode;$('business-execution-panel-label').textContent=quoteMode?'':'▶ 执行';$('business-execution-panel').querySelector('summary').setAttribute('aria-disabled',String(quoteMode));if(quoteMode)$('business-execution-panel').open=false;}$('business-execute').hidden=!visible.length&&!quoteMode;$('business-execute-label').hidden=!visible.length&&!quoteMode;const summary=$('business-execute').querySelector('summary');summary.setAttribute('aria-disabled',String(quoteMode));summary.title=quoteMode?'请在订单报价页面操作询期和报价':'';if(quoteMode)$('business-execute').open=false;const chosen=visible.find(button=>button.dataset.executeStep===executionStep);$('business-execute-current').textContent=quoteMode?'':chosen?.textContent||'选择执行项';$('business-run-button').hidden=quoteMode||!visible.length;$('business-run-button').disabled=executionBusy||!chosen;if($('business-run-settings')){$('business-run-settings').hidden=quoteMode||!['supply','schedule'].includes(executionStep);if($('business-run-settings').hidden)$('business-run-settings').open=false;}}}
 function pageLabel(key){return key==='parameters'||key.endsWith('_parameters')?'参数配置':pages[key].name;}
-function openPage(key){if(!pages[key])return;const target=prefix+pages[key].path+(key==='execute'&&executionStep?'&workspace_step='+executionStep:'');if(page===key&&frame.getAttribute('src')===target){$('business-current').textContent=pageLabel(key);menu();updateUrl();return;}page=key;$('business-choice').value=key;$('business-current').textContent=pageLabel(key);frame.dataset.workspaceVisibility=visibilityCss();frame.style.visibility='hidden';frame.hidden=false;frame.src=target;$('business-open').href=frame.src;$('business-open').hidden=false;document.title=pages[key].name+' · '+scenario();menu();updateUrl();}
+function openPage(key){if(!pages[key])return;hideBlank();const target=prefix+pages[key].path+(key==='execute'&&executionStep?'&workspace_step='+executionStep:'');if(page===key&&frame.getAttribute('src')===target){$('business-current').textContent=pageLabel(key);menu();updateUrl();return;}page=key;$('business-choice').value=key;$('business-current').textContent=pageLabel(key);frame.dataset.workspaceVisibility=visibilityCss();frame.style.visibility='hidden';frame.hidden=false;frame.src=target;$('business-open').href=frame.src;$('business-open').hidden=false;document.title=pages[key].name+' · '+scenario();menu();updateUrl();}
 function scenario(){return prefix.replace(/^\//,'')||'default';}
-function selectWorkspace(key,requested){if(['supply_dashboard','schedule_dashboard'].includes(requested))requested='home';if(key!=='overview'&&!groups[key])key='overview';if(workspace!==key)executionStep=null;workspace=key;document.body.dataset.assistantAgent=key;$('workspace-current').textContent=key==='overview'?'总览':groups[key].name;document.querySelectorAll('[data-workspace]').forEach(button=>button.toggleAttribute('aria-current',button.dataset.workspace===key));if(key==='overview'){if(['supply_dashboard','schedule_dashboard'].includes(requested))requested='home';const target=pages[requested]?requested:'home';if(pages[target])openPage(target);}else{const allowed=groups[key].pages.includes(requested)||requested===key+'_parameters'||requested==='parameters'||requested==='execute';const target=pages[requested]&&allowed?requested:groups[key].main;openPage(target);}}
+function selectWorkspace(key,requested){if(['supply_dashboard','schedule_dashboard'].includes(requested))requested='home';if(key!=='overview'&&!groups[key]){if(knownAgents.includes(key)){showBlank(key);return;}key='overview';}hideBlank();if(workspace!==key)executionStep=key!=='overview'&&['forecast','inventory','supply','schedule'].includes(key)?key:null;workspace=key;document.body.dataset.assistantAgent=key;$('workspace-current').textContent=key==='overview'?'总览':groups[key].name;document.querySelectorAll('[data-workspace]').forEach(button=>button.toggleAttribute('aria-current',button.dataset.workspace===key));if(key==='overview'){if(['supply_dashboard','schedule_dashboard'].includes(requested))requested='home';const target=pages[requested]?requested:'home';if(pages[target])openPage(target);}else{const allowed=groups[key].pages.includes(requested)||requested===key+'_parameters'||requested==='parameters'||requested==='execute';const target=pages[requested]&&allowed?requested:groups[key].main;openPage(target);}}
 $('business-choice').addEventListener('change',()=>openPage($('business-choice').value));
 function inferWorkspace(key){if(['home','parameters','execute'].includes(key))return 'overview';return Object.keys(groups).find(name=>groups[name].main===key)||Object.keys(groups).find(name=>groups[name].pages.includes(key))||Object.keys(groups)[0]||'overview';}
 document.querySelectorAll('[data-business-page]').forEach(button=>button.addEventListener('click',()=>{openPage(button.dataset.businessPage);$('business-dropdown').open=false;}));
@@ -41,7 +73,10 @@ function applyVisibility(){frame.dataset.workspaceVisibility=visibilityCss();try
 $('business-nav').addEventListener('click',()=>{showNav=!showNav;saveVisibility();$('business-nav').textContent=showNav?'隐藏导航栏':'显示导航栏';applyVisibility();});
 $('business-data').addEventListener('click',()=>{showData=!showData;saveVisibility();$('business-data').textContent=showData?'隐藏数据管理':'显示数据管理';applyVisibility();if(showData){try{const icon=frame.contentDocument.querySelector('#activity-bar .activity-icon.has-panel');if(icon&&!icon.classList.contains('active'))icon.click();}catch(_){}}});frame.addEventListener('load',()=>{applyVisibility();frame.style.visibility='visible';try{const current=new URL(frame.contentWindow.location.href);const matches=key=>{const target=new URL(prefix+pages[key].path,location.origin);return target.pathname===current.pathname&&[...target.searchParams].every(([name,value])=>current.searchParams.get(name)===value);};if(page&&matches(page))return;const found=Object.keys(pages).find(matches);if(found&&found!==page){page=found;$('business-choice').value=found;$('business-current').textContent=pageLabel(found);$('business-open').href=current.href;menu();updateUrl();}}catch(_){}});
 window.addEventListener('message',event=>{if(event.origin!==location.origin||event.source!==frame.contentWindow||event.data?.type!=='business-page-location')return;try{const url=new URL(event.data.url);if(url.origin===location.origin&&url.pathname===prefix+'/data/common/parameter/')$('business-open').href=url.href;}catch(_){}});
-const requested=locationUrl.searchParams.get('page'),requestedWorkspace=locationUrl.searchParams.get('workspace');selectWorkspace(requestedWorkspace||(pages[requested]?inferWorkspace(requested):'overview'),requested);
+const requested=locationUrl.searchParams.get('page'),requestedWorkspace=requestedWorkspaceParam;
+if(agentUnavailable)showBlank(requestedAgent);
+else selectWorkspace(agentEntry||requestedWorkspace||(pages[requested]?inferWorkspace(requested):'overview'),requested);
+if(quoteEntry&&$('business-execution-panel'))$('business-execution-panel').hidden=true;
 if($('scenario-features-open')){
  const dialog=$('scenario-features-dialog'),message=$('scenario-features-message'),save=$('scenario-features-save');
  let revision=null,loaded=false;

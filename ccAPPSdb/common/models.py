@@ -292,6 +292,15 @@ class Parameter(AuditModel):
 
     def clean(self):
         super().clean()
+        if self.name == "plan.allow_qty_change":
+            value = str(self.value or "false").strip().lower()
+            aliases = {
+                "1": "true", "true": "true", "yes": "true", "on": "true",
+                "0": "false", "false": "false", "no": "false", "off": "false",
+            }
+            if value not in aliases:
+                raise ValidationError({"value": "请输入true或false。"})
+            self.value = aliases[value]
         demand_parameters = {
             'inventoryplanning.demand_mode': (0, 3, True),
             'inventoryplanning.order_coverage_days': (1, 3650, True),
@@ -344,6 +353,7 @@ class Parameter(AuditModel):
             "inventoryplanning.plan_horizon_days", "assistant.workspace.enabled_features",
             "inventoryplanning.demand_mode", "inventoryplanning.order_coverage_days",
             "inventoryplanning.order_check_days", "inventoryplanning.order_volume_ratio",
+            "plan.allow_qty_change",
         ):
             self.clean()
         restart_webserver = False

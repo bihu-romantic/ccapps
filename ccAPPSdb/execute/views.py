@@ -723,15 +723,6 @@ def _reschedule_values(body):
     }.get(category, category)
     if category not in ("order", "material", "resource", "all"):
         raise ValidationError("category must be order, material, resource, or all")
-    level = str(body.get("level") or "auto").strip().lower()
-    level = {"l1": "1", "l2": "2", "l3": "3"}.get(level, level)
-    if level not in ("auto", "1", "2", "3"):
-        raise ValidationError("level must be auto, 1, 2, or 3; custom is not supported yet")
-    if any(key in body for key in ("scope", "scope_base", "relax")):
-        raise ValidationError(
-            "custom reschedule scope is not supported yet; use level auto, 1, 2, or 3"
-        )
-
     def names(key):
         value = body.get(key) or []
         if isinstance(value, str):
@@ -828,8 +819,8 @@ def _reschedule_values(body):
 
     # Policy:
     #   plan      → always FAS/MRP (order/material/resource supply repair)
-    #   schedule  → order/material: FAS/MRP first, optional CP/GA follow-up;
-    #               resource-only with existing work orders: CP/GA directly
+    #   schedule  → pure resource: direct cp|ga on existing work orders;
+    #               order/material: fas|mrp supply repair, then optional ga|cp
     if mode == "plan":
         if solver in ("cp", "ga"):
             raise ValidationError(
@@ -844,40 +835,67 @@ def _reschedule_values(body):
             solver = "mrp"
         elif solver not in ("fas", "mrp"):
             raise ValidationError("mode=plan only allows solver fas or mrp")
+    elif resource_only:
+        if solver == "ga" and scheduler == "cp" or solver == "cp" and scheduler == "ga":
+            raise ValidationError("CP and GA cannot both be selected for one schedule request")
+        if solver_omitted:
+            solver = scheduler or "ga"
+        elif solver in ("fas", "mrp"):
+            raise ValidationError(
+                "mode=schedule with resource-only triggers requires solver ga or cp; "
+                "existing work orders are resequenced directly"
+            )
+        if solver not in ("cp", "ga"):
+            raise ValidationError(
+                "mode=schedule resource-only solver must be cp or ga"
+            )
+        scheduler = ""
     else:
-        if resource_only:
-            if solver_omitted:
-                solver = scheduler or "ga"
-            elif solver in ("fas", "mrp"):
+        # Order/material (or mixed with resources): supply first, then optional schedule.
+        if solver == "ga" and scheduler == "cp" or solver == "cp" and scheduler == "ga":
+            raise ValidationError("CP and GA cannot both be selected for one schedule request")
+        if solver_omitted:
+            solver = "fas"
+        elif solver in ("ga", "cp"):
+            if not scheduler:
+                scheduler = solver
+            elif scheduler != solver:
                 raise ValidationError(
-                    "mode=schedule with resource-only triggers requires solver ga or cp; "
-                    "existing work orders are resequenced directly"
+                    f"when solver is {solver} under mode=schedule order/material, "
+                    "scheduler must match or be omitted"
                 )
-            if solver not in ("cp", "ga"):
-                raise ValidationError(
-                    "mode=schedule resource-only solver must be cp or ga"
-                )
-            scheduler = ""
-        else:
-            # Order/material (or mixed with resources): supply first, then optional schedule.
-            if solver_omitted:
-                solver = "fas"
-            elif solver in ("cp", "ga"):
-                if not scheduler:
-                    scheduler = solver
-                elif scheduler != solver:
-                    raise ValidationError(
-                        "when solver is cp/ga under mode=schedule order/material, "
-                        "scheduler must match or be omitted"
-                    )
-                solver = "fas"
-            if solver not in ("fas", "mrp"):
-                raise ValidationError(
-                    "mode=schedule order/material supply stage requires solver fas or mrp "
-                    "(optionally set scheduler=cp|ga for sequencing afterward)"
-                )
-            if scheduler and scheduler not in ("cp", "ga"):
-                raise ValidationError("scheduler must be cp or ga")
+            solver = "fas"
+        if solver not in ("fas", "mrp"):
+            raise ValidationError(
+                "mode=schedule order/material supply stage requires solver fas or mrp "
+                "(optionally set scheduler=ga or scheduler=cp for sequencing afterward)"
+            )
+        if scheduler and scheduler not in ("cp", "ga"):
+            raise ValidationError("scheduler must be cp or ga")
+    scope_keys = {
+        "level", "scope", "scope_base", "scope_relax", "relax",
+        "window", "window_start", "window_end", "window_days", "horizon_days",
+    }
+    supplied_scope = sorted(scope_keys.intersection(body))
+    uses_scope = solver in ("cp", "ga") or scheduler in ("cp", "ga")
+    if supplied_scope and not uses_scope:
+        raise ValidationError(
+            f"算法 {solver.upper()} 不支持重调度范围参数：{', '.join(supplied_scope)}；"
+            "请移除这些参数。资源条目中的 start/end 仍用于描述停机或产能变化。"
+        )
+    unsupported_scope = [key for key in supplied_scope if key != "level"]
+    if unsupported_scope:
+        raise ValidationError(
+            "当前接口仅支持 level=auto/1/2/3；不支持范围参数："
+            + ", ".join(unsupported_scope)
+        )
+    level = ""
+    if uses_scope:
+        level = str(body.get("level") or "auto").strip().lower()
+        level = {"l1": "1", "l2": "2", "l3": "3"}.get(level, level)
+        if level not in ("auto", "1", "2", "3"):
+            raise ValidationError("level must be auto, 1, 2, or 3; custom is not supported yet")
+
     new_demands = ",".join(new_orders) if include_order else ""
     deleted_demands = ",".join(deleted_orders) if include_order else ""
     material_names = list(dict.fromkeys(row["name"] for row in materials))
@@ -890,7 +908,7 @@ def _reschedule_values(body):
         "plan.solver": solver,
         "plan.skip_supply": "1",
         "local.reschedule": "1",
-        "local.insert_candidates": "1",
+        "local.insert_candidates": "0" if solver == "cp" else "1",
         "local.one_shot": "1",
         "local.mode": mode,
         "local.scheduler": scheduler or "",
@@ -902,7 +920,7 @@ def _reschedule_values(body):
         "local.changed_resources": changed_resources,
         "cp.local_reschedule": "1",
         "cp.local_skip_supply": "1",
-        "cp.local_insert_candidates": "1",
+        "cp.local_insert_candidates": "0" if solver == "cp" else "1",
         "cp.local_one_shot": "1",
         "cp.local_reschedule_type": category,
         "cp.local_reschedule_level": level,
@@ -1142,6 +1160,30 @@ def _apply_resource_changes(database, resources):
             raise ValidationError(f"resources not found in resource: {row['name']}")
         normal = resource.maximum if resource.maximum is not None else Decimal("1")
         calendar = resource.maximum_calendar
+        if calendar is not None and Resource.objects.using(database).filter(
+            maximum_calendar_id=calendar.pk
+        ).exclude(pk=resource.pk).exists():
+            from uuid import uuid4
+
+            # A downtime request targets one machine. Fork its shared
+            # calendar before adding the exception.
+            original = calendar
+            calendar = Calendar.objects.using(database).create(
+                name=f"reschedule-capacity-{uuid4().hex}",
+                defaultvalue=original.defaultvalue,
+                description=f"Capacity calendar for {resource.name}",
+            )
+            copied_buckets = list(
+                CalendarBucket.objects.using(database)
+                .filter(calendar=original)
+                .order_by("pk")
+            )
+            for bucket in copied_buckets:
+                bucket.pk = None
+                bucket.calendar = calendar
+            CalendarBucket.objects.using(database).bulk_create(copied_buckets)
+            resource.maximum_calendar = calendar
+            resource.save(using=database, update_fields=["maximum_calendar"])
         if calendar is None:
             calendar, _created = Calendar.objects.using(database).get_or_create(
                 name=f"{resource.name} capacity",
@@ -1188,6 +1230,7 @@ def _prepare_pure_order_deletes(database, values):
     if not pure_deleted:
         return []
 
+    from ccAPPSdb.common.report import getCurrentDate
     from ccAPPSdb.input.models.demand import Demand
 
     # Lock the rows after validation so a concurrent writer can't change or
@@ -1218,14 +1261,27 @@ def _prepare_pure_order_deletes(database, values):
               FROM operationplan child
               JOIN deleted_tree parent ON child.owner_id = parent.reference
             )
-            SELECT DISTINCT resource_id
-            FROM operationplanresource
-            WHERE operationplan_id IN (SELECT reference FROM deleted_tree)
-              AND resource_id IS NOT NULL
+            SELECT
+              ARRAY(
+                SELECT p.reference FROM operationplan p JOIN deleted_tree t USING (reference)
+                WHERE p.status IN ('approved', 'confirmed', 'completed', 'closed')
+                   OR p.startdate < %s
+                ORDER BY p.reference LIMIT 10
+              ),
+              ARRAY(
+                SELECT DISTINCT r.resource_id FROM operationplanresource r
+                JOIN deleted_tree t ON t.reference = r.operationplan_id
+                WHERE r.resource_id IS NOT NULL
+              )
             """,
-            [pure_deleted],
+            [pure_deleted, getCurrentDate(database=database)],
         )
-        affected_resources = [row[0] for row in cursor.fetchall()]
+        protected, affected_resources = cursor.fetchone()
+    if protected:
+        raise ValidationError(
+            "删除订单涉及已批准、已确认或已开工的计划，请先处理以下计划："
+            + "、".join(protected)
+        )
 
     for demand in demands:
         demand.delete(using=database)
@@ -1260,7 +1316,8 @@ def RescheduleAPI(request):
 
     Mode: ``plan`` (生产计划) | ``schedule`` (生产调度).
       - plan → always FAS/MRP
-      - schedule + order/material → FAS/MRP first, optional ``scheduler`` CP/GA
+      - schedule + CP → CP directly on existing work orders, all trigger types
+      - schedule + order/material + GA → FAS/MRP first, then GA
       - schedule + resource-only → CP/GA directly on existing work orders
 
     Solver: ``mrp`` | ``fas`` | ``cp`` | ``ga`` (defaults depend on mode/category).
@@ -1405,7 +1462,7 @@ def RescheduleAPI(request):
                     "solver": solver,
                     "scheduler": scheduler or None,
                     "category": values["cp.local_reschedule_type"],
-                    "level": values["cp.local_reschedule_level"],
+                    "level": values["cp.local_reschedule_level"] or None,
                     "orders": orders,
                     "materials": materials,
                     "resources": resources,

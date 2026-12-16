@@ -4,6 +4,14 @@
 
 namespace ccAPPS {
 
+// Additional consumption reserved for planning only, never a customer order.
+struct DistributionDemand {
+  bool use_forecast = true;
+  std::map<Date, double> history;
+};
+using DistributionDemands = std::map<std::pair<std::string, std::string>, DistributionDemand>;
+DistributionDemands loadDistributionDemands(const std::string&, Date);
+
 // Native inventory-to-distribution contract. No Python attributes or callbacks.
 struct InventoryReplenishmentPolicy {
   double little_s = 0.0;

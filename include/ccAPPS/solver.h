@@ -420,6 +420,7 @@ class SolverCreate : public Solver {
     userexit_operation = other.userexit_operation;
     erasePreviousFirst = other.erasePreviousFirst;
     localSupplyRegen = other.localSupplyRegen;
+    preserve_demand_order = other.preserve_demand_order;
   }
 
   /* Copy assignment operator. */
@@ -444,6 +445,7 @@ class SolverCreate : public Solver {
     userexit_operation = other.userexit_operation;
     erasePreviousFirst = other.erasePreviousFirst;
     localSupplyRegen = other.localSupplyRegen;
+    preserve_demand_order = other.preserve_demand_order;
     return *this;
   }
 
@@ -648,6 +650,13 @@ class SolverCreate : public Solver {
 
   PythonFunction getUserExitNextDemand() const { return userexit_nextdemand; }
 
+  /* When true, commit() keeps the caller-supplied demand sequence instead of
+   * re-sorting with demand_comparison. FAS uses this so hybrid delivery ranks
+   * survive the shared MRP expansion kernel. */
+  void setPreserveDemandOrder(bool b) { preserve_demand_order = b; }
+
+  bool getPreserveDemandOrder() const { return preserve_demand_order; }
+
   void setUserExitBuffer(PythonFunction n) { userexit_buffer = n; }
 
   PythonFunction getUserExitBuffer() const { return userexit_buffer; }
@@ -839,6 +848,8 @@ class SolverCreate : public Solver {
    * to cluster passed as argument.
    */
   PythonFunction userexit_nextdemand;
+
+  bool preserve_demand_order = false;
 
   /* A Python callback function that is called for each buffer. The return
    * value is not used.

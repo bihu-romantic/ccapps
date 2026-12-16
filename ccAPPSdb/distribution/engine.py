@@ -18,7 +18,6 @@ def apply_to_engine(database=DEFAULT_DB_ALIAS, solver=None):
     - BufferPushPolicy -> buffer bool property push_mode
     - RoutePushPolicy -> itemdistribution double property push_priority
     - ItemNetworkPolicy.global_purchase -> item bool property global_purchase
-    - distribution.bom_mode -> solver.bomMode (optional parameter)
 
     Forecast demand materialization is handled inside SolverDistribution (C++).
     """
@@ -31,7 +30,6 @@ def apply_to_engine(database=DEFAULT_DB_ALIAS, solver=None):
         RoutePushPolicy,
     )
     from ccAPPSdb.distribution.settings import (
-        PARAM_BOM_MODE,
         PARAM_FAIR_SHARE,
         PARAM_REBALANCE,
         PARAM_REBALANCE_PART_COST,
@@ -64,17 +62,6 @@ def apply_to_engine(database=DEFAULT_DB_ALIAS, solver=None):
         solver.rebalanceTotalCost = float(
             Parameter.getValue(PARAM_REBALANCE_TOTAL_COST, database, "0")
         )
-        bom_mode = (
-            Parameter.getValue(PARAM_BOM_MODE, database, "mrp_fallback").strip().lower()
-        )
-        if bom_mode in ("skip", "mrp_fallback", "forbid"):
-            try:
-                solver.bomMode = bom_mode
-            except Exception:
-                try:
-                    setattr(solver, "bommode", bom_mode)
-                except Exception:
-                    logger.warning("Could not set solver.bomMode=%s", bom_mode)
 
     buffers = {}
     for buf in ccAPPS.buffers():

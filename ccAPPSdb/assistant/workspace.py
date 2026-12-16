@@ -170,7 +170,7 @@ WORKSPACES = {
         "name": "需求预测",
         "description": "查看需求趋势与预测结果",
         "main": "forecast",
-        "pages": ["forecast", "forecast_report", "quote"],
+        "pages": ["forecast", "forecast_report"],
     },
     "inventory": {
         "name": "库存管理",
@@ -184,19 +184,18 @@ WORKSPACES = {
         "main": "supply",
         "pages": [
             "home",
-            "plan_editor",
-            "quote",
             "supply",
             "workorder",
             "purchase",
             "distribution",
+            "plan_editor",
         ],
     },
     "schedule": {
         "name": "排产调度",
         "description": "查看工序排程与资源负荷",
         "main": "schedule",
-        "pages": ["home", "schedule", "resource_orders", "resources", "supply", "workorder"],
+        "pages": ["home", "schedule", "resource_orders", "resources", "workorder"],
     },
 }
 
@@ -469,10 +468,49 @@ def workspace(request):
     if not enabled():
         raise Http404
     pages, groups = workspace_catalog(request)
+    agent_entry = request.GET.get("workspace")
+    requested_agent = agent_entry if agent_entry in WORKSPACES else None
+    # MCP deep-link: only this agent (+ its pages). Scenario switch stays available;
+    # if the target scenario lacks the agent, show a blank page.
+    agent_unavailable = bool(requested_agent and requested_agent not in groups)
+    hide_chrome = bool(requested_agent)
+    quote_entry = requested_agent == "quote" and not agent_unavailable
+    if requested_agent and not agent_unavailable:
+        allowed_pages = set(groups[requested_agent]["pages"])
+        allowed_pages.add(f"{requested_agent}_parameters")
+        if quote_entry:
+            allowed_pages.update(("quotation", "quote", "quote_parameters"))
+        pages = {key: value for key, value in pages.items() if key in allowed_pages}
+        groups = {requested_agent: groups[requested_agent]}
+    elif agent_unavailable:
+        pages = {}
+        groups = {}
     execution_options = []
-    if "execute" in pages and request.user.has_perm("auth.auth.generate_plan"):
-        for key, label in (("forecast", "生成预测"), ("inventory", "生成目标库存"), ("supply", "生成生产计划"), ("schedule", "生成排产调度")):
-            if key in groups and (key != "inventory" or request.user.has_perm("input.change_buffer")):
+    labels = {
+        "forecast": "生成预测",
+        "inventory": "生成目标库存",
+        "supply": "生成生产计划",
+        "schedule": "生成排产调度",
+    }
+    if requested_agent and not agent_unavailable:
+        if (
+            requested_agent in labels
+            and request.user.has_perm("auth.auth.generate_plan")
+            and (
+                requested_agent != "inventory"
+                or request.user.has_perm("input.change_buffer")
+            )
+        ):
+            execution_options.append(
+                {"key": requested_agent, "label": labels[requested_agent]}
+            )
+    elif not requested_agent and "execute" in pages and request.user.has_perm(
+        "auth.auth.generate_plan"
+    ):
+        for key, label in labels.items():
+            if key in groups and (
+                key != "inventory" or request.user.has_perm("input.change_buffer")
+            ):
                 execution_options.append({"key": key, "label": label})
     from ccAPPSdb.common.models import User
 
@@ -504,8 +542,25 @@ def workspace(request):
             "workspaces": groups,
             "execution_options": execution_options,
             "agents": {key: value for key, value in AGENTS.items() if key in groups},
-            "can_configure_features": request.user.has_perm("common.change_parameter"),
-            "feature_choices": [{"key": key, "name": value["name"], "description": value["description"]} for key, value in WORKSPACES.items()],
+            "can_configure_features": (
+                not hide_chrome and request.user.has_perm("common.change_parameter")
+            ),
+            "hide_chrome": hide_chrome,
+            "agent_locked": bool(requested_agent),
+            "requested_agent": requested_agent,
+            "requested_agent_name": (
+                WORKSPACES[requested_agent]["name"] if requested_agent else None
+            ),
+            "agent_unavailable": agent_unavailable,
+            "quote_entry": quote_entry,
+            "feature_choices": [
+                {
+                    "key": key,
+                    "name": value["name"],
+                    "description": value["description"],
+                }
+                for key, value in WORKSPACES.items()
+            ],
             "pages": pages,
             "scenario": request.database,
             "scenarios": scenarios,

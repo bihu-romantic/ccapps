@@ -26,6 +26,7 @@
 #include <ranges>
 
 #include "ccAPPS/model.h"
+#include "ccAPPS/quantity.h"
 
 namespace ccAPPS {
 
@@ -1273,6 +1274,29 @@ bool OperationFixedTime::extraInstantiate(OperationPlan* o, bool, bool) {
   return true;
 }
 
+namespace {
+
+inline Duration completeProductionDuration(double seconds) {
+  return Duration(static_cast<long>(ceil(max(0.0, seconds) - 1e-9)));
+}
+
+inline double preferNearIntegerLot(double requested, double fitting,
+                                    const Operation* operation) {
+  if (fitting > requested - ROUNDING_ERROR) return requested;
+  // A real capacity reduction must return whole production units. Keep this
+  // separate from date-only moves, which preserve quantity and extend time.
+  const double unit = productionQuantityUnit(operation);
+  if (unit > 0.0)
+    return max(0.0, floor(fitting / unit + 1e-9) * unit);
+  const double gap = requested - fitting;
+  if (gap > ROUNDING_ERROR && gap < 1.0 - ROUNDING_ERROR &&
+      fabs(requested - round(requested)) <= ROUNDING_ERROR)
+    return requested;
+  return fitting > 0.0 ? fitting : 0.0;
+}
+
+}  // namespace
+
 OperationPlanState OperationTimePer::setOperationPlanParameters(
     OperationPlan* opplan, double q, Date s, Date e, bool preferEnd,
     bool execute, bool roundDown, bool later) const {
@@ -1284,6 +1308,13 @@ OperationPlanState OperationTimePer::setOperationPlanParameters(
   if ((opplan->getConfirmed() || opplan->getAcoLocked()) &&
       !opplan->getQuantityCompleted() && !opplan->getForcedUpdate())
     return OperationPlanState(opplan);
+
+  // Dates supplied by a move are placement hints, not a request to change
+  // output quantity. Recompute the other endpoint for the complete lot.
+  if (quantityPreservationDepth && s && e) {
+    if (preferEnd) s = Date::infinitePast;
+    else e = Date::infinitePast;
+  }
 
   if (opplan->getProposed()) {
     // Proposed operationplans need to respect minimum and maximum size
@@ -1366,20 +1397,15 @@ OperationPlanState OperationTimePer::setOperationPlanParameters(
         auto fitting_quantity =
             (double(production_duration) - double(duration) / efficiency) /
             duration_per * efficiency;
-        if (fitting_quantity > q - ROUNDING_ERROR)
-          // Provided quantity is acceptable.
-          q = opplan->setQuantity(q, roundDown, false, execute);
-        else
-          // Use the maximum operationplan that will fit in the window
-          q = opplan->setQuantity(fitting_quantity > 0 ? fitting_quantity : 0.0,
-                                  roundDown, false, execute);
+        q = opplan->setQuantity(preferNearIntegerLot(q, fitting_quantity, this),
+                                roundDown, false, execute);
       } else
         // No duration_per field given, so any quantity will go
         q = opplan->setQuantity(q, roundDown, false, execute);
 
       // Updates the dates
       production_wanted_duration =
-          (double(duration) + duration_per * q) / efficiency;
+          completeProductionDuration((double(duration) + duration_per * q) / efficiency);
       if (preferEnd)
         production_dates = calculateOperationTime(
             opplan, e, production_wanted_duration, false, &production_duration);
@@ -1422,11 +1448,11 @@ OperationPlanState OperationTimePer::setOperationPlanParameters(
     q = opplan->setQuantity(q, roundDown, false, execute);
     // Round and size the quantity
     if (efficiency > 0) {
-      production_wanted_duration =
-          (double(duration) + duration_per * q) / efficiency;
+      double seconds = (double(duration) + duration_per * q) / efficiency;
       if (opplan->getQuantityCompleted() && opplan->getQuantity())
-        production_wanted_duration *=
+        seconds *=
             opplan->getQuantityRemaining() / opplan->getQuantity();
+      production_wanted_duration = completeProductionDuration(seconds);
     } else
       production_wanted_duration = Duration::MAX;
     production_dates = calculateOperationTime(
@@ -1532,9 +1558,10 @@ OperationPlanState OperationTimePer::setOperationPlanParameters(
         max_q = static_cast<double>(production_duration - setup_duration -
                                     duration) /
                 duration_per;
-      q = opplan->setQuantity(q < max_q ? q : max_q, true, false, execute);
+      q = opplan->setQuantity(preferNearIntegerLot(q, max_q, this), true, false,
+                              execute);
       production_wanted_duration =
-          (double(duration) + duration_per * q) / efficiency;
+          completeProductionDuration((double(duration) + duration_per * q) / efficiency);
       production_dates = calculateOperationTime(
           opplan, e, production_wanted_duration, false, &production_duration);
       if (production_dates.getStart() != setup_dates.getEnd()) {
@@ -1572,11 +1599,11 @@ OperationPlanState OperationTimePer::setOperationPlanParameters(
     q = opplan->setQuantity(q, roundDown, false, execute);
     // Round and size the quantity
     if (efficiency > 0) {
-      production_wanted_duration =
-          (double(duration) + duration_per * q) / efficiency;
+      double seconds = (double(duration) + duration_per * q) / efficiency;
       if (opplan->getQuantityCompleted() && opplan->getQuantity())
-        production_wanted_duration *=
+        seconds *=
             opplan->getQuantityRemaining() / opplan->getQuantity();
+      production_wanted_duration = completeProductionDuration(seconds);
     } else
       production_wanted_duration = Duration::MAX;
     while (true) {
@@ -1663,7 +1690,7 @@ OperationPlanState OperationTimePer::setOperationPlanParameters(
         else
           max_q = static_cast<double>(production_duration - duration) /
                   duration_per * efficiency;
-        q = opplan->setQuantity(q < max_q ? q : max_q, roundDown, false,
+        q = opplan->setQuantity(preferNearIntegerLot(q, max_q, this), roundDown, false,
                                 execute);
         if (!q) {
           // Not feasible
@@ -1673,7 +1700,7 @@ OperationPlanState OperationTimePer::setOperationPlanParameters(
           opplan->setStartAndEnd(d, Date::infiniteFuture);
         } else {
           production_wanted_duration =
-              (double(duration) + duration_per * q) / efficiency;
+              completeProductionDuration((double(duration) + duration_per * q) / efficiency);
           production_dates = calculateOperationTime(
               opplan, setup_dates.getEnd(), production_wanted_duration, true,
               &production_duration);
@@ -2198,6 +2225,16 @@ double Operation::setOperationPlanQuantity(OperationPlan* oplan, double f,
                            ->hasType<OperationAlternate, OperationSplit>())
     return oplan->owner->setQuantity(f, roundDown, upd, execute, end);
 
+  if (quantityPreservationDepth && oplan->getQuantity() > ROUNDING_ERROR) {
+    if (fabs(f - oplan->getQuantity()) > ROUNDING_ERROR)
+      throw DataException("移动排程时加工时间不足，不能修改工单数量：" +
+                          oplan->getReference());
+    // Existing lots retain quantity even if today's sizing configuration or
+    // lifecycle cap differs. True quantity changes use an explicit resize.
+    if (execute && upd) oplan->update();
+    return oplan->getQuantity();
+  }
+
   // Compute the correct size for the operationplan
   if (oplan->getOperation()->hasType<OperationSplit>()) {
     // A split operation doesn't respect any size constraints at the parent
@@ -2228,6 +2265,7 @@ double Operation::setOperationPlanQuantity(OperationPlan* oplan, double f,
         economic = getDoubleProperty("fc_fas_economic_batch", 0.0);
     }
     double q = f;
+    double lifecycleLimit = numeric_limits<double>::infinity();
     const bool allowShape = !hasLotSwitch || lotSplit;
     if (allowShape && economic > 1.0 && f >= economic - ROUNDING_ERROR)
       q = economic;
@@ -2251,24 +2289,24 @@ double Operation::setOperationPlanQuantity(OperationPlan* oplan, double f,
           continue;
         produced += event.getQuantity();
       }
-      q = min(q, max(0.0, (limit - produced) / flow.getQuantity()));
+      lifecycleLimit = min(lifecycleLimit,
+                           max(0.0, (limit - produced) / flow.getQuantity()));
+      q = min(q, lifecycleLimit);
     }
     // A lifecycle cap can reduce a previously SNP-rounded lot to a fractional
     // remainder.  Keep the cap, but round the final operation quantity down
     // again so we never manufacture a sub-SNP tail merely to consume the last
-    // floating-point sliver of an output limit.  Exact-quantity operations are
-    // intentionally exempt: their cap represents the requested exact amount.
-    // Master switch off: do not re-introduce SNP tails either.
+    // floating-point sliver of an output limit. Exact operations and the
+    // disabled batching switch bypass SNP, but still obey physical units.
     if (allowShape && !exact && q > ROUNDING_ERROR)
       q = floor(q / snp + 1e-9) * snp;
-    else if (exact && q > ROUNDING_ERROR) {
-      // FC exact demands are whole production units. A capacity boundary is
-      // represented at one-second precision, while quantity is a double, so
-      // the inverse duration calculation can return values such as
-      // 17.99399399 for an 18-piece lot. Normalize only a sub-centi-unit
-      // difference; larger fractional exact quantities remain untouched.
-      const double whole = round(q);
-      if (fabs(q - whole) < 0.01) q = whole;
+    const double unit = productionQuantityUnit(this);
+    if (unit > 0.0 && q > ROUNDING_ERROR) {
+      q = (roundDown ? floor(q / unit + 1e-9)
+                     : ceil(q / unit - 1e-9)) * unit;
+      // Integer sizing must never round above a lifecycle production cap.
+      if (q > lifecycleLimit + ROUNDING_ERROR)
+        q = floor(lifecycleLimit / unit + 1e-9) * unit;
     }
     if (!execute) return q;
     oplan->quantity = q;

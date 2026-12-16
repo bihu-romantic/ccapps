@@ -12,8 +12,8 @@
 namespace ccAPPS {
 
 /* Shared trigger tracking and firm/history protection.
- * CP/GA use neighborhood/time-window freezing. FAS/MRP pass restrictWindow
- * false so all future movable supply remains eligible for replanning.
+ * CP/GA use neighborhood/time-window freezing. FAS/MRP enter separate
+ * protection-only initialization, without reading scheduler scope settings.
  */
 bool localRescheduleEnabled();
 // Reject reductions below irrevocable demand-owned fulfillment.
@@ -30,8 +30,8 @@ struct LocalScopeGuard {
   ~LocalScopeGuard();
 };
 
-void applyLocalRescheduleScope(LocalScopeGuard& guard,
-                              bool restrictWindow = true);
+void applySupplyRescheduleProtection(LocalScopeGuard& guard);
+void applyLocalRescheduleScope(LocalScopeGuard& guard);
 
 /* Shared plan.constraint / plantype for MRP, FAS, CP, GA.
  * Reads CCAPPS_CONSTRAINT + CCAPPS_PLANTYPE (set by runplan / reschedule). */
@@ -55,7 +55,10 @@ void localSetPreflightConflicts(const std::string& text);
 std::string localLastPreflightConflicts();
 
 std::unordered_set<Buffer*> localChangedMaterials();
+// Preserve the inventory reserve, allowing only a pre-existing shortfall.
+double localSchedulingMinimum(Buffer* buffer, Date date);
 std::unordered_set<std::string> localNewDemands();
+std::unordered_set<std::string> localDeletedDemands();
 /* Demands allowed to receive new supply during a local reschedule.
  * Empty for resource, material, delete, and priority-only changes.
  * Inserts and quantity increases are limited to local.new_demands. */

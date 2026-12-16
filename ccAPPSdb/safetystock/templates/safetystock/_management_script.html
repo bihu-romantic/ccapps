@@ -6,6 +6,9 @@
  const el=id=>document.getElementById(id), esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const num=value=>Number(value).toLocaleString('zh-CN',{maximumFractionDigits:2});
  const labels={replenishment_mode:'补货策略 (0 自动 / 1 MRP / 2 分销)',order_minimum:'补货最小批量',order_multiple:'整箱 / 补货倍数',storage_capacity:'仓储容量 (0 不限制)',service_level:'周期服务水平 (%)',leadtime_days:'补货提前期 (天)',leadtime_deviation:'提前期标准差 (天)',demand_deviation:'日需求标准差',ss_min_qty:'SS 最小数量',ss_max_qty:'SS 最大数量',ss_min_poc:'SS 最小覆盖天数',ss_max_poc:'安全库存最大覆盖天数',roq_min_qty:'ROQ 最小数量',roq_max_qty:'ROQ 最大数量',roq_min_poc:'补货批量最小覆盖天数',roq_max_poc:'ROQ 最大覆盖天数',fixed_order_cost:'固定补货成本',holding_cost:'年持有成本率',do_not_stock:'不备库存 (0 / 1)'};
+ labels.distribution_source='分销需求来源';
+ const sourceNames={0:'自动判断',1:'历史日均与实际订单',2:'仅实际订单',3:'实际订单与净预测'};
+ const showValue=(key,v)=>key==='distribution_source'?sourceNames[v]:num(v);
  const fields={'item.name':'商品名称','item.category':'商品类别','item.subcategory':'商品子类别','item.cost':'商品成本','item.description':'商品描述','location.name':'库存地点','location.category':'地点类别','location.subcategory':'地点子类别'};
  const names={segment:'分组',rule:'业务规则',override:'单品覆盖',calendar:'补货日历',assignment:'补货日历指定'};
  const keys={segment:'segments',rule:'rules',override:'overrides',calendar:'calendars',assignment:'assignments'};
@@ -23,22 +26,22 @@
    const records=data[keys[entity]].filter(r=>JSON.stringify(r).toLowerCase().includes(query));
    let rows='';
    if(entity==='segment')rows=records.map(r=>`<tr><td><strong>${esc(r.name)}</strong><small>${esc(r.description||'')}</small></td><td><code>${esc(r.query)}</code></td><td>${r.count}</td><td>${data.rules.filter(x=>x.segment===r.name).length}</td><td>${actions(entity,r.id)}</td></tr>`).join('');
-   if(entity==='rule')rows=records.map(r=>`<tr><td><span class="im-priority">${r.priority}</span></td><td>${esc(r.segment)}</td><td>${esc(labels[r.rule]||r.rule)}<small>${esc(r.description||'')}</small></td><td><strong>${num(r.value)}</strong></td><td>${actions(entity,r.id)}</td></tr>`).join('');
+   if(entity==='rule')rows=records.map(r=>`<tr><td><span class="im-priority">${r.priority}</span></td><td>${esc(r.segment)}</td><td>${esc(labels[r.rule]||r.rule)}<small>${esc(r.description||'')}</small></td><td><strong>${showValue(r.rule,r.value)}</strong></td><td>${actions(entity,r.id)}</td></tr>`).join('');
    el('im-list-'+entity).innerHTML=table(entity==='segment'?['分组','条件','成员','规则','操作']:['优先级','分组','参数','值','操作'],rows);
   }
  }
  function inheritedText(row,key){
   const value=row.inherited[key];
-  if(row.sources[key])return '分组 '+num(value);
+  if(row.sources[key])return '分组 '+showValue(key,value);
   if(value===null||value===undefined)return '自动';
-  return '默认 '+num(value);
+  return '默认 '+showValue(key,value);
  }
  function renderPolicies(query){
   const all=data.policies||[];
   const overridden=all.filter(r=>Object.keys(r.overrides||{}).length);
   const rows=query?all.filter(r=>(r.item+' '+r.location).toLowerCase().includes(query)):overridden;
   const body=rows.map(row=>{
-   const chips=Object.entries(row.overrides||{}).map(([k,v])=>`<span class="im-param-chip">${esc(labels[k]||k)}：${num(v)}</span>`).join('')||'继承分组和默认值';
+   const chips=Object.entries(row.overrides||{}).map(([k,v])=>`<span class="im-param-chip">${esc(labels[k]||k)}：${showValue(k,v)}</span>`).join('')||'继承分组和默认值';
    return `<tr><td><strong>${esc(row.item)}</strong><small>${esc(row.location)}</small></td><td>${chips}</td><td class="im-row-actions">${data.permissions.override.change||data.permissions.override.add?`<button type="button" data-edit-policy="${row.buffer}">设置</button>`:''}</td></tr>`;
   }).join('');
   const empty=query?'没有匹配的库存点':'还没有单品覆盖。搜索物料或地点，只填写需要例外的参数。';
@@ -60,8 +63,27 @@
    hint.textContent=row?'不填则'+inheritedText(row,key):'先选择库存点';
   });
  }
+ function bindSourceField(key,field){
+  function update(initial){
+   if(key.value==='distribution_source' && field.tagName==='INPUT'){
+    const select=document.createElement('select');
+    select.innerHTML=(field.required?'':'<option value="">继承</option>')+options(sourceNames,initial?field.value:0);
+    for(const attr of ['id','class','aria-label','required']) if(field.hasAttribute(attr)) select.setAttribute(attr,field.getAttribute(attr));
+    field.replaceWith(select);
+    field=select;
+   }else if(key.value!=='distribution_source' && field.tagName==='SELECT'){
+    const input=document.createElement('input');
+    input.type='number';input.step='any';input.min='0';
+    for(const attr of ['id','class','aria-label','required']) if(field.hasAttribute(attr)) input.setAttribute(attr,field.getAttribute(attr));
+    field.replaceWith(input);
+    field=input;
+   }
+  }
+  update(true);
+  key.addEventListener('change',()=>update(false));
+ }
  function addOverride(key='service_level',value=''){
-  const div=document.createElement('div');div.className='im-override-row';div.innerHTML=`<select class="im-o-key" aria-label="覆盖参数">${options(labels,key)}</select><input class="im-o-value" type="number" step="any" min="0" placeholder="留空继承" value="${esc(value??'')}" aria-label="覆盖值"><button type="button" class="im-remove" aria-label="移除此覆盖">×</button><small class="im-o-inherit"></small>`;div.querySelector('button').onclick=()=>div.remove();div.querySelector('.im-o-key').addEventListener('change',refreshInheritHints);el('im-overrides').append(div);refreshInheritHints();
+  const div=document.createElement('div');div.className='im-override-row';div.innerHTML=`<select class="im-o-key" aria-label="覆盖参数">${options(labels,key)}</select><input class="im-o-value" type="number" step="any" min="0" placeholder="留空继承" value="${esc(value??'')}" aria-label="覆盖值"><button type="button" class="im-remove" aria-label="移除此覆盖">×</button><small class="im-o-inherit"></small>`;div.querySelector('button').onclick=()=>div.remove();div.querySelector('.im-o-key').addEventListener('change',refreshInheritHints);el('im-overrides').append(div);bindSourceField(div.querySelector('.im-o-key'),div.querySelector('.im-o-value'));refreshInheritHints();
  }
  function openEditor(entity,record=null){
   editor={entity,record};el('im-editor-title').textContent=(record?'编辑':'新建')+names[entity];el('im-editor-error').hidden=true;
@@ -74,6 +96,7 @@
   if(entity==='calendar'){const chosen=new Set(record?.weekdays||['monday','tuesday','wednesday','thursday','friday']);html=input('im-name','日历名称',record?.name||'','required maxlength="200" '+(record?'readonly':''))+`<div class="im-field"><span>可补货日</span><div class="im-days">${weekdays.map(([key,label])=>`<label><input type="checkbox" class="im-day" value="${key}" ${chosen.has(key)?'checked':''}>${label}</label>`).join('')}</div><small>审查期是上一个补货日到下一个补货日的间隔。只选周一，每段都是 7 天；周一和周四则是 3 天和 4 天，业务日期落在哪一段就用哪一段。未勾选的日期不能下补货单，提前期也只计算开放日。</small></div>`;}
   if(entity==='assignment') html=`<label class="im-field" for="im-buffer"><span>物料 × 地点</span><select id="im-buffer" required ${record?'disabled':''}><option value="">请选择库存点</option>${options(Object.fromEntries(inventory.map(r=>[r.id,r.item+' · '+r.location])),record?.buffer)}</select></label><label class="im-field" for="im-calendar"><span>补货日历</span><select id="im-calendar" required><option value="">请选择日历</option>${options(Object.fromEntries((data.calendars||[]).map(r=>[r.name,r.name+' · '+r.days])),record?.calendar)}</select></label><p class="im-editor-hint">指定后，这个库存点只在该日历的开放日补货。取消指定后恢复为每天都可以补货。</p>`;
   el('im-editor-fields').innerHTML=html;
+  if(entity==='rule') bindSourceField(el('im-rule-key'),el('im-rule-value'));
   if(entity==='segment'){(record?.conditions||[{field:'location.name',op:'=',value:''}]).forEach(addCondition);el('im-add-condition').onclick=()=>addCondition();}
   if(entity==='override'){const values=Object.entries(record?.overrides||{});if(values.length)values.forEach(([k,v])=>addOverride(k,v));else addOverride();el('im-add-override').onclick=()=>addOverride();el('im-buffer').addEventListener('change',refreshInheritHints);refreshInheritHints();}
   el('im-editor').showModal();

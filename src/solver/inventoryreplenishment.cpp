@@ -87,6 +87,33 @@ double inventoryReplenishmentQuantity(double s, double S, double position) {
   return position < s - ROUNDING_ERROR ? S - position : 0.0;
 }
 
+DistributionDemands loadDistributionDemands(const std::string& connection, Date current) {
+  DistributionDemands result;
+  if (connection.empty()) return result;
+  DatabaseReader db(connection);
+  DatabaseStatement tables("select to_regclass('safetystock_inventoryresult') is not null");
+  DatabaseResult present(db, tables);
+  if (!present.getValueBool(0, 0)) return result;
+  DatabaseStatement query(
+      "select b.item_id,b.location_id,(r.details->'distribution_demand'->>'use_forecast')::boolean,"
+      "e.key,e.value from safetystock_inventoryresult r join buffer b on b.id=r.buffer_id "
+      "left join lateral jsonb_each_text(r.details->'distribution_demand'->'history') e on true "
+      "where r.asof::date=$1::date and r.details ? 'distribution_demand' and coalesce(b.batch,'')=''",
+      current.toString("%Y-%m-%d"));
+  DatabaseResult rows(db, query);
+  for (int i = 0; i < rows.countRows(); ++i) {
+    auto& point = result[{rows.getValueString(i,0), rows.getValueString(i,1)}];
+    point.use_forecast = rows.getValueBool(i,2);
+    auto day = rows.getValueString(i,3);
+    if (day.empty()) continue;
+    auto due = Date(day.c_str(), "%Y-%m-%d");
+    double qty = number(rows,i,4,"distribution history");
+    if (qty < 0) throw DataException("Negative distribution history");
+    if (qty > ROUNDING_ERROR) point.history[std::max(current,due)] += qty;
+  }
+  return result;
+}
+
 InventoryReplenishmentPolicies loadInventoryReplenishmentPolicies(
     const std::string& connection, Date current) {
   InventoryReplenishmentPolicies policies;
@@ -211,7 +238,10 @@ loadInventoryPositions(const std::string& connection, Date current) {
   auto policies = loadInventoryReplenishmentPolicies(connection, current);
   std::map<std::pair<std::string, std::string>, InventoryPositionState> states;
   if (connection.empty()) return states;
-  const auto demand_selection=loadInventoryDemandSelection(connection,current);
+  auto demand_selection=loadInventoryDemandSelection(connection,current);
+  const auto distribution = loadDistributionDemands(connection,current);
+  for (const auto& point : distribution)
+    demand_selection[point.first].use_forecast = point.second.use_forecast;
   DatabaseReader db(connection);
   DatabaseStatement query(
     "with commitments as ("
@@ -271,6 +301,9 @@ loadInventoryPositions(const std::string& connection, Date current) {
   bool has_mrp = false;
   for (const auto& entry : policies) has_mrp |= entry.second.params.mrp;
   auto firm_flows = read_flows(false);
+  for (const auto& point : distribution)
+    for (const auto& day : point.second.history)
+      firm_flows[point.first][day.first] -= day.second;
   DatabaseStatement forecast_tables("select to_regclass('forecastplan') is not null and to_regclass('forecast') is not null");
   DatabaseResult forecast_present(db,forecast_tables);
   if (forecast_present.getValueBool(0,0)) {

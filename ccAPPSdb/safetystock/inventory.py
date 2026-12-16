@@ -219,7 +219,7 @@ def compute_inventory(database, apply=False, raw_only=None):
         for key, value in specific.items():
             if value is not None:
                 params[key], sources[key] = value, "单品覆盖"
-        if (selected or specific) and not float(params.get("do_not_stock", 0)):
+        if (selected | set(specific)) - {"distribution_source"} and not float(params.get("do_not_stock", 0)):
             protected.add((buffer.item_id, buffer.location_id))
         configs[buffer.pk] = (params, sources, groups)
 
@@ -246,10 +246,12 @@ def compute_inventory(database, apply=False, raw_only=None):
     end_date = end.date()
     series = defaultdict(lambda: defaultdict(float))
     first_day = {}
+    local_first = {}
+    local_sales = defaultdict(dict)
     with connections[database].cursor() as cursor:
         cursor.execute(
             """
-            select item_id, location_id, min(due::date)
+            select item_id, location_id, min(due::date), min(due::date) filter (where status='closed')
             from demand
             where due < %s
               and coalesce(status, 'open') not in ('canceled', 'quote')
@@ -257,7 +259,8 @@ def compute_inventory(database, apply=False, raw_only=None):
             """,
             [end],
         )
-        for item, location, day in cursor.fetchall():
+        for item, location, day, closed_day in cursor.fetchall():
+            local_first[item, location] = closed_day
             key, visited = (item, location), set()
             while key:
                 if key in visited:
@@ -268,14 +271,16 @@ def compute_inventory(database, apply=False, raw_only=None):
                 key = parent(key)
         cursor.execute(
             """
-            select item_id,location_id,due::date,sum(quantity)
+            select item_id,location_id,due::date,sum(quantity),sum(quantity) filter (where status='closed')
             from demand where due >= %s and due < %s
               and coalesce(status,'open') not in ('canceled','quote')
             group by item_id,location_id,due::date
         """,
             [end - timedelta(days=history), end],
         )
-        for item, location, day, qty in cursor.fetchall():
+        for item, location, day, qty, sold in cursor.fetchall():
+            if sold is not None:
+                local_sales[item, location][day] = float(sold)
             key, visited = (item, location), set()
             while key:
                 if key in visited:
@@ -306,6 +311,15 @@ def compute_inventory(database, apply=False, raw_only=None):
     default_review = review_interval_on(default_calendar.weekdays, current)
     intervals = review_intervals(database, current)
     solver_mode = os.environ.get("CCAPPS_SOLVER", Parameter.getValue("plan.solver", database, "heuristic"))
+    from .distribution_demand import populate_plans, resolve_mode
+    from .demand_selection import select_demand
+
+    legacy = {}
+    legacy_mode = float(Parameter.getValue("inventoryplanning.demand_mode", database, "0"))
+    if solver_mode == "distribution" and legacy_mode:
+        legacy = {(v["item"], v["location"]): v for v in select_demand(database, current)}
+    upstream = {parent((b.item_id, b.location_id)) for b in buffers}
+    points = {}
     results = []
     for buffer in buffers:
         params, sources, groups = configs[buffer.pk]
@@ -396,7 +410,24 @@ def compute_inventory(database, apply=False, raw_only=None):
                 "bom_demand": bom,
             },
         }
+        if not mrp and not buffer.batch and solver_mode == "distribution":
+            local_mean, _, _ = demand_stats(
+                local_sales[key], local_first.get(key), window_start, end_date
+            )
+            details = result["details"]
+            details["distribution_input"] = dict(
+                mode=resolve_mode(params, legacy.get(key), legacy_mode), mean=local_mean,
+                order_driven=bool(float(params.get("do_not_stock", 0))) or buffer.item.type == "make to order",
+                upstream=key in upstream,
+            )
+            details["apply_mode"] = (
+                "分销按日净算需求，最低库存为安全库存，目标库存为安全库存加补货批量"
+            )
+            points[key] = details
         results.append((buffer, result))
+
+    if points:
+        populate_plans(database, current, points)
 
     # All validation is completed before publishing any result or target.
     with transaction.atomic(using=database):

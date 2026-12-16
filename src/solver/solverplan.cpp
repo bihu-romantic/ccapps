@@ -443,7 +443,7 @@ void SolverCreate::SolverData::commit() {
       // Sort the demands of this problem.
       // We use a stable sort to get reproducible results between platforms
       // and STL implementations.
-      if (!solver->userexit_nextdemand)
+      if (!solver->userexit_nextdemand && !solver->getPreserveDemandOrder())
         stable_sort(demands->begin(), demands->end(), demand_comparison);
 
       // Solve for safety stock in buffers.
@@ -916,21 +916,14 @@ void SolverCreate::update_user_exits() {
 }
 
 void SolverCreate::solve(void*) {
-  // Shared local scope (hot/freeze). When local.reschedule is on, MRP only
-  // repairs the movable set; confirmed / frozen trees stay pinned.
+  // Supply repair has no scheduler neighborhood or time-window processing.
   LocalScopeGuard localScope;
-  applyLocalRescheduleScope(localScope, false);
-  if (!validateLocalOrderQuantities(false)) {
+  applySupplyRescheduleProtection(localScope);
+  if (!validateLocalOrderQuantities(true)) {
     localScope.skipOptimization = true;
     return;
   }
-  if (localScope.skipOptimization) {
-    if (localLastStage() != "local_l1_lock_all" &&
-        localLastStage() != "local_delete_complete" &&
-        localLastStage() != "local_delete_not_applied")
-      localSetStage("local_scope_empty");
-    return;
-  }
+  if (localScope.skipOptimization) return;
 
   // Configure user exits
   update_user_exits();
@@ -1022,10 +1015,32 @@ void SolverCreate::solve(void*) {
     // The global priority queue solves with cluster=0, which would leave
     // proposed work in every other cluster. Frozen plans are confirmed and
     // are not deleted. Hot proposed plans are, in every cluster.
-    const int eraseCluster = localRescheduleEnabled() ? -1 : cluster;
-    for (auto& e : Operation::all())
-      if (eraseCluster == -1 || e.getCluster() == eraseCluster)
-        e.deleteOperationPlans();
+    if (localRescheduleEnabled()) {
+      vector<OperationPlan*> removable;
+      for (auto plan = OperationPlan::begin(); plan != OperationPlan::end(); ++plan) {
+        if (plan->getOwner() || !plan->getProposed()) continue;
+        // Removing a routing parent removes its entire tree. A proposed
+        // parent can still have an approved, confirmed or started step.
+        vector<OperationPlan*> pending{&*plan};
+        bool movable = true;
+        while (!pending.empty() && movable) {
+          auto* node = pending.back();
+          pending.pop_back();
+          movable = node->getProposed() && !node->getAcoLocked();
+          for (auto children = node->getSubOperationPlans();
+               auto* child = children.next();)
+            pending.push_back(child);
+        }
+        if (movable) removable.push_back(&*plan);
+      }
+      for (auto* plan : removable) delete plan;
+      logger << "MRP reschedule: cleared " << removable.size()
+             << " movable proposals\n" << flush;
+    } else {
+      for (auto& operation : Operation::all())
+        if (cluster == -1 || operation.getCluster() == cluster)
+          operation.deleteOperationPlans();
+    }
   }
 
   // Solve in parallel threads.

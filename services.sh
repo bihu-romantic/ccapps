@@ -3,13 +3,14 @@
 set -euo pipefail
 APP_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 MCP_CONFIG="${CCAPPS_MCP_ENV_FILE:-${APP_ROOT}/deploy/workbuddy/remote.env}"
-MCP_PORTS=(9011 9012 9013 9014 9015 9016)
+MCP_PORTS=(9011 9012 9013 9014 9015 9016 9017)
 set_mcp_target() {
   MCP_PORT_NUMBER="$1"
   case "$1" in
     9011) MCP_PROFILE=overview ;; 9012) MCP_PROFILE=quote ;;
     9013) MCP_PROFILE=forecast ;; 9014) MCP_PROFILE=inventory ;;
     9015) MCP_PROFILE=supply ;; 9016) MCP_PROFILE=schedule ;;
+    9017) MCP_PROFILE=full ;;
     *) return 2 ;;
   esac
   MCP_PID_FILE="/tmp/ccapps-workbuddy-${MCP_PORT_NUMBER}.pid"
@@ -115,6 +116,6 @@ case "${1:-status}" in
   stop) stop_all ;;
   restart) stop_all; start_all ;;
   status) status_all ;;
-  -h|--help|help) echo '用法：./services.sh start|stop|restart|status'; echo '管理8001业务页、8011工作台和9011—9016六个MCP；检查数据库，不停止数据库。'; echo '日志：/tmp/ccapps-runserver-8001.log、/tmp/ccapps-runserver-8011.log、/tmp/ccapps-workbuddy-9011.log 至 ccapps-workbuddy-9016.log' ;;
+  -h|--help|help) echo '用法：./services.sh start|stop|restart|status'; echo '管理8001业务页、8011工作台和9011—9017七个MCP；检查数据库，不停止数据库。'; echo '日志：/tmp/ccapps-runserver-8001.log、/tmp/ccapps-runserver-8011.log、/tmp/ccapps-workbuddy-9011.log 至 ccapps-workbuddy-9017.log' ;;
   *) echo '用法：./services.sh start|stop|restart|status' >&2; exit 2 ;;
 esac

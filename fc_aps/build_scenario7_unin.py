@@ -134,14 +134,24 @@ def sync_lifecycle_limits_after_alarm_netting(policy, demands):
 
 def net_alarm_demands_against_unfinished(demands, exact_items):
     """Remove unfinished-order quantities duplicated by exact alarm demand."""
-    remaining = defaultdict(float)
-    for demand in demands:
-        if (
-            demand.get("status") == "open"
-            and demand.get("item") in exact_items
-            and demand.get("name", "").startswith("FC_UNIN_")
-        ):
-            remaining[demand["item"]] += max(num(demand.get("quantity"), 0), 0)
+
+    def stock_key(d):
+        parts = d["name"].split("_", 3)
+        return (
+            d["item"],
+            d.get("location"),
+            (
+                parts[2]
+                if len(parts) == 4
+                and (parts[3] == d["item"] or parts[3].startswith(d["item"] + "_"))
+                else ""
+            ),
+        )
+
+    remaining = defaultdict(list)
+    for d in sorted(demands, key=lambda d: (d.get("priority", 0), d["name"])):
+        if d.get("status") == "open" and d["name"].startswith("FC_UNIN_"):
+            remaining[stock_key(d)].append([d, num(d.get("quantity"), 0)])
 
     changed = 0
     deducted = 0.0
@@ -150,8 +160,13 @@ def net_alarm_demands_against_unfinished(demands, exact_items):
             demand
             for demand in demands
             if demand.get("status") == "open"
-            and demand.get("item") in exact_items
-            and demand.get("name", "").startswith("FC_ALARM_")
+            and (
+                (
+                    demand.get("item") in exact_items
+                    and demand["name"].startswith("FC_ALARM_")
+                )
+                or demand["name"].startswith("FC_DEBT_")
+            )
         ),
         key=lambda demand: (
             demand.get("item", ""),
@@ -162,10 +177,26 @@ def net_alarm_demands_against_unfinished(demands, exact_items):
     )
     for demand in alarms:
         item = demand["item"]
-        overlap = min(remaining[item], max(num(demand.get("quantity"), 0), 0))
+        overlap = 0
+        for entry in remaining[stock_key(demand)]:
+            task, left = entry
+            take = min(left, num(demand["quantity"]) - overlap)
+            if take <= 1e-9:
+                continue
+            entry[1] -= take
+            overlap += take
+            # An indivisible task inherits the earliest promise it covers.
+            due = demand.get("due")
+            if due and (not task.get("due") or task["due"] > due):
+                task["due"] = due
+            if demand["name"].startswith("FC_ALARM_"):
+                task["priority"] = min(10, task.get("priority", 10))
+            task["description"] = (
+                (task.get("description") or "")
+                + " 承接%s %g件" % (demand["name"], take)
+            ).strip()
         if overlap <= 1e-9:
             continue
-        remaining[item] -= overlap
         demand["quantity"] = max(num(demand.get("quantity"), 0) - overlap, 0)
         demand["description"] = (
             (demand.get("description") or "")
@@ -177,6 +208,98 @@ def net_alarm_demands_against_unfinished(demands, exact_items):
         changed += 1
         deducted += overlap
     return changed, deducted
+
+
+def opening_shortages(data, deadline):
+    """Include unreserved arrears separately from dated alarms and stock targets."""
+    balances = defaultdict(float)
+    for code, org, immediate, finished, reserved in worksheet_rows("库存.xlsx"):
+        balances[text(code), text(org)] += (
+            num(immediate) + num(finished) - num(reserved)
+        )
+    alarms = {
+        (text(k), text(org))
+        for k, org, _, q in worksheet_rows("报警表.xlsx")
+        if num(q) > 0
+    }
+    attrs = {(text(r[0]), text(r[1])): text(r[4]) for r in worksheet_rows("物料.xlsx")}
+    resources = {
+        r["operation"] for r in data["operationResources"] if num(r["quantity"]) > 0
+    }
+    timed = {o["name"] for o in data["operations"] if num(o.get("duration_per")) > 0}
+    available_ops = timed & resources
+    routes = {
+        r["item"]
+        for r in data["operationMaterials"]
+        if r["operation"].startswith("FC_OP_")
+        and r["operation"] in available_ops
+        and num(r.get("quantity")) > 0
+    }
+    result = []
+    for (code, org), qty in sorted(balances.items()):
+        if qty >= -1e-9 or (code, org) in alarms:
+            continue
+        attr = attrs.get((code, org), "")
+        make = attr in converter.MAKE_ATTRS
+        reason = "待补工时或资源" if make else (attr or "属性待核") + "待落实供应"
+        key = f"FC_DEBT_{org}_{code}"
+        result.append(
+            dict(
+                item=code,
+                org=org,
+                quantity=-qty,
+                name=key,
+                action="排产" if make and code in routes else reason,
+            )
+        )
+        if make and code in routes:
+            data["demands"].append(
+                dict(
+                    name=key,
+                    item=code,
+                    category="期初补欠",
+                    location=converter.LOCATION,
+                    customer="FC_CUSTOMER",
+                    priority=30,
+                    due=deadline.isoformat(),
+                    quantity=-qty,
+                    status="open",
+                    source=converter.SOURCE,
+                    description="无预警期初欠量，未发货预留已计入期初",
+                )
+            )
+    return result
+
+
+def advance_linked_tasks(data, start):
+    """Relax only generated historical release gates, preserving shift calendars."""
+    linked = {
+        d.get("operation")
+        for d in data["demands"]
+        if d.get("status") == "open"
+        and d["name"].startswith("FC_UNIN_")
+        and "承接FC_ALARM_" in (d.get("description") or "")
+    }
+    linked.discard(None)
+    calendars = set()
+    for op in data["operations"]:
+        if op["name"] not in linked and op.get("owner") not in linked:
+            continue
+        calendar = op.get("available") or ""
+        if not calendar.startswith("CAL_UNIN_RELEASE_R"):
+            continue
+        if (
+            op.get("effective_start")
+            and datetime.fromisoformat(op["effective_start"]) > start
+        ):
+            op["effective_start"] = start.isoformat()
+            calendars.add(calendar)
+    for bucket in data["calendarBuckets"]:
+        if bucket["calendar"] in calendars and bucket["priority"] == 1:
+            # The recurring bucket contains the original shift hours and weekdays.
+            # Retain the first-day exception, now redundant where buckets overlap.
+            bucket["startdate"] = start.date().isoformat()
+    return calendars
 
 
 def build_unin_alarm_dataset(
@@ -208,7 +331,7 @@ def build_unin_alarm_dataset(
     if planning_end <= planning_start:
         raise ValueError("planning_end must be after planning_start")
     common_due = planning_end
-    document = build(include_alarm_demands=True, planning_start=planning_start)
+    document = build(include_alarm_demands=True, planning_start=planning_start, cover_opening_shortages=True)
     document.pop("_meta", None)
     data = document["data"]
     # Do not wipe buffer.minimum for unrelated reasons. Sync/1+1 alignment
@@ -322,52 +445,27 @@ def build_unin_alarm_dataset(
     focus_start = planning_start
     focus_end = planning_start + timedelta(days=3)
 
-    def priority_tier(row):
-        start = datetime.fromisoformat(iso(row[5])) if iso(row[5]) else None
-        end = datetime.fromisoformat(iso(row[6])) if iso(row[6]) else None
-        # The source order interval overlaps the rescheduling window.
-        if start and end and start < focus_end and end >= focus_start:
-            return 0
-        return 1
+    first_day_end = focus_start + timedelta(days=1)
 
     # Rank: 预警 (highest) > 未入库 > 备库 (idle filler only).
     alarm_demands = [d for d in data["demands"] if d["name"].startswith("FC_ALARM_")]
-    open_alarms = sorted(
-        (d for d in alarm_demands if d["status"] == "open"),
-        key=lambda d: (d.get("due") or "", d["name"]),
-    )
-    closed_alarms = [d for d in alarm_demands if d["status"] != "open"]
-    next_priority = 1
-    for demand in open_alarms:
-        demand["priority"] = next_priority
-        next_priority += 1
-        # A date-only 发货日期 means delivery by the end of that day.
+    # Set every raw ship-date row, including zero-net and co-mold followers.
+    # A later alignment can reactivate a currently closed demand.
+    for demand in alarm_demands:
+        demand["priority"] = 1
         ship_date = datetime.fromisoformat(demand["due"]).date()
-        demand["due"] = (
-            datetime.combine(ship_date + timedelta(days=1), datetime.min.time())
-            - timedelta(seconds=1)
+        demand["due"] = datetime.combine(
+            ship_date + timedelta(days=1), datetime.min.time().replace(hour=8)
         ).isoformat()
-    for demand in closed_alarms:
-        demand["priority"] = next_priority
-        next_priority += 1
-
-    priority_by_row = {
-        rownum: priority
-        for priority, (rownum, row) in enumerate(
-            sorted(
-                unin_source_rows,
-                key=lambda entry: (
-                    priority_tier(entry[1]),
-                    iso(entry[1][6]) or "9999-12-31T23:59:59",
-                    iso(entry[1][5]) or "9999-12-31T23:59:59",
-                    entry[0],
-                ),
-            ),
-            next_priority,
+    # The first production day includes the backlog. At the next 08:00
+    # boundary the historical order belongs to the later tier.
+    priority_by_row = {}
+    for rownum, row in unin_source_rows:
+        end = iso(row[6])
+        priority_by_row[rownum] = (
+            10 if end and datetime.fromisoformat(end) < first_day_end else 20
         )
-    }
-    if priority_by_row:
-        next_priority = max(priority_by_row.values()) + 1
+    next_priority = 1 + len(alarm_demands) + len(unin_source_rows)
     # 1+1 is one left and one right. 2+2 is every part in the mold group,
     # such as the four blades on FC-QY-HJ01. One shot produces one of each,
     # and the shot count is the larger unfinished quantity.
@@ -838,6 +936,9 @@ def build_unin_alarm_dataset(
             if demand is None:
                 continue
             demand["status"] = "closed"
+            # Preserve historical quantity and dates for traceability. The
+            # driver operation supplies this item in the same mold cycle.
+            demand["coproduct_driver_item"] = driver
             demand["description"] = (
                 (demand.get("description") or "")
                 + " %s随%s按%s一起产" % (cavity, driver, totals[driver])
@@ -851,6 +952,7 @@ def build_unin_alarm_dataset(
     data["operations"].extend(new_operations)
     data["operationMaterials"].extend(new_flows)
     data["operationResources"].extend(new_loads)
+    shortages = opening_shortages(data, priority_window_end)
     for parameter in document["parameters"]:
         if parameter["name"] == "fc_aps.batch_policy":
             policy = json.loads(parameter["value"])
@@ -896,6 +998,7 @@ def build_unin_alarm_dataset(
                     "coproduct": operation["name"] in joint_operation_names,
                 }
             policy["operations"].update(unin_op_policies)
+            policy["objective_ordering"]["unfinished_priority_tiers"] = True
             policy["objective_ordering"]["enabled"] = True
             policy["objective_ordering"]["complete_orders_first"] = True
             policy["objective_ordering"]["use_economic_batch"] = True
@@ -944,6 +1047,9 @@ def build_unin_alarm_dataset(
     # Final sync align: 预警 + any 未入库 sync pair not already closed by
     # 1+1/2+2 mold grouping above (共模多产允许 on both classes).
     align_sync_coproduct_demands(data, classes=("预警", "未入库"))
+    align_sync_coproduct_demands(data, classes=("期初补欠",))
+    document["opening_shortages"] = shortages
+    advance_linked_tasks(data, planning_start)
     summary = {
         "demands": len(data["demands"]),
         "alarm_rows": len(alarm_demands),

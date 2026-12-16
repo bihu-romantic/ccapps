@@ -71,7 +71,7 @@ def case_fair_share_scarce():
     due = datetime(2026, 11, 20)
     ccAPPS.demand_default(name="T_FS_A", item=item, location=a, quantity=10, due=due)
     ccAPPS.demand_default(name="T_FS_B", item=item, location=b, quantity=10, due=due)
-    ccAPPS.solver_distribution(loglevel=0, fairshare=True, bomMode="skip").solve()
+    ccAPPS.solver_distribution(loglevel=0, fairshare=True).solve()
     qty = sorted(float(op.quantity) for op in dos() if "T_FS_DC" in (op.operation.name or ""))
     check(
         "fair share scarce 6 -> 3+3",
@@ -94,7 +94,7 @@ def case_enough_supply():
     due = datetime(2026, 11, 20)
     ccAPPS.demand_default(name="T_OK_A", item=item, location=a, quantity=10, due=due)
     ccAPPS.demand_default(name="T_OK_B", item=item, location=b, quantity=10, due=due)
-    ccAPPS.solver_distribution(loglevel=0, fairshare=True, bomMode="skip").solve()
+    ccAPPS.solver_distribution(loglevel=0, fairshare=True).solve()
     check(
         "enough supply fully fills both",
         planned("T_OK_A") == 10 and planned("T_OK_B") == 10,
@@ -122,7 +122,7 @@ def case_priority_without_fairshare():
     due = datetime(2026, 11, 20)
     ccAPPS.demand_default(name="T_PR_A", item=item, location=a, quantity=10, due=due)
     ccAPPS.demand_default(name="T_PR_B", item=item, location=b, quantity=10, due=due)
-    ccAPPS.solver_distribution(loglevel=0, fairshare=False, bomMode="skip").solve()
+    ccAPPS.solver_distribution(loglevel=0, fairshare=False).solve()
     # Without fair share, priority path A should get all 6 first.
     check(
         "fairshare=off prefers higher-priority path",
@@ -151,7 +151,7 @@ def case_purchase_then_ship():
     ccAPPS.demand_default(
         name="T_PO_D", item=item, location=store, quantity=12, due=due
     )
-    ccAPPS.solver_distribution(loglevel=0, fairshare=True, bomMode="skip").solve()
+    ccAPPS.solver_distribution(loglevel=0, fairshare=True).solve()
     pos = [
         op
         for op in ccAPPS.operationplans()
@@ -199,7 +199,7 @@ def case_lot_fit():
         quantity=10,
         due=datetime(2026, 11, 20),
     )
-    ccAPPS.solver_distribution(loglevel=0, fairshare=True, bomMode="skip").solve()
+    ccAPPS.solver_distribution(loglevel=0, fairshare=True).solve()
     ship = [op for op in dos() if "T_LOT_DC" in (op.operation.name or "")]
     qty = float(ship[0].quantity) if ship else -1
     check(
@@ -225,7 +225,7 @@ def case_multidue():
     ccAPPS.demand_default(name="T_MD_A1", item=item, location=a, quantity=4, due=d1)
     ccAPPS.demand_default(name="T_MD_B1", item=item, location=b, quantity=4, due=d1)
     ccAPPS.demand_default(name="T_MD_A2", item=item, location=a, quantity=2, due=d2)
-    ccAPPS.solver_distribution(loglevel=0, fairshare=True, bomMode="skip").solve()
+    ccAPPS.solver_distribution(loglevel=0, fairshare=True).solve()
     check(
         "multi-due: early fair share, late unmet",
         planned("T_MD_A1") == 3
@@ -249,7 +249,7 @@ def case_safety_stock_pull():
     ccAPPS.buffer_default(
         name="T_SS_ITEM @ T_SS_STORE", item=item, location=store, onhand=2, minimum=10
     )
-    ccAPPS.solver_distribution(loglevel=0, fairshare=True, bomMode="skip").solve()
+    ccAPPS.solver_distribution(loglevel=0, fairshare=True).solve()
     ship = [
         op
         for op in dos()
@@ -284,7 +284,7 @@ def case_forecast_demand_pull():
     ccAPPS.demand_default(
         name="T_FC_FORECAST", item=item, location=shop, quantity=12, due=due
     )
-    ccAPPS.solver_distribution(loglevel=0, fairshare=True, bomMode="skip").solve()
+    ccAPPS.solver_distribution(loglevel=0, fairshare=True).solve()
     total = sum(
         float(op.quantity)
         for op in dos()
@@ -346,7 +346,7 @@ def case_rebalance_reverse():
         maximum=8,
     )
     ccAPPS.solver_distribution(
-        loglevel=0, fairshare=True, rebalance=True, bomMode="skip"
+        loglevel=0, fairshare=True, rebalance=True
     ).solve()
     reverse = sum(
         float(op.quantity)
@@ -403,7 +403,7 @@ def case_rebalance_lateral():
         maximum=8,
     )
     ccAPPS.solver_distribution(
-        loglevel=0, fairshare=True, rebalance=True, bomMode="skip"
+        loglevel=0, fairshare=True, rebalance=True
     ).solve()
     lateral = sum(
         float(op.quantity)
@@ -458,7 +458,7 @@ def case_push_excess():
     ccAPPS.buffer_default(name="T_PUSH_ITEM @ T_PUSH_A", item=item, location=a, onhand=0)
     ccAPPS.buffer_default(name="T_PUSH_ITEM @ T_PUSH_B", item=item, location=b, onhand=0)
     ccAPPS.solver_distribution(
-        loglevel=0, fairshare=True, pushexcess=True, bomMode="skip"
+        loglevel=0, fairshare=True, pushexcess=True
     ).solve()
     to_a = sum(
         float(op.quantity)
@@ -647,7 +647,7 @@ def case_scenario2_network():
         fcst_qty += qty
 
     conn.close()
-    ccAPPS.solver_distribution(loglevel=0, fairshare=True, bomMode="skip").solve()
+    ccAPPS.solver_distribution(loglevel=0, fairshare=True).solve()
     s2_dos = [
         op
         for op in dos()

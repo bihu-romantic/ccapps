@@ -1,4 +1,6 @@
 #include "ccAPPS/solvercp.h"
+#include "ccAPPS/deliverypriority.h"
+#include "ccAPPS/quantity.h"
 #include "ccAPPS/solverlocal.h"
 
 #include <algorithm>
@@ -120,10 +122,10 @@ int durationSeconds(OperationPlan* plan, Operation* operation = nullptr) {
     // zero-duration load must never create free finite capacity.
     if (seconds <= 0.0) return 0;
     if (seconds < 1.0) seconds = 1.0;
-    // The core planner stores sub-second calculated durations on whole-second
-    // timestamps by truncating the fraction. Match that convention so two
-    // back-to-back MRP lots don't overlap by one second in CP.
-    return static_cast<int>(seconds);
+    // Whole-second slots must cover all work, including a fractional final
+    // second. Truncation permits short processing and used to feed quantity
+    // drift back into manufacturing and its BOM consumption.
+    return static_cast<int>(ceil(seconds - 1e-9));
   }
   if (operation->hasType<OperationFixedTime>()) {
     long seconds = static_cast<OperationFixedTime*>(operation)->getDuration();
@@ -372,6 +374,7 @@ bool cpLocalFreeProposedDeliveryMaterial() {
 // for movable lots. Set CP_LOCAL_SKIP_FROZEN_MATERIAL=0 to keep old behaviour.
 bool cpLocalSkipFrozenMaterial() {
   if (!localRescheduleEnabled()) return false;
+  if (envString("CP_MATERIAL_MODE", "all") == "all") return false;
   return envInt("CP_LOCAL_SKIP_FROZEN_MATERIAL", 1) != 0;
 }
 
@@ -617,7 +620,57 @@ bool firmLocked(OperationPlan* plan) {
                   plan->getClosed());
 }
 
-void alignDeliveryCommitments() {
+void tryDeleteOpPlan(OperationPlan* plan);
+
+using AlarmKey = tuple<Item*, Location*, PooledString>;
+
+// A partial solve can leave a demand with no delivery candidate at all.
+// Check open demands, not just selected literals or surviving shipments.
+// Moving a stock issue later can only free stock before its new date.
+void reconcileAlarmSequence(bool partial, const map<string, Date>& commitments) {
+  map<AlarmKey, vector<Demand*>> queues;
+  for (auto& d : Demand::all())
+    if (deliveryAlarmName(d.getName()) && d.getStatus() == Demand::STATUS_OPEN &&
+        d.getQuantity() > ROUNDING_ERROR)
+      queues[{d.getItem(), d.getLocation(), d.getBatch()}].push_back(&d);
+  for (auto& entry : queues) {
+    auto& orders = entry.second;
+    if (orders.size() < 2) continue;
+    sort(orders.begin(), orders.end(), [](Demand* a, Demand* b) {
+      if (a->getDue() != b->getDue()) return a->getDue() < b->getDue();
+      return a->getName() < b->getName();
+    });
+    Date cleared = Date::infinitePast;
+    for (auto* order : orders) {
+      const auto& list = order->getDelivery();
+      vector<OperationPlan*> plans(list.begin(), list.end());
+      double quantity = 0;
+      Date last = cleared;
+      for (auto* plan : plans) {
+        if (plan->getQuantity() <= ROUNDING_ERROR) continue;
+        if (!firmLocked(plan) && plan->getEnd() < cleared) {
+          if (commitments.count(plan->getReference()))
+            throw DataException("CP 预警交付与前欠冲突：" + order->getName());
+          if (cleared == Date::infiniteFuture) {
+            if (!partial)
+              throw DataException("CP 预警前欠未清：" + order->getName());
+            if (plan->getApproved()) plan->setProposed(true);
+            tryDeleteOpPlan(plan);
+            continue;
+          }
+          plan->setStartAndEnd(cleared, cleared);
+        }
+        last = max(last, plan->getEnd());
+        quantity += plan->getQuantity();
+      }
+      cleared = quantity + ROUNDING_ERROR < order->getQuantity()
+                    ? Date::infiniteFuture : last;
+    }
+  }
+}
+
+void alignDeliveryCommitments(bool partial,
+                              const map<string, Date>& onTimeDeliveries) {
   // CP rewrites manufacturing dates and leaves the MRP delivery where it was.
   // Same rule as the GA post-process: commitment = max(material receipt, due).
   // A same-batch manufacturing receipt is authoritative. Shared unbatched
@@ -638,6 +691,7 @@ void alignDeliveryCommitments() {
   }
   size_t moved = 0;
   for (OperationPlan* op : deliveries) {
+    if (onTimeDeliveries.count(op->getReference())) continue;
 
     Date due = Date::infinitePast;
     if (Demand* demand = op->getDemand()) due = demand->getDue();
@@ -751,100 +805,149 @@ void alignDeliveryCommitments() {
     ++moved;
   }
 
-  // Reserve shared, unbatched supply cumulatively. The calculation above is
-  // intentionally local to one delivery and can otherwise let multiple
-  // deliveries reuse the same early receipts. Allocate inventory/receipts
-  // once in demand order and postpone each delivery to its last allocated
-  // receipt.
-  struct FifoReceipt {
-    Date available;
-    double remaining;
-    string reference;
-  };
-  struct FifoSupply {
-    bool initialized = false;
-    double onhand = 0.0;
-    vector<FifoReceipt> receipts;
-  };
-  map<Buffer*, FifoSupply> fifo;
-  stable_sort(deliveries.begin(), deliveries.end(),
-              [](OperationPlan* left, OperationPlan* right) {
-    Demand* a = left ? left->getDemand() : nullptr;
-    Demand* b = right ? right->getDemand() : nullptr;
-    if (a && b) {
-      if (a->getPriority() != b->getPriority())
-        return a->getPriority() < b->getPriority();
-      if (a->getDue() != b->getDue()) return a->getDue() < b->getDue();
+  // Allocate deliveries from the actual ledger. Opening inventory is counted
+  // once; manufacturing/component issues and firm deliveries reserve their
+  // quantities even when they occur later than a proposed shipment.
+  struct DeliveryLedger { double opening=0; vector<pair<Date,double>> events; };
+  map<Buffer*,DeliveryLedger> ledgers;
+  unordered_set<OperationPlan*> moving(deliveries.begin(),deliveries.end());
+  const Date origin=Plan::instance().getCurrent();
+  stable_sort(deliveries.begin(),deliveries.end(),[&](OperationPlan* a,OperationPlan* b) {
+    auto ta = onTimeDeliveries.find(a->getReference());
+    auto tb = onTimeDeliveries.find(b->getReference());
+    if ((ta == onTimeDeliveries.end()) != (tb == onTimeDeliveries.end()))
+      return ta != onTimeDeliveries.end();
+    if (ta != onTimeDeliveries.end() && ta->second != tb->second)
+      return ta->second < tb->second;
+    Demand* da=a->getDemand();Demand* db=b->getDemand();
+    if (da && db) {
+      if (da->getPriority()!=db->getPriority()) return da->getPriority()<db->getPriority();
+      if (da->getDue()!=db->getDue()) return da->getDue()<db->getDue();
     }
-    return left->getReference() < right->getReference();
+    return a->getReference()<b->getReference();
   });
-  const Date origin = Plan::instance().getCurrent();
-  size_t fifoMoved = 0;
-  for (OperationPlan* delivery : deliveries) {
-    Date ready = Date::infinitePast;
-    for (auto consume = delivery->beginFlowPlans();
-         consume != delivery->endFlowPlans(); ++consume) {
-      if (consume->getQuantity() >= -ROUNDING_ERROR || !consume->getBuffer())
-        continue;
-      Buffer* buffer = consume->getBuffer();
-      FifoSupply& supply = fifo[buffer];
-      if (!supply.initialized) {
-        supply.initialized = true;
-        supply.onhand = max(0.0, buffer->getOnHand());
-        for (auto producer = OperationPlan::begin();
-             producer != OperationPlan::end(); ++producer) {
-          if (&*producer == delivery) continue;
-          for (auto produce = producer->beginFlowPlans();
-               produce != producer->endFlowPlans(); ++produce) {
-            if (produce->getQuantity() <= ROUNDING_ERROR ||
-                produce->getBuffer() != buffer)
-              continue;
-            Date available = produce->getDate();
-            if (available == Date::infinitePast ||
-                available == Date::infiniteFuture)
-              available = producer->getEnd();
-            if (available <= origin) {
-              supply.onhand += produce->getQuantity();
-              continue;
-            }
-            supply.receipts.push_back(
-                {available, produce->getQuantity(), producer->getReference()});
-          }
-        }
-        stable_sort(supply.receipts.begin(), supply.receipts.end(),
-                    [](const FifoReceipt& a, const FifoReceipt& b) {
-          if (a.available != b.available) return a.available < b.available;
-          return a.reference < b.reference;
-        });
+  auto ledgerFor=[&](Buffer* buffer)->DeliveryLedger& {
+    auto inserted=ledgers.emplace(buffer,DeliveryLedger());
+    auto& ledger=inserted.first->second;
+    if (!inserted.second) return ledger;
+    double reserve=localSchedulingMinimum(buffer,origin);
+    ledger.opening=buffer->getOnHand(origin,false)-reserve;
+    for (const auto& flow:buffer->getFlowPlans()) {
+      if (flow.getDate()>=origin && flow.getDate()!=Date::infiniteFuture &&
+          flow.getEventType()==3) {
+        const double nextReserve=localSchedulingMinimum(buffer,flow.getDate());
+        ledger.events.emplace_back(flow.getDate(),reserve-nextReserve);
+        reserve=nextReserve;
       }
-      double required = -consume->getQuantity();
-      const double stock = min(required, supply.onhand);
-      supply.onhand -= stock;
-      required -= stock;
-      for (FifoReceipt& receipt : supply.receipts) {
-        if (required <= ROUNDING_ERROR) break;
-        const double take = min(required, receipt.remaining);
-        if (take <= ROUNDING_ERROR) continue;
-        receipt.remaining -= take;
-        required -= take;
-        ready = max(ready, receipt.available);
+      OperationPlan* owner=flow.getOperationPlan();
+      if (owner && moving.count(owner)) {
+        if (flow.getDate()<origin) ledger.opening-=flow.getQuantity();
+        continue;
+      }
+      if (flow.getDate()>=origin && flow.getDate()!=Date::infiniteFuture &&
+          fabs(flow.getQuantity())>ROUNDING_ERROR)
+        ledger.events.emplace_back(flow.getDate(),flow.getQuantity());
+    }
+    return ledger;
+  };
+  struct IssueAvailability {
+    Date ready;
+    double maximum;
+  };
+  auto issueAvailability=[](const DeliveryLedger& ledger,double required,
+                            Date requested) -> IssueAvailability {
+    if (requested == Date::infiniteFuture)
+      return {Date::infiniteFuture, 0.0};
+    auto events=ledger.events;
+    sort(events.begin(),events.end(),[](const auto& a,const auto& b){return a.first<b.first;});
+    vector<pair<Date,double>> levels;
+    double balance=ledger.opening;
+    for (size_t i=0;i<events.size();) {
+      const Date at=events[i].first;
+      do {balance+=events[i++].second;} while(i<events.size() && events[i].first==at);
+      levels.emplace_back(at,balance);
+    }
+    vector<double> suffix(levels.size()+1,numeric_limits<double>::infinity());
+    for (size_t i=levels.size();i>0;--i) suffix[i-1]=min(levels[i-1].second,suffix[i]);
+    size_t future=0;double available=ledger.opening;
+    while(future<levels.size() && levels[future].first<=requested) available=levels[future++].second;
+    double maximum=min(available,suffix[future]);
+    if(maximum+ROUNDING_ERROR>=required) return {requested,maximum};
+    for(size_t i=future;i<levels.size();++i) {
+      maximum=max(maximum,min(levels[i].second,suffix[i+1]));
+      if(maximum+ROUNDING_ERROR>=required) return {levels[i].first,maximum};
+    }
+    return {Date::infiniteFuture,max(0.0,maximum)};
+  };
+  size_t fifoMoved=0;
+  size_t reduced=0;
+  auto deliveryIssues=[](OperationPlan* delivery) {
+    map<Buffer*,double> issues;
+    for(auto flow=delivery->beginFlowPlans();flow!=delivery->endFlowPlans();++flow) {
+      Buffer* buffer=flow->getBuffer();
+      if(buffer && !buffer->hasType<BufferInfinite>() && flow->getQuantity()<-ROUNDING_ERROR)
+        issues[buffer]-=flow->getQuantity();
+    }
+    return issues;
+  };
+  for(OperationPlan* delivery:deliveries) {
+    const auto target = onTimeDeliveries.find(delivery->getReference());
+    const Date requested = target == onTimeDeliveries.end()
+        ? max(origin, delivery->getEnd()) : target->second;
+    Date ready=requested;
+    auto issues=deliveryIssues(delivery);
+    const double original=delivery->getQuantity();
+    double covered=original;
+    for(const auto& issue:issues) {
+      const auto available=issueAvailability(ledgerFor(issue.first),issue.second,requested);
+      ready=max(ready,available.ready);
+      if(available.ready==Date::infiniteFuture) {
+        covered=min(covered,original*available.maximum/issue.second);
+        logger << "CP delivery stock: reference=" << delivery->getReference()
+               << " demand='" << (delivery->getDemand() ? delivery->getDemand()->getName() : "")
+               << "' buffer='" << issue.first->getName()
+               << "' required=" << issue.second << " available=" << available.maximum
+               << " requested=" << requested << '\n';
       }
     }
-    Date commitment = delivery->getEnd();
-    if (Demand* demand = delivery->getDemand())
-      commitment = max(commitment, demand->getDue());
-    if (ready != Date::infinitePast) commitment = max(commitment, ready);
-    if (commitment != delivery->getStart() || commitment != delivery->getEnd()) {
-      delivery->setStartAndEnd(commitment, commitment);
-      ++fifoMoved;
+    if (target != onTimeDeliveries.end() && ready != requested)
+      throw DataException("CP 按期交付未通过库存复核，未导出结果："+delivery->getReference());
+    if(ready==Date::infiniteFuture) {
+      if(!partial || covered>=original)
+        throw DataException("CP 交付库存不足，未导出结果："+delivery->getReference());
+      // Partial CP can omit a manufacturing tree. Reconcile its provisional
+      // delivery against the same FIFO ledger, preserving whole-order rules.
+      if(Demand* demand=delivery->getDemand())
+        if(covered+ROUNDING_ERROR<demand->getMinShipment()) covered=0.0;
+      if(delivery->getApproved()) delivery->setProposed(true);
+      ++reduced;
+      if(covered<=ROUNDING_ERROR) {
+        tryDeleteOpPlan(delivery);
+        continue;
+      }
+      delivery->setQuantity(covered,false);
+      ready=requested;
+      issues=deliveryIssues(delivery);
+      for(const auto& issue:issues)
+        ready=max(ready,issueAvailability(ledgerFor(issue.first),issue.second,requested).ready);
+      if(ready==Date::infiniteFuture)
+        throw DataException("CP 调整后交付库存不足，未导出结果："+delivery->getReference());
+    }
+    for(const auto& issue:issues) ledgerFor(issue.first).events.emplace_back(ready,-issue.second);
+    if(ready!=delivery->getStart() || ready!=delivery->getEnd()) {
+      delivery->setStartAndEnd(ready,ready);++fifoMoved;
     }
   }
+  reconcileAlarmSequence(partial, onTimeDeliveries);
   if (moved)
     logger << "CP: aligned " << moved
            << " delivery commitments to max(receipt, due)\n";
   if (fifoMoved)
     logger << "CP: FIFO-reserved shared material across " << fifoMoved
            << " delivery commitments\n";
+  if (reduced)
+    logger << "CP partial deliveries reduced=" << reduced
+           << "; unmet demand remains open\n";
 }
 
 void clearResolvedConstraints(const vector<Placement>& rows) {
@@ -904,67 +1007,8 @@ void clearResolvedConstraints(const vector<Placement>& rows) {
            << " lead-time constraints left by MRP\n";
 }
 
-void tryDeleteOpPlan(OperationPlan* plan);
-
-// Reserve delivery quantities against the selected manufacturing receipts.
-// Demand quantities remain untouched: missing supply stays as unmet demand.
-void trimPartialDeliveries(Date limit) {
-  vector<OperationPlan*> deliveries;
-  map<Buffer*, double> available;
-  map<OperationPlan*, map<Buffer*, double>> requirements;
-  for (auto plan = OperationPlan::begin(); plan != OperationPlan::end(); ++plan) {
-    if (!plan->getOperation()->hasType<OperationDelivery>() || firmLocked(&*plan))
-      continue;
-    deliveries.push_back(&*plan);
-    for (auto flow = plan->beginFlowPlans(); flow != plan->endFlowPlans(); ++flow) {
-      if (flow->getQuantity() >= -ROUNDING_ERROR || !flow->getBuffer()) continue;
-      Buffer* buffer = flow->getBuffer();
-      if (!available.count(buffer)) available[buffer] = buffer->getOnHand(limit);
-      if (flow->getDate() <= limit) available[buffer] -= flow->getQuantity();
-      if (plan->getQuantity() > ROUNDING_ERROR)
-        requirements[&*plan][buffer] += -flow->getQuantity()/plan->getQuantity();
-    }
-  }
-  sort(deliveries.begin(),deliveries.end(),[](OperationPlan* a,OperationPlan* b) {
-    Demand* left = a->getDemand(); Demand* right = b->getDemand();
-    if (left && right) {
-      if (left->getPriority() != right->getPriority()) return left->getPriority() < right->getPriority();
-      if (left->getDue() != right->getDue()) return left->getDue() < right->getDue();
-    }
-    return a->getReference() < b->getReference();
-  });
-  size_t reduced = 0;
-  for (OperationPlan* delivery : deliveries) {
-    // A delivery already moved past this limit is covered by a later
-    // receipt. Cutting it here drops a demand the search had supplied.
-    bool inside = false;
-    for (auto flow = delivery->beginFlowPlans();
-         flow != delivery->endFlowPlans(); ++flow) {
-      if (flow->getQuantity() < -ROUNDING_ERROR && flow->getDate() <= limit)
-        inside = true;
-    }
-    if (!inside) continue;
-    double quantity = delivery->getQuantity();
-    for (const auto& use : requirements[delivery])
-      if (materialSupplyLimited(use.first))
-        quantity = min(quantity,max(0.0,available[use.first])/use.second);
-    for (const auto& use : requirements[delivery]) available[use.first] -= quantity*use.second;
-    if (quantity + ROUNDING_ERROR < delivery->getQuantity()) {
-      ++reduced;
-      if (quantity <= ROUNDING_ERROR) {
-        if (delivery->getApproved()) delivery->setProposed(true);
-        tryDeleteOpPlan(delivery);
-      } else delivery->setQuantity(quantity,false);
-    }
-    // Dates are realigned by alignDeliveryCommitments() to max(receipt, due).
-    // Do not pin every surviving delivery to the window end — that made
-    // finished lots look late even when manufacturing finished on due day.
-  }
-  logger << "CP partial deliveries reduced=" << reduced
-         << "; unmet demand remains open\n";
-}
-
-void placeOnCalendars(vector<Placement>& rows, bool partial = false, long horizon = 0) {
+void placeOnCalendars(vector<Placement>& rows, bool partial,
+                      const map<string, Date>& onTimeDeliveries) {
   const Date origin = Plan::instance().getCurrent();
   bool changeoverEnabled = false;
   for (const Placement& row : rows) {
@@ -1056,10 +1100,108 @@ void placeOnCalendars(vector<Placement>& rows, bool partial = false, long horizo
     for (const auto& extra : extras) occupyResource(busy, extra.second, end);
     ++placed;
   }
-  // Move deliveries onto their receipts before measuring stock. Trimming
-  // first deleted shipments whose manufacturing had moved past the window.
-  alignDeliveryCommitments();
-  if (partial) trimPartialDeliveries(origin + Duration(horizon));
+  // Wait for later receipts first, then reconcile uncovered provisional
+  // quantities only when the CP solve was allowed to leave work unselected.
+  alignDeliveryCommitments(partial, onTimeDeliveries);
+  // Validate the actual committed model, not only CP's chosen integers.
+  // Calendar/profile or writeback errors must never be exported as success.
+  for (const Placement& row:rows) {
+    if (!row.plan || !row.plan->getOperation()) continue;
+    const double unit = productionQuantityUnit(row.plan->getOperation());
+    if (unit > 0.0 &&
+        fabs(row.plan->getQuantity() / unit -
+             round(row.plan->getQuantity() / unit)) > ROUNDING_ERROR)
+      throw DataException("按件工单数量不是整数，请重新生成供应计划：" +
+                          row.plan->getReference());
+    const long required=durationSeconds(row.plan);
+    const long worked=(row.plan->getEnd()-row.plan->getStart()).getSeconds()-
+                       row.plan->getUnavailable().getSeconds();
+    if (worked+1<required)
+      throw DataException("CP 排程违反工作日历，加工时长不足，未导出结果："+row.plan->getReference());
+  }
+  for (const auto& buffer:Buffer::all()) {
+    if (buffer.hasType<BufferInfinite>()) continue;
+    for (const auto& flow:buffer.getFlowPlans())
+      if (flow.getDate()>=origin && flow.getOnhand() < -ROUNDING_ERROR)
+        throw DataException("CP 排程后出现负库存，未导出结果："+buffer.getName()+
+                            "，时间："+flow.getDate().toString("%Y-%m-%d %H:%M:%S"));
+  }
+  map<Resource*,map<Date,double>> actualLoads;
+  for (auto plan=OperationPlan::begin();plan!=OperationPlan::end();++plan) {
+    if (!plan->getOperation() || plan->getEnd()<=plan->getStart()) continue;
+    Calendar::EventIterator calendars[10];
+    const auto count=plan->getOperation()->collectCalendars(calendars,plan->getStart(),&*plan);
+    vector<Date> points{plan->getStart(),plan->getEnd()};
+    for (unsigned int c=0;c<count;++c)
+      for (int n=0;n<100000 && calendars[c].getDate()<plan->getEnd();++n) {
+        const Date at=calendars[c].getDate();
+        if (at>plan->getStart()) points.push_back(at);
+        ++calendars[c];
+        if (calendars[c].getDate()<=at) break;
+      }
+    sort(points.begin(),points.end());points.erase(unique(points.begin(),points.end()),points.end());
+    for (size_t i=0;i+1<points.size();++i) {
+      bool available=true;
+      for (unsigned int c=0;c<count;++c)
+        if (calendars[c].getCalendar()->getValue(points[i])<=0) {available=false;break;}
+      if (!available) continue;
+      for (auto load=plan->beginLoadPlans();load!=plan->endLoadPlans();++load) {
+        Resource* resource=load->getResource();
+        if (!load->isStart() || !resource || resource->isGroup() ||
+            !resource->getConstrained() || !resource->hasType<ResourceDefault>()) continue;
+        actualLoads[resource][points[i]]+=fabs(load->getQuantity());
+        actualLoads[resource][points[i+1]]-=fabs(load->getQuantity());
+      }
+    }
+  }
+  for (auto& entry:actualLoads) {
+    Resource* resource=entry.first;
+    if (Calendar* calendar=resource->getMaximumCalendar()) {
+      Calendar::EventIterator event(calendar,entry.second.begin()->first,true);
+      const Date until=entry.second.rbegin()->first;
+      for (int n=0;n<100000 && event.getDate()<until;++n) {
+        const Date at=event.getDate();
+        if (at>=entry.second.begin()->first) entry.second[at]+=0;
+        ++event;if(event.getDate()<=at) break;
+      }
+    }
+    double used=0;
+    for (const auto& event:entry.second) {
+      used+=event.second;
+      const double capacity=resource->getMaximumCalendar()
+          ? resource->getMaximumCalendar()->getValue(event.first):resource->getMaximum();
+      if (event.first>=origin && used>capacity+ROUNDING_ERROR) {
+        logger << "CP committed capacity conflict: resource='"
+               << resource->getName() << "' date=" << event.first
+               << " used=" << used << " capacity=" << capacity << "\n";
+        size_t details = 0;
+        for (auto plan = OperationPlan::begin(); plan != OperationPlan::end(); ++plan) {
+          if (plan->getStart() > event.first || plan->getEnd() <= event.first)
+            continue;
+          for (auto load = plan->beginLoadPlans(); load != plan->endLoadPlans(); ++load) {
+            if (!load->isStart() || load->getResource() != resource ||
+                fabs(load->getQuantity()) <= ROUNDING_ERROR) continue;
+            if (++details > 20) break;
+            logger << "CP conflict plan: ref=" << plan->getReference()
+                   << " op='" << plan->getOperation()->getName()
+                   << "' qty=" << plan->getQuantity()
+                   << " start=" << plan->getStart() << " end=" << plan->getEnd()
+                   << " load=" << fabs(load->getQuantity());
+            auto row = find_if(rows.begin(), rows.end(), [&](const Placement& r) {
+              return r.plan == &*plan;
+            });
+            if (row == rows.end()) logger << " unselected_or_fixed=1";
+            else logger << " solved_start=" << origin + Duration(row->order)
+                        << " solved_duration=" << row->duration;
+            logger << "\n";
+          }
+          if (details > 20) break;
+        }
+        throw DataException("CP 排程后出现产能超载，未导出结果："+resource->getName()+
+                            "，时间："+event.first.toString("%Y-%m-%d %H:%M:%S"));
+      }
+    }
+  }
   int materialShortage = 0;
   for (auto buffer = Buffer::begin(); buffer != Buffer::end(); ++buffer) {
     if (!buffer->getDetectProblems() || !materialSupplyLimited(&*buffer)) continue;
@@ -1424,7 +1566,13 @@ void demoteOpPlanTree(OperationPlan* plan) {
     stack.pop_back();
     try {
       if (node->getApproved()) node->setProposed(true);
-      node->setQuantity(0.0);
+      // Continuous resources size load from Load::quantity, gated on opplan
+      // qty>0. Zero the qty and force a loadplan resize so cascade demotes
+      // (used when hard-delete is unsafe) actually clear capacity.
+      if (node->getQuantity() > ROUNDING_ERROR)
+        node->setQuantity(0.0);
+      else
+        node->resizeFlowLoadPlans();
     } catch (...) {
     }
     for (OperationPlan::iterator child(node); child != node->end(); ++child)
@@ -1548,6 +1696,7 @@ void exportXorSplitChoices(const unordered_set<OperationPlan*>& chosen,
                            const unordered_set<OperationPlan*>& modelRoots) {
   size_t keptWhole = 0;
   size_t keptParts = 0;
+  size_t omittedWhole = 0;
   vector<CpXorSplit> remain;
   remain.reserve(g_cpXorSplits.size());
   size_t altIndex = 0;
@@ -1658,17 +1807,35 @@ void exportXorSplitChoices(const unordered_set<OperationPlan*>& chosen,
         tryDeleteOpPlan(cut.head);
         tryDeleteOpPlan(cut.tail);
       }
-      if (alt.whole) {
+      if (alt.whole && !wholeOn) {
+        // A partial/window solve may omit the entire XOR group. Its old
+        // whole must release capacity just like all its unchosen cut pairs.
+        bool firm = firmLocked(alt.whole);
+        for (OperationPlan::iterator child(alt.whole);
+             child != alt.whole->end(); ++child)
+          firm = firm || firmLocked(&*child);
+        if (firm)
+          throw DataException("CP 不能移除含已确认工单的未选中拆单组：" +
+                              alt.whole->getReference());
+        if (alt.whole->getApproved()) alt.whole->setProposed(true);
+        for (OperationPlan::iterator child(alt.whole);
+             child != alt.whole->end(); ++child)
+          if (child->getApproved()) child->setProposed(true);
+        tryDeleteOpPlan(alt.whole);
+        alt.whole = nullptr;
+        ++omittedWhole;
+      } else if (alt.whole) {
         alt.whole->deleteProperty("cp_split_role");
         alt.whole->deleteProperty("cp_split_pair");
+        ++keptWhole;
       }
-      ++keptWhole;
     }
   }
   g_cpXorSplits.swap(remain);
-  if (keptWhole || keptParts)
+  if (keptWhole || keptParts || omittedWhole)
     logger << "CP XOR split export: kept_whole=" << keptWhole
            << " kept_parts=" << keptParts
+           << " omitted_whole=" << omittedWhole
            << " pending_groups=" << g_cpXorSplits.size() << "\n";
 }
 
@@ -1971,6 +2138,90 @@ size_t applyCpLotSplits() { return prepareCpXorSplits(); }
 
 #ifdef HAVE_ORTOOLS
 
+// Calendar work clocks keep one lot interval while excluding closed time
+// from its processing duration. Weekly calendars use a compact phase clock;
+// dated exceptions are a small piecewise correction to that clock.
+struct CpWorkClock {
+  struct Correction { long start, end, offset; int slope; };
+  vector<pair<long,long>> open;
+  vector<pair<long,long>> phase;
+  vector<long> prefix;
+  vector<Correction> correction;
+  long period = 1;
+  long workPerPeriod = 0;
+};
+
+CpWorkClock buildWorkClock(const vector<Calendar*>& calendars, Date origin,
+                          long horizon) {
+  CpWorkClock result;
+  vector<long> points{0,horizon};
+  for (Calendar* calendar : calendars) {
+    Calendar::EventIterator event(calendar,origin,true);
+    for (int n=0;n<100000 && event.getDate()<origin+Duration(horizon);++n) {
+      const Date date=event.getDate();
+      if (date>origin) points.push_back((date-origin).getSeconds());
+      ++event;
+      if (event.getDate()<=date) break;
+    }
+  }
+  sort(points.begin(),points.end());
+  points.erase(unique(points.begin(),points.end()),points.end());
+  for (size_t i=0;i+1<points.size();++i) {
+    bool available=true;
+    for (Calendar* calendar:calendars)
+      if (calendar->getValue(origin+Duration(points[i]))<=0) {available=false;break;}
+    if (!available || points[i+1]<=points[i]) continue;
+    if (!result.open.empty() && result.open.back().second==points[i])
+      result.open.back().second=points[i+1];
+    else result.open.emplace_back(points[i],points[i+1]);
+  }
+  if (result.open.empty()) return result;
+  const long week=7L*86400L;
+  result.period=horizon>=2*week ? week : horizon+1;
+  long sample=0,best=-1;
+  if (result.period==week) {
+    for (long start=0;start+week<=horizon;start+=week) {
+      long work=0;
+      for (const auto& span:result.open)
+        work+=max(0L,min(span.second,start+week)-max(span.first,start));
+      if (work>best) {best=work;sample=start;}
+    }
+  }
+  for (const auto& span:result.open) {
+    const long a=max(span.first,sample),b=min(span.second,sample+result.period);
+    if (b>a) result.phase.emplace_back(a-sample,b-sample);
+  }
+  for (const auto& span:result.phase) {
+    result.prefix.push_back(result.workPerPeriod);
+    result.workPerPeriod+=span.second-span.first;
+  }
+  vector<long> boundaries=points;
+  for (long start=0;start<horizon;start+=result.period)
+    for (const auto& span:result.phase) {
+      if (start+span.first<horizon) boundaries.push_back(start+span.first);
+      if (start+span.second<horizon) boundaries.push_back(start+span.second);
+    }
+  sort(boundaries.begin(),boundaries.end());
+  boundaries.erase(unique(boundaries.begin(),boundaries.end()),boundaries.end());
+  size_t cursor=0;
+  long delta=0;
+  for (size_t i=0;i+1<boundaries.size();++i) {
+    const long a=boundaries[i],b=boundaries[i+1];
+    while (cursor<result.open.size() && result.open[cursor].second<=a) ++cursor;
+    const bool actual=cursor<result.open.size() && result.open[cursor].first<=a;
+    const long phase=a%result.period;
+    bool regular=false;
+    for (const auto& span:result.phase)
+      if (span.first<=phase && phase<span.second) {regular=true;break;}
+    const int slope=static_cast<int>(actual)-static_cast<int>(regular);
+    if (!result.correction.empty() && result.correction.back().slope==slope)
+      result.correction.back().end=b;
+    else result.correction.push_back({a,b,delta,slope});
+    delta+=(b-a)*slope;
+  }
+  return result;
+}
+
 enum class CpGoal {
   Makespan,
   Load,
@@ -2004,7 +2255,14 @@ string cpObjectiveMethod() {
     return "epsilon";
   if (method == "weight" || method == "加权" || method == "加权法")
     return "weighted";
-  if (method == "lexicographic" || method == "epsilon" || method == "weighted")
+  // Primary user-facing goals (single knob). "throughput" packs a short
+  // util window; weighted / lex / epsilon keep the classic multi-objective
+  // entry points. planning_mode remains a derived/compat switch.
+  if (method == "throughput" || method == "吞吐" || method == "packing" ||
+      method == "pack")
+    return "throughput";
+  if (method == "lexicographic" || method == "epsilon" || method == "weighted" ||
+      method == "throughput")
     return method;
   return "weighted";
 }
@@ -2035,6 +2293,7 @@ struct CpPoint {
   long long changeAbsDev = 0;  // sum |Δstart| seconds over compared lots
   int baselineConflicts = 0;
   vector<CpChoice> choices;
+  map<string, Date> onTimeDeliveries;
 };
 
 struct CpAugment {
@@ -2292,12 +2551,36 @@ CpPoint solveCpPoint(const vector<Task>& movable,
                              g_cpXorSplits.empty()) ||
                             envInt("CP_WINDOW_SELECT", 0) != 0 ||
                             lexShortWindow;
-  const bool partial =
+  // A local resource repair is not allowed to change the supply decision:
+  // all existing FAS/MRP work remains present. Throughput still scores work
+  // completed inside windowHorizon; it doesn't use presence as the score.
+  string localType = envString(
+      "LOCAL_RESCHEDULE_TYPE",
+      envString("CP_LOCAL_RESCHEDULE_TYPE", "").c_str());
+  for (char& ch : localType)
+    ch = static_cast<char>(tolower(static_cast<unsigned char>(ch)));
+  const bool preserveLocalBaseline =
+      localRescheduleEnabled() &&
+      (localType == "resource" || localType == "all" ||
+       localType == "combined" || localType == "mixed");
+  bool partial =
       goal == CpGoal::Throughput ||
       (windowSelect && (goal == CpGoal::LexTardyEarly ||
                         goal == CpGoal::Tardiness ||
                         goal == CpGoal::EarlyPersonnel));
+  const bool scoreThroughputWindow =
+      preserveLocalBaseline && goal == CpGoal::Throughput;
+  if (partial && scoreThroughputWindow) {
+    partial = false;
+    logger << "CP local baseline preservation: all existing lots stay; "
+              "throughput scores completion inside the window\n";
+  }
   const long windowHorizon = horizon;
+  const string throughputObjective = envString("CP_THROUGHPUT_OBJECTIVE", "lots");
+  const bool mixedPriority = throughputObjective == "mixed" ||
+                             throughputObjective == "mixed_delivery";
+  const bool maximizeOnTimeOrders = partial && goal == CpGoal::Throughput &&
+      (throughputObjective == "on_time_orders" || mixedPriority) && !localRescheduleEnabled();
   point.partial = partial;
   bool hasCalendar = false;
   const Date calendarOrigin = Plan::instance().getCurrent();
@@ -2382,17 +2665,22 @@ CpPoint solveCpPoint(const vector<Task>& movable,
     for (auto plan = OperationPlan::begin(); plan != OperationPlan::end();
          ++plan) {
       Operation* operation = plan->getOperation();
-      // Firm purchase / inventory receipts: pin qty at enddate (到货).
+      // Purchase / inventory receipts: pin qty at enddate (到货).
       // Resolve buffer via OperationItemSupplier / Inventory — PO reference
-      // is not the buffer name. DB STCK rows are not loaded; confirmed PO is
-      // the timed-supply path. Named material-change buffers still bind under
-      // skip-frozen.
+      // is not the buffer name. DB STCK rows are not loaded. FAS→CP must also
+      // pin proposed/approved POs: they are the timed supply from the first
+      // stage. Skipping them under material=all left raw-material reservoirs
+      // structurally short (movable demand, zero purchase supply). Named
+      // material-change buffers still bind under skip-frozen.
       const string orderType = plan->getOrderType();
       const bool stockOrPurchase =
           !operation || orderType == "STCK" || orderType == "PO";
-      if (stockOrPurchase &&
+      const bool pinPurchaseReceipt =
+          stockOrPurchase &&
           (locked(&*plan) || plan->getConfirmed() || plan->getClosed() ||
-           plan->getCompleted())) {
+           plan->getCompleted() || plan->getProposed() ||
+           plan->getApproved());
+      if (pinPurchaseReceipt) {
         if (partitionExcluded(&*plan)) continue;
         if (plan->getEnd() == Date::infinitePast ||
             plan->getEnd() == Date::infiniteFuture ||
@@ -2453,6 +2741,12 @@ CpPoint solveCpPoint(const vector<Task>& movable,
         }
       }
       if (!operation) continue;
+      // Optional manufacturing and fixed provisional shipments contradict
+      // each other. In partial mode, reserve only firm shipments here;
+      // alignDeliveryCommitments allocates the others after selection.
+      if (partial && operation->hasType<OperationDelivery>() &&
+          !firmLocked(&*plan))
+        continue;
       if (skipFrozenMat) {
         // Still pin named-material firm receipts via flowplans.
         bool touchesNamed = false;
@@ -2577,6 +2871,60 @@ CpPoint solveCpPoint(const vector<Task>& movable,
   vector<IntVar> starts;
   vector<IntVar> ends;
   vector<IntVar> spans;
+  map<vector<Calendar*>,CpWorkClock> workClocks;
+  auto calendarsFor = [](const Candidate& candidate) {
+    vector<Calendar*> calendars;
+    auto add=[&](Calendar* calendar) {if(calendar) calendars.push_back(calendar);};
+    if (candidate.operation) {
+      add(candidate.operation->getAvailable());
+      if (candidate.operation->getLocation()) add(candidate.operation->getLocation()->getAvailable());
+    }
+    for (const auto& use:candidate.resources)
+      for (Resource* resource=use.resource;resource;resource=resource->getOwner()) {
+        add(resource->getAvailable());
+        if (resource->getLocation()) add(resource->getLocation()->getAvailable());
+      }
+    sort(calendars.begin(),calendars.end());
+    calendars.erase(unique(calendars.begin(),calendars.end()),calendars.end());
+    return calendars;
+  };
+  auto clockPoint = [&](const CpWorkClock& clock, IntVar time, BoolVar presence,
+                        bool start) {
+    IntVar worked=model.NewIntVar(Domain(0,horizon));
+    vector<int64_t> intervals;
+    for (const auto& span:clock.open) {
+      intervals.push_back(span.first);
+      intervals.push_back(span.second-(start?1:0));
+    }
+    model.AddLinearConstraint(time,Domain::FromFlatIntervals(intervals)).OnlyEnforceIf(presence);
+    IntVar cycle=model.NewIntVar(Domain(0,horizon/clock.period));
+    IntVar phase=model.NewIntVar(Domain(0,clock.period));
+    model.AddEquality(time,LinearExpr::Term(cycle,clock.period)+phase).OnlyEnforceIf(presence);
+    IntVar regular=model.NewIntVar(Domain(0,horizon));
+    LinearExpr phases(0);
+    for (size_t i=0;i<clock.phase.size();++i) {
+      BoolVar active=model.NewBoolVar();phases+=active;
+      model.AddGreaterOrEqual(phase,clock.phase[i].first).OnlyEnforceIf(active);
+      model.AddLessOrEqual(phase,clock.phase[i].second-(start?1:0)).OnlyEnforceIf(active);
+      model.AddEquality(regular,LinearExpr::Term(cycle,clock.workPerPeriod)+phase+
+                         clock.prefix[i]-clock.phase[i].first).OnlyEnforceIf(active);
+    }
+    model.AddEquality(phases,presence);
+    if (clock.correction.size()==1 && clock.correction[0].offset==0 &&
+        clock.correction[0].slope==0) return regular;
+    IntVar correction=model.NewIntVar(Domain(-horizon,horizon));
+    LinearExpr corrections(0);
+    for (const auto& segment:clock.correction) {
+      BoolVar active=model.NewBoolVar();corrections+=active;
+      model.AddGreaterOrEqual(time,segment.start).OnlyEnforceIf(active);
+      model.AddLessOrEqual(time,segment.end).OnlyEnforceIf(active);
+      model.AddEquality(correction,segment.offset+
+          LinearExpr::Term(time,segment.slope)-segment.start*segment.slope).OnlyEnforceIf(active);
+    }
+    model.AddEquality(corrections,presence);
+    model.AddEquality(worked,regular+correction).OnlyEnforceIf(presence);
+    return worked;
+  };
   vector<BoolVar> presences;
   vector<int> presenceTask;
   vector<int> presenceCandidate;
@@ -2585,7 +2933,11 @@ CpPoint solveCpPoint(const vector<Task>& movable,
   unordered_map<int, vector<IntervalVar>> machineIntervals;
   unordered_map<int, LinearExpr> machineWork;
   map<Resource*, vector<pair<IntervalVar, long long>>> capacityIntervals;
+  // Scenario-specific priority labels only apply to direct unfinished
+  // production orders. Group batches so each completed order counts once.
+  map<string, vector<pair<OperationPlan*, BoolVar>>> unfinishedRoots;
   LinearExpr personnelWork(0);
+  int64_t personnelUpperBound = 0;
   map<Resource*, LinearExpr> personnelWorkByResource;
   map<Resource*, long long> personnelTermsByResource;
   long personnelChoices = 0;
@@ -2611,7 +2963,13 @@ CpPoint solveCpPoint(const vector<Task>& movable,
     const bool xorOptional = root && cpIsXorSplitRoot(root);
     if (partial || xorOptional) {
       auto found = rootSelected.find(root);
-      if (found == rootSelected.end()) rootSelected.emplace(root, included);
+      if (found == rootSelected.end()) {
+        rootSelected.emplace(root, included);
+        auto* demand = root ? root->getDemand() : nullptr;
+        if (maximizeOnTimeOrders && demand &&
+            demand->hasProperty("fc_unfinished_priority"))
+          unfinishedRoots[demand->getName()].emplace_back(root, included);
+      }
       else model.AddEquality(included, found->second);
       jobSelected.emplace(task.job, included);
       // Existing locked work in the same tree cannot be removed.
@@ -2657,7 +3015,21 @@ CpPoint solveCpPoint(const vector<Task>& movable,
         // events. They preserve precedence without consuming capacity.
         model.AddEquality(end,start).OnlyEnforceIf(presence);
       } else {
-        model.AddEquality(span, candidate.duration).OnlyEnforceIf(presence);
+        const auto calendars=calendarsFor(candidate);
+        if (calendars.empty()) {
+          model.AddEquality(span,candidate.duration).OnlyEnforceIf(presence);
+        } else {
+          auto found=workClocks.find(calendars);
+          if (found==workClocks.end())
+            found=workClocks.emplace(calendars,buildWorkClock(calendars,calendarOrigin,horizon)).first;
+          const auto& clock=found->second;
+          if (clock.open.empty()) model.AddEquality(presence,0);
+          else {
+            const IntVar beginWork=clockPoint(clock,start,presence,true);
+            const IntVar endWork=clockPoint(clock,end,presence,false);
+            model.AddEquality(endWork-beginWork,candidate.duration).OnlyEnforceIf(presence);
+          }
+        }
         // Broken / zero-capacity equipment cannot be chosen. Local mode used
         // to skip ALL cumulatives, so max=0 never blocked H01-style machines.
         bool deadEquipment = false;
@@ -2708,6 +3080,12 @@ CpPoint solveCpPoint(const vector<Task>& movable,
       if (candidatePersonnelSeconds > 0) {
         personnelWork += LinearExpr::Term(presence, candidatePersonnelSeconds);
         ++personnelChoices;
+        if (maximizeOnTimeOrders) {
+          if (candidatePersonnelSeconds >=
+              numeric_limits<int64_t>::max() - personnelUpperBound)
+            throw DataException("CP 人时目标超出整数范围");
+          personnelUpperBound += candidatePersonnelSeconds;
+        }
       }
       one.push_back(presence);
       const auto key = make_pair(static_cast<int>(index), candidate.machine);
@@ -3116,17 +3494,158 @@ CpPoint solveCpPoint(const vector<Task>& movable,
   int materialBuffers = 0;
   int inventoryBuffers = 0;
   int producerOnlyBuffers = 0;
+  struct OrderShipment {
+    string reference;
+    map<Buffer*, int64_t> issues;
+  };
+  struct OnTimeOrder {
+    long deadline = 0;
+    double firmQuantity = 0.0;
+    double proposedQuantity = 0.0;
+    vector<OrderShipment> shipments;
+  };
+  struct ScoredOrder {
+    string name;
+    BoolVar full;
+    Date deadline;
+    vector<OrderShipment> shipments;
+  };
+  vector<ScoredOrder> scoredOrders;
+  struct CatchUp { size_t index; BoolVar settle; Date deadline; };
+  vector<CatchUp> catchUps;
+  map<Buffer*, vector<tuple<long, int64_t, BoolVar>>> shipmentIssues;
+  size_t onTimeDenominator = 0;
+  size_t alreadyOnTime = 0;
+  int firstDayFirm = 0;
+  if (maximizeOnTimeOrders) {
+    // Keep the denominator independent of candidate coverage. Only award a
+    // point for a whole demand: every proposed shipment needed to cover it
+    // shares one literal, and all their drains compete on the real buffers.
+    map<string, OnTimeOrder> eligible;
+    for (auto& demand : Demand::all()) {
+      if (demand.getStatus() != Demand::STATUS_OPEN ||
+          demand.getQuantity() <= ROUNDING_ERROR ||
+          demand.getDue() < calendarOrigin ||
+          demand.getDue() > calendarOrigin + Duration(windowHorizon))
+        continue;
+      // Mixed modes must not double-count unfinished backlog: those orders
+      // score via fc_unfinished_priority early-completion tiers instead.
+      if (mixedPriority &&
+          (demand.hasProperty("fc_unfinished_priority") ||
+           deliveryUnfinishedName(demand.getName())))
+        continue;
+      eligible[demand.getName()].deadline =
+          (demand.getDue() - calendarOrigin).getSeconds();
+    }
+    onTimeDenominator = eligible.size();
+    for (auto plan = OperationPlan::begin(); plan != OperationPlan::end(); ++plan) {
+      if (!plan->getOperation() ||
+          !plan->getOperation()->hasType<OperationDelivery>() ||
+          !plan->getDemand() || plan->getQuantity() <= ROUNDING_ERROR)
+        continue;
+      auto found = eligible.find(plan->getDemand()->getName());
+      if (found == eligible.end()) continue;
+      auto& order = found->second;
+      if (firmLocked(&*plan)) {
+        if (plan->getEnd() <= calendarOrigin + Duration(order.deadline))
+          order.firmQuantity += plan->getQuantity();
+        continue;
+      }
+      OrderShipment shipment{plan->getReference(), {}};
+      for (auto flow = plan->beginFlowPlans(); flow != plan->endFlowPlans(); ++flow)
+        if (flow->getBuffer() && !flow->getBuffer()->hasType<BufferInfinite>() &&
+            flow->getQuantity() < -ROUNDING_ERROR)
+          shipment.issues[flow->getBuffer()] += llround(-flow->getQuantity() * 1000.0);
+      order.proposedQuantity += plan->getQuantity();
+      order.shipments.push_back(std::move(shipment));
+    }
+    // Score a later alarm only after reserving all preceding open net
+    // quantities on this stock point. Earlier orders can catch up late:
+    // requiring their own on-time literal would incorrectly forbid this.
+    map<AlarmKey, vector<string>> queues;
+    map<string, size_t> scoredIndex;
+    for (auto& entry : eligible) {
+      auto& order = entry.second;
+      auto* demand = Demand::find(entry.first);
+      if (order.firmQuantity + ROUNDING_ERROR >= demand->getQuantity()) {
+        ++alreadyOnTime;
+        if (orderDeliveryDay(order.deadline, entry.first) == 0) ++firstDayFirm;
+        continue;
+      }
+      if (deliveryAlarmName(entry.first))
+        queues[{demand->getItem(), demand->getLocation(), demand->getBatch()}].push_back(entry.first);
+      if (order.firmQuantity + order.proposedQuantity + ROUNDING_ERROR <
+          demand->getQuantity()) continue;
+      BoolVar full = model.NewBoolVar();
+      scoredIndex.emplace(entry.first, scoredOrders.size());
+      for (const auto& shipment : order.shipments)
+        for (const auto& issue : shipment.issues) {
+          shipmentIssues[issue.first].emplace_back(order.deadline, -issue.second, full);
+          materialEvents.try_emplace(issue.first);
+        }
+      scoredOrders.push_back({entry.first, full, calendarOrigin + Duration(order.deadline),
+                              std::move(order.shipments)});
+    }
+    for (auto& queue : queues) {
+      auto& names = queue.second;
+      stable_sort(names.begin(), names.end(), [&](const string& a, const string& b) {
+        return eligible.at(a).deadline < eligible.at(b).deadline;
+      });
+      for (size_t i = 0; i + 1 < names.size(); ++i) {
+        auto first = scoredIndex.find(names[i]);
+        if (first == scoredIndex.end()) {
+          // No complete set of movable shipments for this earlier demand.
+          for (size_t j = i+1; j < names.size(); ++j)
+            if (scoredIndex.count(names[j]))
+              model.AddEquality(scoredOrders[scoredIndex.at(names[j])].full, 0);
+          break;
+        }
+        const auto& earlier = scoredOrders[first->second];
+        BoolVar paid = earlier.full;
+        for (size_t j = i+1; j < names.size(); ++j) {
+          auto next = scoredIndex.find(names[j]);
+          if (next == scoredIndex.end()) break;
+          const auto& later = scoredOrders[next->second];
+          // Settle once, at the first subsequently selected deadline.
+          BoolVar settle = model.NewBoolVar();
+          BoolVar covered = model.NewBoolVar();
+          model.AddEquality(covered, LinearExpr(paid) + settle);
+          model.AddImplication(settle, later.full);
+          model.AddImplication(later.full, covered);
+          for (const auto& shipment : earlier.shipments)
+            for (const auto& issue : shipment.issues)
+              shipmentIssues[issue.first].emplace_back(
+                  eligible.at(names[j]).deadline, -issue.second, settle);
+          catchUps.push_back({first->second, settle, later.deadline});
+          paid = covered;
+        }
+      }
+    }
+  }
   for (auto& entry : materialEvents) {
     Buffer* buffer = entry.first;
+    auto shipments = shipmentIssues.find(buffer);
+    const bool hasShipments = shipments != shipmentIssues.end();
     const bool namedChange = namedMatsForCp.count(buffer) != 0;
-    const bool limited = materialSupplyLimited(buffer) || namedChange;
+    const bool limited = materialSupplyLimited(buffer) || namedChange || hasShipments;
     const bool capped = buffer->getMaximum() > ROUNDING_ERROR;
     if (!limited && !capped) continue;
     bool producer = false;
-    bool consumer = false;
+    bool consumer = hasShipments;
     long long positive = llround(buffer->getOnHand() * 1000.0);
+    long long finalBalance = positive;
+    long long fixedBalance = positive;
+    long long movableSupply = 0;
+    long long movableDemand = 0;
     if (positive < 0) positive = 0;
     for (const MaterialEvent& event : entry.second) {
+      finalBalance += event.quantity;
+      if (event.task < 0)
+        fixedBalance += event.quantity;
+      else if (event.quantity > 0)
+        movableSupply += event.quantity;
+      else
+        movableDemand += event.quantity;
       if (event.produce) {
         producer = true;
         positive += event.quantity;
@@ -3134,7 +3653,14 @@ CpPoint solveCpPoint(const vector<Task>& movable,
         consumer = true;
       }
     }
-    if (!producer && consumer && !partial && limited && !namedChange) continue;
+    if (limited && consumer && finalBalance < 0 &&
+        envInt("CP_MATERIAL_DIAGNOSTICS", 1) != 0)
+      logger << "CP material structural deficit: buffer='"
+             << buffer->getName() << "' onhand=" << buffer->getOnHand()
+             << " fixed_net=" << fixedBalance / 1000.0
+             << " movable_supply=" << movableSupply / 1000.0
+             << " movable_demand=" << movableDemand / 1000.0
+             << " final=" << finalBalance / 1000.0 << "\n";
     if (!consumer && !capped) {
       // With no consumption and no maximum stock, positive production can
       // never violate the lower inventory bound.  Such a reservoir is always
@@ -3158,11 +3684,17 @@ CpPoint solveCpPoint(const vector<Task>& movable,
       minimum += min(0LL,llround(buffer->getOnHand()*1000.0));
     }
     auto reservoir = model.AddReservoirConstraint(minimum, maximum);
-    const long long initial = llround(buffer->getOnHand() * 1000.0);
+    const double reserve = hasShipments
+        ? localSchedulingMinimum(buffer, calendarOrigin) : 0.0;
+    const long long initial = llround((buffer->getOnHand() - reserve) * 1000.0);
     if (initial > 0) reservoir.AddEvent(LinearExpr(0), initial);
+    if (hasShipments)
+      for (const auto& shipment : shipments->second)
+        reservoir.AddOptionalEvent(LinearExpr(get<0>(shipment)), get<1>(shipment),
+                                   get<2>(shipment));
     for (const MaterialEvent& event : entry.second) {
       if (event.task < 0) {
-        if (!partial || event.fixedTime <= horizon)
+        if (!partial || hasShipments || event.fixedTime <= horizon)
           reservoir.AddEvent(LinearExpr(static_cast<int64_t>(event.fixedTime)),
                              event.quantity);
         continue;
@@ -3334,16 +3866,46 @@ CpPoint solveCpPoint(const vector<Task>& movable,
   const int weightLoad = max(0, envInt("CP_WEIGHT_LOAD", 10));
   const int weightTardiness = max(0, envInt("CP_WEIGHT_TARDINESS", 10));
   const bool maximizePersonnel =
-      envString("CP_THROUGHPUT_OBJECTIVE", "lots") == "personnel";
+      throughputObjective == "personnel";
   // Shared with solution export when EarlyPersonnel / lex / due-first runs.
   IntVar earlyPersonnelVar = model.NewIntVar(Domain(0, 0));
   bool hasEarlyPersonnel = false;
   long long earlyPersonnelCap = 0;
   bool deferLexObjective = goal == CpGoal::LexTardyEarly;
+  map<int, BoolVar> throughputWindowDone;
   // Pure throughput packs the window. Lex/tardiness with windowSelect still
   // sets partial=true for optional trees, but must use the lex objective —
   // not the personnel-max objective below.
-  if (partial && goal == CpGoal::Throughput) {
+  if (scoreThroughputWindow) {
+    // Presence is mandatory for local repair. A separate score variable says
+    // whether every operation of a lot completes inside the throughput
+    // window. This preserves the objective without deleting future work.
+    unordered_map<int, long long> jobQty;
+    for (size_t index = 0; index < movable.size(); ++index) {
+      if (!movable[index].plan) continue;
+      long long qty =
+          llround(max(0.0, movable[index].plan->getQuantity()) * 1000.0);
+      if (qty < 1) qty = 1;
+      jobQty[movable[index].job] = max(jobQty[movable[index].job], qty);
+    }
+    long long qtySpan = 1;
+    for (const auto& entry : jobQty) qtySpan += entry.second;
+    LinearExpr windowObjective(0);
+    for (const auto& entry : byJob) {
+      BoolVar done = model.NewBoolVar();
+      throughputWindowDone.emplace(entry.first, done);
+      for (size_t task : entry.second)
+        if (task < ends.size())
+          model.AddLessOrEqual(ends[task], windowHorizon).OnlyEnforceIf(done);
+      long long qty = 1;
+      auto found = jobQty.find(entry.first);
+      if (found != jobQty.end()) qty = found->second;
+      windowObjective += LinearExpr::Term(done, qtySpan + qty);
+    }
+    model.Maximize(windowObjective);
+    logger << "CP throughput objective=lots completed inside window; "
+              "baseline presence preserved\n";
+  } else if (partial && goal == CpGoal::Throughput) {
     // More lots first, then more pieces. A shorter makespan is not rewarded:
     // that pulled every lot onto the first morning.
     unordered_map<int, long long> jobQty;
@@ -3363,7 +3925,137 @@ CpPoint solveCpPoint(const vector<Task>& movable,
       if (found != jobQty.end()) qty = found->second;
       lotObjective += LinearExpr::Term(entry.second, qtySpan + qty);
     }
-    if (maximizePersonnel) {
+    if (maximizeOnTimeOrders) {
+      // A later day's entire order count and personnel benefit may never
+      // compensate for losing one on-time full order on an earlier day.
+      // Mixed-radix coefficients encode this lexicographic order in ONE
+      // CP solve, rather than three separate scheduling passes. With fixed
+      // daily denominators, full-order counts and service rates rank alike.
+      map<int, int64_t> dayCounts;
+      for (const auto& order : scoredOrders)
+        ++dayCounts[orderDeliveryDay(
+            (order.deadline - calendarOrigin).getSeconds(), order.name)];
+      // After daily on-time shipments, maximize fully scheduled priority
+      // 10 orders, then 20 orders. Keep labor as the final tie breaker.
+      vector<pair<int, BoolVar>> unfinishedOrders;
+      map<OperationPlan*, vector<size_t>> rootTasks;
+      if (mixedPriority) {
+        if (windowHorizon != 3L * 86400)
+          throw DataException("混合优先级需要三天排程窗口");
+        for (size_t i = 0; i < movable.size(); ++i)
+          rootTasks[cpChoiceRoot(movable[i].plan)].push_back(i);
+      }
+      for (const auto& [name, roots] : unfinishedRoots) {
+        auto* demand = Demand::find(name);
+        if (!demand || demand->getQuantity() <= ROUNDING_ERROR) continue;
+        LinearExpr quantity(0);
+        for (const auto& [root, presence] : roots)
+          quantity += LinearExpr::Term(presence, llround(root->getQuantity() * 1000));
+        BoolVar full = model.NewBoolVar();
+        model.AddGreaterOrEqual(quantity, llround(demand->getQuantity() * 1000))
+            .OnlyEnforceIf(full);
+        // A transferred alarm is a production promise, not another DLVR.
+        // Use its inherited deadline instead of the generic backlog bonus.
+        const long promise = (demand->getDue() - calendarOrigin).getSeconds();
+        if (mixedPriority && demand->hasProperty("fc_alarm_transfer") &&
+            promise >= 0 && promise <= windowHorizon) {
+          for (const auto& [root, presence] : roots)
+            for (size_t i : rootTasks.at(root))
+              model.AddLessOrEqual(ends[i], promise).OnlyEnforceIf({full, presence});
+          const int day = orderDeliveryDay(promise, "FC_ALARM_");
+          unfinishedOrders.emplace_back(day, full);
+          ++dayCounts[day];
+          continue;
+        }
+        const int tier = demand->getDoubleProperty("fc_unfinished_priority") == 10 ? 4 : 5;
+        unfinishedOrders.emplace_back(tier, full);
+        ++dayCounts[tier];
+        if (mixedPriority && tier == 4) {
+          // Count the whole order once. The two cumulative bonuses give
+          // 10 + 5 + 5, 10 + 5, or 10 as the last selected batch moves.
+          for (int day : {1, 2}) {
+            BoolVar early = model.NewBoolVar();
+            model.AddImplication(early, full);
+            for (const auto& [root, presence] : roots)
+              for (size_t i : rootTasks.at(root))
+                model.AddLessOrEqual(ends[i], day * 86400)
+                    .OnlyEnforceIf({early, presence});
+            unfinishedOrders.emplace_back(5 + day, early);
+            ++dayCounts[5 + day];
+          }
+        }
+      }
+      LinearExpr dailyOrders = personnelWork;
+      int64_t laborBound = personnelUpperBound;
+      if (!unfinishedOrders.empty()) {
+        // Minute resolution keeps the single-pass objective within int64.
+        laborBound /= 60;
+        auto minutes = model.NewIntVar(Domain(0, laborBound));
+        model.AddLessOrEqual(LinearExpr::Term(minutes, 60), personnelWork);
+        dailyOrders = LinearExpr(minutes);
+      }
+      map<int, int64_t> dayFactors;
+      __int128 factor = static_cast<__int128>(laborBound) + 1;
+      if (mixedPriority) {
+        const int firstDayMinimum = envInt("CP_FIRST_DAY_MIN_ORDERS", 0);
+        if (firstDayMinimum < 0)
+          throw DataException("首日按期单数下限不能为负数");
+        if (firstDayMinimum > firstDayFirm) {
+          LinearExpr firstDay(firstDayFirm);
+          for (const auto& order : scoredOrders)
+            if (orderDeliveryDay((order.deadline - calendarOrigin).getSeconds(), order.name) == 0)
+              firstDay += order.full;
+          model.AddGreaterOrEqual(firstDay, firstDayMinimum);
+          logger << "CP first-day minimum=" << firstDayMinimum << "\n";
+        }
+        const bool delivery = throughputObjective == "mixed_delivery";
+        const map<int, int> weights = {{1, delivery ? 25 : 15},
+                                      {2, delivery ? 15 : 8},
+                                      {4, 10}, {5, 10}, {6, 5}, {7, 5}};
+        __int128 maxSecondary = 0;
+        for (const auto& [key, weight] : weights)
+          maxSecondary += static_cast<__int128>(dayCounts[key]) * weight;
+        // A single first-day shipment dominates every secondary reward.
+        if ((maxSecondary + 1) * factor * (dayCounts[0] + 1) >
+            numeric_limits<int64_t>::max() / 4)
+          throw DataException("CP 混合优先级目标超出整数范围");
+        dayFactors[0] = static_cast<int64_t>((maxSecondary + 1) * factor);
+        for (const auto& [key, weight] : weights)
+          if (dayCounts[key]) dayFactors[key] = static_cast<int64_t>(weight * factor);
+      } else {
+        for (auto day = dayCounts.rbegin(); day != dayCounts.rend(); ++day) {
+          // Leave integer headroom for CP-SAT's objective-domain validation.
+          const __int128 next = factor * (day->second + 1);
+          if (next > numeric_limits<int64_t>::max() / 4)
+            throw DataException("CP 逐日交期优先目标超出整数范围");
+          dayFactors[day->first] = static_cast<int64_t>(factor);
+          factor = next;
+        }
+      }
+      for (const auto& [tier, full] : unfinishedOrders)
+        dailyOrders += LinearExpr::Term(full, dayFactors.at(tier));
+      for (const auto& order : scoredOrders)
+        dailyOrders += LinearExpr::Term(order.full, dayFactors.at(
+            orderDeliveryDay((order.deadline - calendarOrigin).getSeconds(), order.name)));
+      model.Maximize(dailyOrders);
+      if (mixedPriority) {
+        logger << "CP throughput objective=" << throughputObjective
+               << " day1 > weighted orders > personnel; eligible=" << onTimeDenominator
+               << " modeled=" << scoredOrders.size() << " first_factor=" << dayFactors.at(0)
+               << " unfinished10=" << dayCounts[4] << " unfinished20=" << dayCounts[5] << "\n";
+      } else {
+        logger << "CP throughput objective=day1 > day2 > day3 > later"
+               << (unfinishedOrders.empty() ? "" : " > unfinished10 > unfinished20")
+               << " > personnel"
+               << " eligible=" << onTimeDenominator << " modeled="
+               << scoredOrders.size() << " firm_full=" << alreadyOnTime << "\n";
+        for (const auto& day : dayCounts)
+          logger << (day.first < 4 ? "CP delivery day=" : "CP unfinished priority=")
+                 << (day.first < 4 ? day.first + 1 : day.first == 4 ? 10 : 20)
+                 << " modeled=" << day.second
+                 << " factor=" << dayFactors.at(day.first) << '\n';
+      }
+    } else if (maximizePersonnel) {
       // Personnel utilization is the primary target. MRP baseline jobs are
       // mandatory; among feasible additions, one extra person-second
       // outweighs the entire selected-job tie breaker.
@@ -3589,12 +4281,10 @@ CpPoint solveCpPoint(const vector<Task>& movable,
       const long end =
           static_cast<long>((plan->getEnd() - origin).getSeconds());
       if (start < 0 || end < start || end > horizon) continue;
-      // MRP start/end timestamps include closed-shift gaps.  CP intervals use
-      // pure processing duration and enforce calendars separately.  Hinting
-      // the elapsed MRP span contradicts the interval-duration equality and
-      // makes a large baseline actively harmful to presolve.
+      // Calendar work clocks now model processing inside this elapsed span.
+      // Keep the real start/end seed, including its closed-shift pauses.
       seeded.push_back({static_cast<int>(index), candidate, start,
-                        movable[index].candidates[candidate].duration});
+                        end-start});
     }
     if (!seeded.empty()) {
       activeHint = &seeded;
@@ -3859,7 +4549,8 @@ CpPoint solveCpPoint(const vector<Task>& movable,
   // for nearly every pair of material events.  On the FC data set that turns
   // a 33k-variable model into more than 230k variables before search starts.
   const bool expandReservoir = envInt("CP_EXPAND_RESERVOIR", 0) != 0;
-  const auto builtModel = model.Build();
+  auto builtModel = model.Build();
+  CpSolverResponse verifiedSeed;
 
   // Model preflight: fix whatever baseline seed is active (any source) and
   // ask CP-SAT if it is feasible under all CP constraints.
@@ -3896,13 +4587,126 @@ CpPoint solveCpPoint(const vector<Task>& movable,
       logger << "CP preflight core-only: neutralized " << xorConstraintCount
              << " XOR representation constraints\n";
     }
-    const auto preflightResponse =
-        SolveWithParameters(preflightModel, preflight);
+    // Replay a saved schedule only as a hint. Validate it against the current
+    // model, including calendars, inventory, demand deadlines and capacities.
+    const string savedPath = envString("CP_SAVED_SCHEDULE", "");
+    if (mixedPriority && maximizeOnTimeOrders && !savedPath.empty() &&
+        xorConstraintCount == 0) {
+      auto replay = [&]() {
+        ifstream input(savedPath);
+        if (!input) return false;
+        using Key = tuple<string, string, long long>;
+        map<Key, vector<pair<int, int>>> options;
+        for (int i = 0; i < static_cast<int>(movable.size()); ++i) {
+          const auto& task = movable[i];
+          auto* root = cpChoiceRoot(task.plan);
+          if (!root) continue;
+          const string demand = root->getDemand() ? root->getDemand()->getName() : "";
+          for (int j = 0; j < static_cast<int>(task.candidates.size()); ++j) {
+            const auto* op = task.candidates[j].operation;
+            if (op) options[{op->getName(), demand, llround(task.plan->getQuantity()*1e8)}]
+                        .emplace_back(i, j);
+          }
+        }
+        vector<CpChoice> saved(movable.size());
+        unordered_set<string> delivered;
+        int count = 0;
+        string line;
+        while (getline(input, line)) {
+          istringstream row(line);
+          string kind, name, demand;
+          if (!(row >> kind >> quoted(name))) return false;
+          if (kind == "D") {
+            delivered.insert(name);
+            continue;
+          }
+          long start, end;
+          long long qty;
+          if (kind != "M" || !(row >> quoted(demand) >> qty >> start >> end) ||
+              start < 0 || end < start || end > horizon) return false;
+          unordered_set<string> loads;
+          string resource;
+          while (row >> quoted(resource)) loads.insert(resource);
+          int idx = -1, alt = -1;
+          for (const auto& [i, j] : options[{name, demand, qty}]) {
+            if (saved[i].task >= 0) continue;
+            const auto& candidate = movable[i].candidates[j];
+            bool match = true;
+            for (const auto& use : candidate.resources)
+              if (use.resource && !loads.count(use.resource->getName())) match = false;
+            if (!match) continue;
+            idx = i;
+            alt = j;
+            break;
+          }
+          if (idx < 0) {
+            logger << "CP saved schedule unmatched: " << name << " qty=" << qty/1e8
+                   << " demand=" << demand << " matched=" << count << "\n";
+            return false;
+          }
+          saved[idx] = {idx, alt, start, end-start};
+          ++count;
+        }
+        if (!count || input.bad()) return false;
+        auto trial = builtModel;
+        auto* h = trial.mutable_solution_hint();
+        h->Clear();
+        auto add = [h](int index, long value) {
+          h->add_vars(index);
+          h->add_values(value);
+        };
+        for (size_t i = 0; i < saved.size(); ++i) {
+          const auto& c = saved[i];
+          add(selected[i].index(), c.task >= 0);
+          add(starts[i].index(), c.start);
+          add(ends[i].index(), c.start + c.duration);
+          add(spans[i].index(), c.duration);
+        }
+        for (size_t i = 0; i < presences.size(); ++i)
+          add(presences[i].index(), saved[presenceTask[i]].candidate == presenceCandidate[i]);
+        for (const auto& order : scoredOrders)
+          if (delivered.count(order.name)) add(order.full.index(), 1);
+        auto checked = SolveWithParameters(trial, preflight);
+        logger << "CP saved schedule checked: matched=" << count
+               << " status=" << static_cast<int>(checked.status()) << "\n";
+        if (checked.status() != CpSolverStatus::FEASIBLE &&
+            checked.status() != CpSolverStatus::OPTIMAL) return false;
+        int first = 0;
+        auto* floor = builtModel.add_constraints()->mutable_linear();
+        for (const auto& order : scoredOrders) {
+          if (orderDeliveryDay((order.deadline - calendarOrigin).getSeconds(), order.name)) continue;
+          floor->add_vars(order.full.index());
+          floor->add_coeffs(1);
+          if (SolutionBooleanValue(checked, order.full)) ++first;
+        }
+        floor->add_domain(first);
+        floor->add_domain(floor->vars_size());
+        logger << "CP inherited verified schedule: first-day floor="
+               << first + firstDayFirm << "\n";
+        verifiedSeed = std::move(checked);
+        return true;
+      };
+      if (!replay()) logger << "CP saved schedule rejected; using baseline hints\n";
+    }
+    const auto preflightResponse = verifiedSeed.solution_size() ?
+        std::move(verifiedSeed) : SolveWithParameters(preflightModel, preflight);
     const bool seedFeasible =
         preflightResponse.status() == CpSolverStatus::OPTIMAL ||
         preflightResponse.status() == CpSolverStatus::FEASIBLE;
     const bool seedInfeasible =
         preflightResponse.status() == CpSolverStatus::INFEASIBLE;
+    if (seedFeasible && xorConstraintCount == 0) {
+      // The feasibility solve completes auxiliary calendar/material variables.
+      // Pass that complete solution into optimization instead of asking search
+      // to rediscover thousands of clock selectors from a partial date hint.
+      verifiedSeed = preflightResponse;
+      auto* completeHint = builtModel.mutable_solution_hint();
+      completeHint->Clear();
+      for (int index = 0; index < preflightResponse.solution_size(); ++index) {
+        completeHint->add_vars(index);
+        completeHint->add_values(preflightResponse.solution(index));
+      }
+    }
     point.baselineConflicts = seedInfeasible ? 1 : 0;
     logger << "CP preflight model check: status="
            << static_cast<int>(preflightResponse.status())
@@ -3910,6 +4714,83 @@ CpPoint solveCpPoint(const vector<Task>& movable,
            << "s seed_feasible=" << (seedFeasible ? 1 : 0)
            << " conflicts=" << point.baselineConflicts << "\n";
     const bool localReschedule = localRescheduleEnabled();
+    if (seedInfeasible && localReschedule &&
+        (localMode == "resource" || localMode == "all" ||
+         localMode == "combined" || localMode == "mixed") &&
+        xorConstraintCount == 0) {
+      const Date origin = Plan::instance().getCurrent();
+      long repairStart = horizon, repairEnd = 0;
+      for (const auto& choice : *activeHint) {
+        const auto& candidate = movable[choice.task].candidates[choice.candidate];
+        for (const auto& use : candidate.resources) {
+          Calendar* calendar = use.resource ? use.resource->getMaximumCalendar() : nullptr;
+          if (!calendar) continue;
+          Calendar::EventIterator event(calendar, origin + Duration(choice.start), true);
+          const Date until = origin + Duration(choice.start + choice.duration);
+          while (event.getDate() < until) {
+            if (event.getValue() <= ROUNDING_ERROR) {
+              repairStart = min(repairStart, choice.start);
+              repairEnd = max(repairEnd, choice.start + choice.duration);
+              break;
+            }
+            const Date previous = event.getDate();
+            ++event;
+            if (event.getDate() <= previous) break;
+          }
+        }
+      }
+      if (repairEnd > repairStart) {
+        repairEnd = min(horizon, repairEnd +
+            max(0, envInt("CP_REPAIR_NEIGHBOR_DAYS", 0)) * 86400L);
+        auto repairModel = builtModel;
+        unordered_set<int> freeDates;
+        size_t repairTasks = 0;
+        for (const auto& choice : *activeHint) {
+          if (choice.start >= repairEnd ||
+              choice.start + choice.duration <= repairStart) continue;
+          ++repairTasks;
+          freeDates.insert(starts[choice.task].index());
+          freeDates.insert(ends[choice.task].index());
+          freeDates.insert(spans[choice.task].index());
+          // Bound this advisory neighborhood in time as well as by task.
+          // An unbounded date spans the entire planning horizon and makes
+          // reservoir expansion compare a tiny repair with every future flow.
+          const long from = max(0L, repairStart - 86400L);
+          const long until = min(horizon, repairEnd + 2L * 86400L);
+          for (int variable : {starts[choice.task].index(), ends[choice.task].index()}) {
+            auto* domain = repairModel.mutable_variables(variable)->mutable_domain();
+            domain->Clear();
+            domain->Add(from);
+            domain->Add(until);
+          }
+        }
+        auto* hints = repairModel.mutable_solution_hint();
+        const auto originalHints = *hints;
+        hints->Clear();
+        for (int i = 0; i < originalHints.vars_size(); ++i)
+          if (!freeDates.count(originalHints.vars(i))) {
+            hints->add_vars(originalHints.vars(i));
+            hints->add_values(originalHints.values(i));
+          }
+        repairModel.clear_objective();
+        auto repairParameters = preflight;
+        repairParameters.set_max_time_in_seconds(min(15, max(1, timeLimit / 2)));
+        const auto repaired = SolveWithParameters(repairModel, repairParameters);
+        logger << "CP calendar neighborhood: tasks=" << repairTasks
+               << " status=" << static_cast<int>(repaired.status())
+               << " wall=" << repaired.wall_time() << "s\n" << flush;
+        if (repaired.status() == CpSolverStatus::OPTIMAL ||
+            repaired.status() == CpSolverStatus::FEASIBLE) {
+          verifiedSeed = repaired;
+          auto* hint = builtModel.mutable_solution_hint();
+          hint->Clear();
+          for (int i = 0; i < repaired.solution_size(); ++i) {
+            hint->add_vars(i);
+            hint->add_values(repaired.solution(i));
+          }
+        }
+      }
+    }
     const bool abortHard =
         envInt("CP_PREFLIGHT_ABORT_ON_CONFLICT", 1) != 0;
     if (!seedFeasible) {
@@ -3920,11 +4801,20 @@ CpPoint solveCpPoint(const vector<Task>& movable,
              << "\n"
              << flush;
     }
+    // Hard gate only when the seed is a continue-optimize contract (keep
+    // every baseline lot/date). Throughput / window-select marks lots
+    // optional — the FAS seed is a packing hint, so an infeasible hint
+    // must not block the search for a feasible subset.
+    const bool softSeed =
+        localReschedule || partial || scoreThroughputWindow;
     if (seedInfeasible) {
-      if (localReschedule) {
-        // Reschedule repairs an already-conflicting plan — soft entry.
-        logger << "CP preflight soft (local reschedule): baseline seed not "
-                  "feasible; continuing search\n";
+      if (softSeed) {
+        logger << "CP preflight soft"
+               << (localReschedule
+                       ? " (local reschedule)"
+                       : partial ? " (throughput/window-select)"
+                                 : " (baseline presence + window score)")
+               << ": baseline seed not feasible; continuing search\n";
       } else if (abortHard) {
         // Seed continue-optimize — hard: refuse to search on a bad seed.
         logger << "CP preflight hard blocked: baseline seed is not a "
@@ -3937,12 +4827,9 @@ CpPoint solveCpPoint(const vector<Task>& movable,
                   "(CP_PREFLIGHT_ABORT_ON_CONFLICT=0)\n";
       }
     } else if (!seedFeasible) {
-      if (!localReschedule && abortHard) {
+      if (!softSeed && abortHard) {
         // UNKNOWN/MODEL_INVALID is not proof that the baseline is valid.
-        // The normal FAS/MRP -> CP contract is "preflight clean, then
-        // optimize", so don't silently enter the expensive search after an
-        // inconclusive gate. Local rescheduling remains soft because its job
-        // is precisely to repair an existing or uncertain baseline.
+        // Weighted/all continue-optimize wants a clean seed first.
         if (localLastPreflightConflicts().empty()) {
           ostringstream detail;
           detail << "preflight inconclusive: status="
@@ -3959,7 +4846,7 @@ CpPoint solveCpPoint(const vector<Task>& movable,
       }
       logger << "CP preflight inconclusive (status="
              << static_cast<int>(preflightResponse.status())
-             << "); continuing for local/advisory repair\n";
+             << "); continuing for soft/advisory search\n";
     }
   }
 
@@ -3973,6 +4860,7 @@ CpPoint solveCpPoint(const vector<Task>& movable,
     }
   }
   parameters.set_max_time_in_seconds(limitSeconds);
+  parameters.set_cp_model_presolve(envInt("CP_PRESOLVE", 1) != 0);
   parameters.set_num_workers(envInt("CP_WORKERS", 8));
   parameters.set_hint_conflict_limit(1000000);
   parameters.set_log_search_progress(envInt("CP_LOG_PROGRESS", 0) != 0);
@@ -4030,11 +4918,18 @@ CpPoint solveCpPoint(const vector<Task>& movable,
           }
         }));
   }
-  const auto response = SolveCpModel(builtModel, &cpSolveModel);
+  auto response = SolveCpModel(builtModel, &cpSolveModel);
   logger << "CP-SAT solve returned status="
          << static_cast<int>(response.status())
          << " wall=" << response.wall_time() << "s\n"
          << flush;
+  if (response.status() == CpSolverStatus::UNKNOWN &&
+      verifiedSeed.solution_size() == builtModel.variables_size()) {
+    logger << "CP optimization timed out; retaining the CP-verified feasible "
+              "solution (optimality not proven)\n" << flush;
+    response = verifiedSeed;
+    response.set_status(CpSolverStatus::FEASIBLE);
+  }
   if (progressFile) {
     progressFile.close();
     logger << "CP progress trace: solutions=" << progressCount
@@ -4057,9 +4952,33 @@ CpPoint solveCpPoint(const vector<Task>& movable,
       logger << "CP-SAT solution_info='" << response.solution_info() << "'\n";
   }
   if (!point.feasible) return point;
+  if (maximizeOnTimeOrders) {
+    size_t full = alreadyOnTime;
+    for (const auto& order : scoredOrders) {
+      if (!SolutionBooleanValue(response, order.full)) continue;
+      ++full;
+      for (const auto& shipment : order.shipments)
+        point.onTimeDeliveries.emplace(shipment.reference, order.deadline);
+    }
+    for (const auto& debt : catchUps)
+      if (SolutionBooleanValue(response, debt.settle))
+        for (const auto& shipment : scoredOrders[debt.index].shipments)
+          point.onTimeDeliveries.emplace(shipment.reference, debt.deadline);
+    logger << "CP on-time full orders=" << full << "/" << onTimeDenominator
+           << " reserved shipments=" << point.onTimeDeliveries.size() << "\n";
+  }
   point.makespan = SolutionIntegerValue(response, makespan);
-  for (const auto& entry : jobSelected)
-    if (SolutionBooleanValue(response,entry.second)) ++point.selectedJobs;
+  if (!throughputWindowDone.empty()) {
+    for (const auto& entry : throughputWindowDone)
+      if (SolutionBooleanValue(response, entry.second)) ++point.selectedJobs;
+  } else if (partial) {
+    for (const auto& entry : jobSelected)
+      if (SolutionBooleanValue(response, entry.second)) ++point.selectedJobs;
+  } else {
+    unordered_set<int> forcedJobs;
+    for (const Task& task : movable) forcedJobs.insert(task.job);
+    point.selectedJobs = static_cast<long>(forcedJobs.size());
+  }
   point.maxLoad = SolutionIntegerValue(response, maxLoad);
   point.tardiness = SolutionIntegerValue(response, totalTardy);
   if (hasEarlyPersonnel)
@@ -4366,7 +5285,7 @@ void exportCpPoint(const vector<Task>& movable, const CpPoint& point) {
                     candidate.resources});
   }
   logger << "CP export: place rows=" << rows.size() << "\n" << flush;
-  placeOnCalendars(rows, point.partial, point.horizon);
+  placeOnCalendars(rows, point.partial, point.onTimeDeliveries);
 }
 
 void scheduleWithCp(vector<Task>& movable,
@@ -4430,57 +5349,71 @@ void scheduleWithCp(vector<Task>& movable,
   bool fc = false;
   for (const Task& task : movable)
     if (task.plan->getOperation()->getName().compare(0,6,"FC_OP_") == 0) fc = true;
+  // Single user-facing knob: cp.objective_method ∈
+  // {throughput, weighted, lexicographic} (+ epsilon).
+  // cp.planning_mode is derived/compat; objective_method wins on conflict.
   string mode = envString("CP_PLANNING_MODE","auto");
-  if (mode == "auto") mode = fc ? "throughput" : "all";
+  for (char& ch : mode) ch = static_cast<char>(tolower(static_cast<unsigned char>(ch)));
+  if (mode.empty()) mode = "auto";
+  if (mode == "auto") {
+    if (method == "throughput" || method == "lexicographic")
+      mode = "throughput";
+    else if (method == "weighted" || method == "epsilon")
+      mode = "all";
+    else
+      mode = fc ? "throughput" : "all";
+  }
+  if (method == "throughput") {
+    mode = "throughput";
+  } else if ((method == "weighted" || method == "epsilon") &&
+             mode == "throughput") {
+    logger << "CP unify: objective_method=" << method
+           << " overrides planning_mode=throughput -> all\n";
+    mode = "all";
+  }
   // XOR split is a representation choice for a complete order, not a license
   // to discard work outside the three-day score window.
-  if (!g_cpXorSplits.empty()) mode = "all";
-  if (mode == "throughput") {
+  if (!g_cpXorSplits.empty() && method != "throughput") mode = "all";
+  logger << "CP objective method: " << method
+         << " (planning_mode=" << mode << ")\n"
+         << flush;
+  if (method == "throughput" ||
+      (mode == "throughput" && method != "lexicographic" &&
+       method != "weighted" && method != "epsilon")) {
     horizon = static_cast<long>(max(1,min(365,envInt("CP_HORIZON_DAYS",3)))) * 86400L;
     logger << "CP planning mode: throughput, window=" << origin << " to "
            << origin+Duration(horizon) << ", candidate lots=" << jobs.size() << "\n";
-    // With lexicographic: keep window-select (optional trees in the short
-    // horizon) but optimize Tardiness >> EarlyPersonnel — "due-in-window
-    // on time first, then personnel fill". Pure throughput packing is only
-    // used when objective_method is not lexicographic.
-    if (method == "lexicographic") {
-      logger << "CP throughput+lex: window select, "
-                "Tardiness(window) >> EarlyPersonnel\n";
-    } else {
-      const bool keepMrp = envInt("CP_KEEP_MRP", 1) != 0;
-      CpPoint point = solveCpPoint(movable,occupancy,byJob,demands,horizon,
-                                  CpGoal::Throughput,-1,-1,-1,timeLimit,nullptr,
-                                  nullptr,keepMrp);
-      const long baseline = point.baselineJobs;
-      if (point.provenInfeasible && keepMrp) {
-        logger << "CP MRP baseline does not fit; scheduling a feasible subset\n";
-        point = solveCpPoint(movable,occupancy,byJob,demands,horizon,
-                            CpGoal::Throughput,-1,-1,-1,timeLimit,nullptr);
-      }
-      if (!point.feasible) {
-        logger << "CP kept the MRP baseline\n";
-        return;
-      }
-      logger << "CP throughput selected=" << point.selectedJobs << "/" << jobs.size()
-             << " lots, operations=" << point.choices.size() << "/" << movable.size()
-             << "\n";
-      // A time-limited search can return an early feasible solution with far
-      // fewer lots than MRP. Keep the MRP plan unless CP covers at least as many.
-      if (keepMrp && baseline > 0 && point.selectedJobs < baseline) {
-        logger << "CP throughput " << point.selectedJobs
-               << " is below the MRP baseline " << baseline
-               << "; schedule was not applied\n";
-        return;
-      }
-      if (envInt("CP_DRY_RUN", 0) != 0) {
-        logger << "CP dry run; feasible schedule was not applied\n";
-        return;
-      }
-      exportCpPoint(movable,point);
+    // Throughput packs the util window. Lots may be dropped when the seeded
+    // FAS/MRP baseline no longer fits (e.g. resource downtime). Do not gate
+    // export on covering the full baseline count.
+    CpPoint point = solveCpPoint(movable, occupancy, byJob, demands, horizon,
+                                 CpGoal::Throughput, -1, -1, -1, timeLimit,
+                                 nullptr);
+    if (!point.feasible) {
+      logger << "CP throughput found no feasible schedule\n";
+      const string objective = envString("CP_THROUGHPUT_OBJECTIVE", "lots");
+      if (!localRescheduleEnabled() &&
+          (objective == "mixed" || objective == "mixed_delivery"))
+        throw DataException("混合排程未找到可行方案，请检查首日按期单数下限和求解时限");
       return;
     }
+    logger << "CP throughput selected=" << point.selectedJobs << "/" << jobs.size()
+           << " lots, operations=" << point.choices.size() << "/" << movable.size()
+           << " (baseline_seed=" << point.baselineJobs << ")\n";
+    if (envInt("CP_DRY_RUN", 0) != 0) {
+      logger << "CP dry run; feasible schedule was not applied\n";
+      return;
+    }
+    exportCpPoint(movable,point);
+    return;
   }
-  logger << "CP objective method: " << method << "\n" << flush;
+  if (mode == "throughput" && method == "lexicographic") {
+    horizon = static_cast<long>(max(1,min(365,envInt("CP_HORIZON_DAYS",3)))) * 86400L;
+    logger << "CP planning mode: throughput, window=" << origin << " to "
+           << origin+Duration(horizon) << ", candidate lots=" << jobs.size() << "\n";
+    logger << "CP throughput+lex: window select, "
+              "Tardiness(window) >> EarlyPersonnel\n";
+  }
   if (method == "weighted") {
     CpPoint point = solveCpPoint(movable, occupancy, byJob, demands,
                                  horizon, CpGoal::Weighted, -1, -1, -1,
@@ -4818,7 +5751,7 @@ PyObject* cp_local_snapshot_clear(PyObject*, PyObject*) {
   Py_RETURN_NONE;
 }
 
-PyObject* run_cp(PyObject*, PyObject*) {
+static PyObject* run_cp_impl(PyObject*, PyObject*) {
 #ifndef HAVE_ORTOOLS
   logger << "CP-SAT skipped: this engine was built without OR-Tools\n";
   Py_RETURN_NONE;
@@ -4973,6 +5906,19 @@ PyObject* run_cp(PyObject*, PyObject*) {
   if (envInt("CP_PARTITION_GROUP", 0) <= 0) abandonUnchosenXorSplits();
   Py_RETURN_NONE;
 #endif
+}
+
+PyObject* run_cp(PyObject* self, PyObject* args) {
+  try {
+    return run_cp_impl(self, args);
+  }
+  catch (...) {
+    localSetLastOk(0);
+    cpSetLastRunApplied(0);
+    localSetStage("validation_failed");
+    PythonType::evalException();
+    return nullptr;
+  }
 }
 
 void cpFinalizeXorSplits() {

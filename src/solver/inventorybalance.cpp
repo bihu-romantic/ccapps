@@ -1,6 +1,6 @@
 /* Daily inventory projection: material flows plus uncovered dated demands.
  * Delivery matching prevents consuming sales and net forecasts twice. */
-#include "ccAPPS/inventorypolicy.h"
+#include "ccAPPS/inventoryreplenishment.h"
 #include "ccAPPS/inventorybom.h"
 #include "ccAPPS/database.h"
 #include <algorithm>
@@ -39,7 +39,10 @@ PyObject* inventoryUncoveredDemands(PyObject*,PyObject* args) {
     const char *connection=nullptr,*from=nullptr,*to=nullptr;
     if(!PyArg_ParseTuple(args,"sss:inventory_uncovered_demands",&connection,&from,&to)) return nullptr;
     const Date current(from),finish(to);
-    const auto demand_selection=loadInventoryDemandSelection(connection,current);
+    auto demand_selection=loadInventoryDemandSelection(connection,current);
+    const auto distribution = loadDistributionDemands(connection,current);
+    for (const auto& point : distribution)
+      demand_selection[point.first].use_forecast = point.second.use_forecast;
     DatabaseReader db(connection);
     auto number=[](const DatabaseResult& rows,int row,int field) {
       const auto value=rows.getValueString(row,field);
@@ -67,6 +70,9 @@ PyObject* inventoryUncoveredDemands(PyObject*,PyObject* args) {
     auto add=[&](const StockKey& key,Date date,double quantity,const std::string& type,const std::string& reference) {
       if(quantity>ROUNDING_ERROR && date>=current && date<finish) events[key].push_back({date,quantity,type,reference});
     };
+    for (const auto& point : distribution)
+      for (const auto& day : point.second.history)
+        add(point.first, day.first, day.second, "history", "历史日均补充需求");
     auto requirement=[&](const StockKey& key,const std::string& name,Date due,double quantity,
                         bool forecast,Date start,Date end) {
       due=std::max(current,due);
@@ -277,7 +283,7 @@ PyObject* inventoryBalance(PyObject*,PyObject* args,PyObject* kwargs) {
           PyObject* row=PySequence_Fast_GET_ITEM(sequence,i);
           if(!PyDict_Check(row)) throw DataException("Invalid inventory requirement row");
           const std::string type=fieldText(row,"type");
-          if(type!="sales" && type!="forecast" && type!="coverage_credit") throw DataException("Invalid inventory requirement type");
+          if(type!="sales" && type!="history" && type!="forecast" && type!="coverage_credit") throw DataException("Invalid inventory requirement type");
           PyObject* amount=PyDict_GetItemString(row,"quantity");
           double qty=amount?PyFloat_AsDouble(amount):0;
           if(PyErr_Occurred()) {PyErr_Clear();throw DataException("Invalid demand quantity");}
@@ -300,21 +306,22 @@ PyObject* inventoryBalance(PyObject*,PyObject* args,PyObject* kwargs) {
         else outbound[slot]-=flow.quantity;
         ++transactions;
       }
-      double sales=0,forecast=0,credit=0;
+      double sales=0,forecast=0,history=0,credit=0;
       for(const auto& event:pending) if(event.date>=from && event.date<until) {
         if(event.type=="sales") sales+=event.quantity;
         else if(event.type=="forecast") forecast+=event.quantity;
+        else if(event.type=="history") history+=event.quantity;
         else credit+=event.quantity;
       }
       const double change=inbound[0]+inbound[1]-outbound[0]-outbound[1];
-      const double ending=stock+change-sales-forecast+credit;
+      const double ending=stock+change-sales-forecast-history+credit;
       const double ledger_ending=ledger_stock+change;
       PyObject* row=Py_BuildValue("{s:s,s:s,s:i,s:O}","start",from.toString("%Y-%m-%d").c_str(),"end",until.toString("%Y-%m-%d").c_str(),"transaction_count",transactions,"short",ending<safety?Py_True:Py_False);
       setNumber(row,"opening",stock);setNumber(row,"safety",safety);
       setNumber(row,"produced_confirmed",inbound[0]);setNumber(row,"produced_proposed",inbound[1]);
       setNumber(row,"consumed_confirmed",outbound[0]);setNumber(row,"consumed_proposed",outbound[1]);
       setNumber(row,"ending",ending);setNumber(row,"net_change",ending-stock);
-      setNumber(row,"sales",sales);setNumber(row,"forecast",forecast);setNumber(row,"coverage_credit",credit);
+      setNumber(row,"history",history);setNumber(row,"sales",sales);setNumber(row,"forecast",forecast);setNumber(row,"coverage_credit",credit);
       setNumber(row,"ledger_opening",ledger_stock);setNumber(row,"ledger_ending",ledger_ending);
       for (const char* key:{"order_backlog","forecast_backlog"}) setNumber(row,key,0);
       PyList_SET_ITEM(weeks,index,row);stock=ending;ledger_stock=ledger_ending;

@@ -11,6 +11,7 @@ import re
 
 DEFAULTS = {
     "replenishment_mode": 0.0,
+    "distribution_source": 0.0,
     "order_minimum": 0.0,
     "order_multiple": 0.0,
     "storage_capacity": 0.0,
@@ -117,6 +118,8 @@ def validate_parameters(values):
             raise ValueError("周期服务水平必须在50（含）至100（不含）之间")
         if key == "replenishment_mode" and value not in (0, 1, 2):
             raise ValueError("replenishment_mode必须为0自动、1 MRP或2分销")
+        if key == "distribution_source" and value not in (0, 1, 2, 3):
+            raise ValueError("分销需求来源必须为0自动、1历史、2订单或3预测")
         if key == "do_not_stock" and value not in (0, 1):
             raise ValueError("do_not_stock必须为0或1")
 

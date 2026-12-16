@@ -25,6 +25,7 @@
 
 #include "ccAPPS/cache.h"
 #include "ccAPPS/model.h"
+#include "ccAPPS/quantity.h"
 
 namespace ccAPPS {
 
@@ -310,9 +311,18 @@ CommandMoveOperationPlan::CommandMoveOperationPlan(OperationPlan* o,
   }
 
   // Move the parent operationplan and its children
-  opplan->setOperationPlanParameters(
-      newQty == -1.0 ? opplan->getQuantity() : newQty, newstart, newend,
-      preferEnd, true, roundDown, later);
+  try {
+    PreserveOperationPlanQuantity preserveQuantity(newQty == -1.0);
+    opplan->setOperationPlanParameters(
+        newQty == -1.0 ? opplan->getQuantity() : newQty, newstart, newend,
+        preferEnd, true, roundDown, later);
+  } catch (...) {
+    // A throwing constructor isn't owned by the command manager yet.
+    // Restore its dates/quantity and child state before propagating failure.
+    restore(true);
+    opplan = nullptr;
+    throw;
+  }
 }
 
 void CommandMoveOperationPlan::restore(bool del) {

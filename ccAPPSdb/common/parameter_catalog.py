@@ -8,6 +8,12 @@ GROUPS = {
     "supply": "生产计划",
     "schedule": "排产调度",
 }
+BUILTIN_DEFAULTS = {
+    "plan.allow_qty_change": {
+        "value": "false",
+        "description": "默认关闭，保留非目标订单的计划编号和数量。开启后 FAS/MRP 可以重建建议计划。",
+    },
+}
 LABELS = {
     "assistant.workspace.enabled_features": "场景启用功能",
     "currentdate": "当前计划日期",
@@ -39,15 +45,18 @@ LABELS = {
     "plan.individualPoolResources": "使用资源池独立成员",
     "plan.minimumdelay": "最小重排延迟",
     "plan.move_approved_early": "允许已批准订单提前",
+    "plan.allow_qty_change": "允许重调度变更建议计划",
     "fas.lot_split": "FAS允许拆分批次",
-    "cp.objective_method": "CP多目标求解方式",
+    "cp.objective_method": "CP求解目标(throughput/weighted/lexicographic)",
+    "cp.planning_mode": "CP规划窗口(由objective推导)",
+    "cp.first_day_min_orders": "首日按期单数下限",
+    "cp.throughput_objective": "短期排程目标",
     "ga.objective_profile": "GA优化目标组合",
     "ga.population": "遗传算法种群规模",
     "ga.generations": "遗传算法最大迭代代数",
     "ga.time_limit_seconds": "遗传算法求解时限（秒）",
     "ga.stage2_solutions": "GA第二阶段精修方案数",
     "ga.enable_vns": "遗传算法追加邻域搜索",
-    "distribution.bom_mode": "分销遇到制造节点的处理方式",
     "distribution.fair_share": "短缺时按比例分配",
     "distribution.rebalance": "启用库存再平衡",
     "distribution.rebalancing_burnout_threshold": "旧覆盖天数阈值（已停用）",
@@ -204,7 +213,8 @@ PARAMETER_SECTIONS = {
         ("算法与计划日历", ["plan.solver", "plan.calendar"]),
         ("库存与在制订单", ["plan.planSafetyStockFirst", "WIP.consume_material", "WIP.consume_capacity", "COMPLETED.consume_material"]),
         ("交期与冻结控制", ["plan.administrativeLeadtime", "plan.autoFenceOperations", "plan.deliveryDuration", "plan.minimumdelay", "plan.move_approved_early"]),
-        ("短缺分配与供应路径", ["distribution.fair_share", "distribution.bom_mode", "plan.fixBrokenSupplyPath"]),
+        ("重调度保护", ["plan.allow_qty_change"]),
+        ("短缺分配与供应路径", ["distribution.fair_share", "plan.fixBrokenSupplyPath"]),
         ("库存再平衡", ["distribution.rebalance", "distribution.rebalancing_part_cost_threshold", "distribution.rebalancing_total_cost_threshold"]),
         ("资源与批次调优", ["allowsplits", "fas.lot_split", "plan.rotateResources", "plan.individualPoolResources"]),
         ("诊断日志", ["plan.loglevel"]),
@@ -212,7 +222,7 @@ PARAMETER_SECTIONS = {
     ],
     "schedule": [
         ("排产算法", ["plan.scheduler"]),
-        ("约束求解目标", ["cp.objective_method"]),
+        ("约束求解目标", ["cp.objective_method", "cp.planning_mode", "cp.throughput_objective", "cp.first_day_min_orders"]),
         ("遗传算法调优", ["ga.objective_profile", "ga.population", "ga.generations", "ga.time_limit_seconds", "ga.enable_vns", "ga.stage2_solutions"]),
         ("负荷显示", ["loading_time_units"]),
     ],
@@ -257,13 +267,18 @@ def parameter_queryset(request):
     from django.http import Http404
     from .models import Parameter
 
+    for name, defaults in BUILTIN_DEFAULTS.items():
+        Parameter.objects.using(request.database).get_or_create(
+            name=name, defaults=defaults
+        )
     group = request.GET.get("group", "all")
     if group not in GROUPS:
         raise Http404("未知参数分组")
     names = list(
         Parameter.objects.using(request.database).values_list("name", flat=True)
     )
-    query = Parameter.objects.all()
+    # Historical scenarios can retain the retired option in the database.
+    query = Parameter.objects.exclude(name="distribution.bom_mode")
     if group != "all":
         query = query.filter(
             name__in=[name for name in names if parameter_group(name) == group]

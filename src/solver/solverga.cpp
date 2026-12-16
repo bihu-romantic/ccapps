@@ -1245,7 +1245,18 @@ GAData buildGAData(
         parseCCPLStage(inOp.op);
     auto& flows = data.operationFlows[inOp.jobIndex][inOp.operationIndex];
     unordered_map<const Flow*, size_t> flowIndex;
-    for (auto fp = inOp.op->beginFlowPlans(); fp != inOp.op->endFlowPlans(); ++fp) {
+    // An alternate's material belongs to its one executable child. Keeping
+    // only leaf flows silently drops raw-material issues declared on ALT,
+    // and leaves the parent's old dates in the fixed-material ledger.
+    vector<OperationPlan*> materialPlans{inOp.op};
+    for (OperationPlan* parent = inOp.op->getOwner(); parent &&
+         parent->getOperation()->hasType<OperationAlternate>();
+         parent = parent->getOwner()) {
+      materialPlans.push_back(parent);
+      gaOperations.insert(parent);
+    }
+    for (OperationPlan* materialPlan : materialPlans) {
+    for (auto fp = materialPlan->beginFlowPlans(); fp != materialPlan->endFlowPlans(); ++fp) {
       if (!fp->getBuffer() || fabs(fp->getQuantity()) <= ROUNDING_ERROR) continue;
       const Flow* flow = fp->getFlow();
       double transferBatch = 0.0;
@@ -1265,6 +1276,7 @@ GAData buildGAData(
         if (fp->getBuffer()->getItem())
           data.internalMaterialItems.insert(fp->getBuffer()->getItem()->getName());
       }
+    }
     }
     if (getEnvBool("GA_WIP_TRACE") && parseCCPLStage(inOp.op) > 0) {
       logger << "GA WIP input " << inOp.op->getReference()
@@ -1347,8 +1359,22 @@ GAData buildGAData(
             buffers.insert(flow.buffer);
     for (const Buffer* buffer : buffers) {
       data.initialOnhand[buffer] = buffer->getOnHand(anchor, false);
+      // MRP has already planned the minimum inventory boundary. Scheduling
+      // may consume only the stock above that reserve; otherwise a physically
+      // nonnegative chromosome can invalidate the material-repair outcome by
+      // using its safety stock before the next fixed receipt.
+      double minimum = max(0.0, buffer->getFlowPlans().getMin(anchor));
+      data.initialOnhand[buffer] -= minimum;
       for (auto it = buffer->getFlowPlans().begin();
            it != buffer->getFlowPlans().end(); ++it) {
+        if (it->getDate() >= anchor && it->getEventType() == 3) {
+          const double nextMinimum = max(0.0, it->getMin());
+          if (fabs(minimum - nextMinimum) > ROUNDING_ERROR)
+            data.fixedMaterialEvents.push_back(
+                {buffer, static_cast<long long>((it->getDate() - anchor).getSeconds()),
+                 minimum - nextMinimum});
+          minimum = nextMinimum;
+        }
         OperationPlan* owner = it->getOperationPlan();
         // A CCPL flow line is rescheduled as one coupled network.  Some
         // plans can be absent from the resource candidate iterator after an
@@ -1357,8 +1383,13 @@ GAData buildGAData(
         // receipts itself.  Counting both made a later OP-03 batch appear
         // feasible in the chromosome, then short after GA writeback removed
         // the stale MRP timing.
-        if (owner && (gaOperations.count(owner) || parseCCPLStage(owner) > 0))
+        if (owner && (gaOperations.count(owner) || parseCCPLStage(owner) > 0)) {
+          // Opening balance includes old movable issues/receipts before
+          // the anchor. They will be generated at their new dates below.
+          if (it->getDate() < anchor)
+            data.initialOnhand[buffer] -= it->getQuantity();
           continue;
+        }
         // Proposed shipments follow the newly scheduled manufacturing
         // receipts; alignDeliveryCommitments recalculates them after apply.
         // Firm shipments remain timed reservations in this ledger.
@@ -1371,7 +1402,7 @@ GAData buildGAData(
         if (owner && owner->getProposed() && owner->getOperation() &&
             owner->getOperation()->hasType<OperationItemDistribution>())
           continue;
-        if (it->getDate() <= anchor ||
+        if (it->getDate() < anchor ||
             it->getDate() == Date::infiniteFuture ||
             fabs(it->getQuantity()) <= ROUNDING_ERROR)
           continue;
@@ -2084,8 +2115,14 @@ GADecodedSchedule gaDecodeOne(
         Date candidate = earliest;
         Calendar* calendar = resource->getMaximumCalendar();
         const double staticMaximum = resource->getMaximum();
+        // A free resource still can't host a load larger than its capacity.
+        // With a maximum calendar, let the general timeline check find a
+        // later capacity increase instead of rejecting the option outright.
+        if (!calendar && required > staticMaximum + ROUNDING_ERROR)
+          return Date::infiniteFuture;
         const bool unitCapacity =
             staticMaximum <= 1.0 + ROUNDING_ERROR &&
+            required <= staticMaximum + ROUNDING_ERROR &&
             required + ROUNDING_ERROR >= staticMaximum;
         auto& reserved = reservations[resource];
         for (unsigned short attempt = 0; attempt < 1000; ++attempt) {
@@ -4669,16 +4706,22 @@ static PyObject* run_ga_impl(PyObject*, PyObject*) {
     SupplyOrderGuard() {
       if (!getEnvBool("CCAPPS_SCHEDULE_ONLY", false) &&
           !getenv("CCAPPS_SCHEDULER")) return;
+      unordered_set<OperationPlan*> seen;
       for (auto plan = OperationPlan::begin(); plan != OperationPlan::end(); ++plan)
         if (plan->getProposed() && plan->getOperation() &&
             plan->getOperation()->hasType<OperationItemSupplier,
                                          OperationItemDistribution>()) {
-          pinned.push_back(&*plan);
-          plan->setApproved(true);
+          // setApproved on a PO also approves its replenishment parent.
+          // Snapshot the whole affected owner chain before changing flags,
+          // otherwise that structural parent stays approved after GA.
+          for (OperationPlan* node = &*plan; node && node->getProposed();
+               node = node->getOwner())
+            if (seen.insert(node).second) pinned.push_back(node);
         }
+      for (auto* plan : pinned) plan->setStatus("approved", false, false);
     }
     ~SupplyOrderGuard() {
-      for (auto* plan : pinned) plan->setProposed(true);
+      for (auto* plan : pinned) plan->setStatus("proposed", false, false);
     }
   } supplyOrders;
   // Shared local scope (hot/freeze). When local.reschedule is on, GA only

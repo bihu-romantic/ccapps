@@ -298,6 +298,11 @@ class PlanTaskSequence(PlanTask):
 
             # Final task status
             if self.task:
+                if self.task.name == "runplan":
+                    from ccAPPSdb.execute.management.commands.runplan import (
+                        clear_one_shot_local_reschedule,
+                    )
+                    clear_one_shot_local_reschedule(database, self.task.id)
                 # The CP step writes its result directly to the task row, so
                 # refresh the stale registry object before finalizing it.
                 self.task.refresh_from_db(using=database)

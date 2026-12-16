@@ -62,12 +62,17 @@ void SolverCreate::planSelectedDemands(const vector<Demand*>& selected,
   // commands (not a database commit); matching this boundary is essential
   // for identical lot/batch creation semantics.
   const bool previousAutocommit = getAutocommit();
+  const bool previousPreserve = getPreserveDemandOrder();
   setAutocommit(true);
+  // Keep the caller's sequence (FAS hybrid ranks). Re-sorting by numeric
+  // priority would put day-2 alarms ahead of unfinished-10 again.
+  setPreserveDemandOrder(true);
   update_user_exits();
   SolverData data(this, selectedCluster, &queue);
   data.setCommandManager(&mgr);
   data.commit();
   setAutocommit(previousAutocommit);
+  setPreserveDemandOrder(previousPreserve);
 }
 
 void SolverCreate::planSafetyStock(int selectedCluster) {

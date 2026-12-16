@@ -5,7 +5,7 @@
     {
       "name": "机加工报价-传动轴-001",
       "item": "传动轴",
-      "customer": "客户A工业",
+      "customer": "客户-A",
       "quantity": 16,
       "profit_margin": 18,
       "description": "传动轴采购报价，数量16件。"
@@ -13,7 +13,7 @@
     {
       "name": "机加工报价-传动轴-002",
       "item": "传动轴",
-      "customer": "客户B制造",
+      "customer": "客户-B",
       "quantity": 20,
       "profit_margin": 20,
       "description": "传动轴采购报价，数量20件。"
@@ -21,7 +21,7 @@
     {
       "name": "机加工报价-传动轴-003",
       "item": "传动轴",
-      "customer": "客户A工业",
+      "customer": "客户-A",
       "quantity": 25,
       "profit_margin": 22,
       "description": "传动轴采购报价，数量25件。"
@@ -29,7 +29,7 @@
     {
       "name": "机加工报价-齿轮-001",
       "item": "齿轮毛坯",
-      "customer": "客户A工业",
+      "customer": "客户-A",
       "quantity": 8,
       "profit_margin": 18,
       "description": "齿轮采购报价，数量8件。"
@@ -37,7 +37,7 @@
     {
       "name": "机加工报价-齿轮-002",
       "item": "齿轮毛坯",
-      "customer": "客户B制造",
+      "customer": "客户-B",
       "quantity": 12,
       "profit_margin": 20,
       "description": "齿轮采购报价，数量12件。"
@@ -45,7 +45,7 @@
     {
       "name": "机加工报价-齿轮-003",
       "item": "齿轮毛坯",
-      "customer": "客户A工业",
+      "customer": "客户-A",
       "quantity": 16,
       "profit_margin": 22,
       "description": "齿轮采购报价，数量16件。"
@@ -53,7 +53,7 @@
     {
       "name": "机加工报价-安装支架-001",
       "item": "安装支架",
-      "customer": "客户A工业",
+      "customer": "客户-A",
       "quantity": 30,
       "profit_margin": 18,
       "description": "安装支架采购报价，数量30件。"
@@ -61,7 +61,7 @@
     {
       "name": "机加工报价-安装支架-002",
       "item": "安装支架",
-      "customer": "客户B制造",
+      "customer": "客户-B",
       "quantity": 40,
       "profit_margin": 20,
       "description": "安装支架采购报价，数量40件。"
@@ -69,7 +69,7 @@
     {
       "name": "机加工报价-安装支架-003",
       "item": "安装支架",
-      "customer": "客户A工业",
+      "customer": "客户-A",
       "quantity": 60,
       "profit_margin": 22,
       "description": "安装支架采购报价，数量60件。"
@@ -77,7 +77,7 @@
     {
       "name": "机加工报价-轴承座-001",
       "item": "轴承座",
-      "customer": "客户A工业",
+      "customer": "客户-A",
       "quantity": 10,
       "profit_margin": 18,
       "description": "轴承座采购报价，数量10件。"
@@ -85,7 +85,7 @@
     {
       "name": "机加工报价-轴承座-002",
       "item": "轴承座",
-      "customer": "客户B制造",
+      "customer": "客户-B",
       "quantity": 15,
       "profit_margin": 20,
       "description": "轴承座采购报价，数量15件。"
@@ -93,7 +93,7 @@
     {
       "name": "机加工报价-轴承座-003",
       "item": "轴承座",
-      "customer": "客户A工业",
+      "customer": "客户-A",
       "quantity": 20,
       "profit_margin": 22,
       "description": "轴承座采购报价，数量20件。"
@@ -101,7 +101,7 @@
     {
       "name": "机加工报价-法兰盘-001",
       "item": "法兰盘",
-      "customer": "海岳自动化",
+      "customer": "客户-HY",
       "quantity": 10,
       "profit_margin": 18,
       "description": "法兰盘采购报价，数量10件。"
@@ -109,7 +109,7 @@
     {
       "name": "机加工报价-法兰盘-002",
       "item": "法兰盘",
-      "customer": "远航液压",
+      "customer": "客户-YH",
       "quantity": 16,
       "profit_margin": 20,
       "description": "法兰盘采购报价，数量16件。"
@@ -117,7 +117,7 @@
     {
       "name": "机加工报价-法兰盘-003",
       "item": "法兰盘",
-      "customer": "捷诚机器人",
+      "customer": "客户-JC",
       "quantity": 24,
       "profit_margin": 22,
       "description": "法兰盘采购报价，数量24件。"
@@ -125,7 +125,7 @@
     {
       "name": "机加工报价-精密轴套-001",
       "item": "精密轴套",
-      "customer": "海岳自动化",
+      "customer": "客户-HY",
       "quantity": 10,
       "profit_margin": 18,
       "description": "精密轴套采购报价，数量10件。"
@@ -133,7 +133,7 @@
     {
       "name": "机加工报价-精密轴套-002",
       "item": "精密轴套",
-      "customer": "远航液压",
+      "customer": "客户-YH",
       "quantity": 16,
       "profit_margin": 20,
       "description": "精密轴套采购报价，数量16件。"
@@ -141,7 +141,7 @@
     {
       "name": "机加工报价-精密轴套-003",
       "item": "精密轴套",
-      "customer": "捷诚机器人",
+      "customer": "客户-JC",
       "quantity": 24,
       "profit_margin": 22,
       "description": "精密轴套采购报价，数量24件。"
@@ -149,7 +149,7 @@
     {
       "name": "机加工报价-定位销-001",
       "item": "定位销",
-      "customer": "海岳自动化",
+      "customer": "客户-HY",
       "quantity": 10,
       "profit_margin": 18,
       "description": "定位销采购报价，数量10件。"
@@ -157,7 +157,7 @@
     {
       "name": "机加工报价-定位销-002",
       "item": "定位销",
-      "customer": "远航液压",
+      "customer": "客户-YH",
       "quantity": 16,
       "profit_margin": 20,
       "description": "定位销采购报价，数量16件。"
@@ -165,7 +165,7 @@
     {
       "name": "机加工报价-定位销-003",
       "item": "定位销",
-      "customer": "捷诚机器人",
+      "customer": "客户-JC",
       "quantity": 24,
       "profit_margin": 22,
       "description": "定位销采购报价，数量24件。"
@@ -173,7 +173,7 @@
     {
       "name": "机加工报价-液压阀块-001",
       "item": "液压阀块",
-      "customer": "海岳自动化",
+      "customer": "客户-HY",
       "quantity": 10,
       "profit_margin": 18,
       "description": "液压阀块采购报价，数量10件。"
@@ -181,7 +181,7 @@
     {
       "name": "机加工报价-液压阀块-002",
       "item": "液压阀块",
-      "customer": "远航液压",
+      "customer": "客户-YH",
       "quantity": 16,
       "profit_margin": 20,
       "description": "液压阀块采购报价，数量16件。"
@@ -189,7 +189,7 @@
     {
       "name": "机加工报价-液压阀块-003",
       "item": "液压阀块",
-      "customer": "捷诚机器人",
+      "customer": "客户-JC",
       "quantity": 24,
       "profit_margin": 22,
       "description": "液压阀块采购报价，数量24件。"

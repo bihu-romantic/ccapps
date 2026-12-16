@@ -46,7 +46,7 @@ def run_case(name):
         )
 
     def solve(**kw):
-        c.solver_distribution(loglevel=0, bomMode="skip", **kw).solve()
+        c.solver_distribution(loglevel=0, **kw).solve()
 
     def purchases():
         return [
@@ -63,6 +63,46 @@ def run_case(name):
             and " from " in p.operation.name
             and " to " in p.operation.name
         ]
+
+    if name in ("manufacturing_chain", "disabled_manufacturing", "expired_manufacturing"):
+        factory = c.location_default(name="R_FACTORY")
+        buffer(factory)
+        buffer(dc, 3)
+        buffer(shop, 2)
+        route(factory, dc, days=1)
+        route(dc, shop, days=1)
+        order = demand(shop, days=10)
+        make = c.operation_fixed_time(
+            name="R_MAKE", item=item, location=factory, duration=86400
+        )
+        c.flow(operation=make, item=item, type="flow_end", quantity=1)
+        if name == "disabled_manufacturing":
+            make.priority = 0
+        if name == "expired_manufacturing":
+            make.effective_end = current - timedelta(days=1)
+        solver = c.solver_distribution(loglevel=0)
+        if name != "manufacturing_chain":
+            assert not solver.requires_mrp()
+            return
+        assert solver.requires_mrp()
+        solver.solve()
+        assert order.planned_quantity == 10
+        assert sorted(p.quantity for p in transfers()) == [5, 8]
+        assert [p.quantity for p in c.operationplans() if p.operation == make] == [5]
+        return
+
+    if name == "pure_network":
+        buffer(dc)
+        buffer(shop)
+        route(dc, shop, days=1)
+        c.itemsupplier(item=item, supplier=supplier, location=dc, leadtime=86400)
+        order = demand(shop)
+        solver = c.solver_distribution(loglevel=0)
+        assert not solver.requires_mrp()
+        solver.solve()
+        assert order.planned_quantity == 10
+        assert not solver.requires_mrp()  # Generated PO, DO and delivery
+        return
 
     if (
         name.startswith("rebalance_timeline_")
@@ -300,6 +340,10 @@ def run_case(name):
 
 
 CASES = [
+    "manufacturing_chain",
+    "disabled_manufacturing",
+    "expired_manufacturing",
+    "pure_network",
     "rebalance_timeline_early",
     "rebalance_timeline_late",
     "rebalance_timeline_downstream",

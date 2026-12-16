@@ -406,6 +406,7 @@ def dashboard_data(database, results):
         )
         use_forecast = (
             not bom_demand
+            and result.details.get("distribution_demand", {}).get("use_forecast", True)
             and header.get("calculated_method") != "aggregate"
             and bool(forecast.get("forecast_plan"))
         )
