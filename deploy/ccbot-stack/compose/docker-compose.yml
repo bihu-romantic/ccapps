@@ -66,6 +66,7 @@ services:
     volumes:
       - ${CCBOT_REPO_DIR:-../../..}/ccAPPSdb:/app/ccAPPSdb
       - ${CCBOT_REPO_DIR:-../../..}/bin/libccAPPS.so:/app/bin/libccAPPS.so
+      - ${CCBOT_REPO_DIR:-../../..}/ccAPPS.py:/app/ccAPPS.py:ro
       - ${CCBOT_REPO_DIR:-../../..}/deploy/workbuddy:/app/deploy/workbuddy
       - ${CCBOT_REPO_DIR:-../../..}/demo_data:/app/demo_data:ro
       - ccbot_logs:/var/lib/ccapps/logs
@@ -107,6 +108,7 @@ services:
     volumes:
       - ${CCBOT_REPO_DIR:-../../..}/ccAPPSdb:/app/ccAPPSdb
       - ${CCBOT_REPO_DIR:-../../..}/bin/libccAPPS.so:/app/bin/libccAPPS.so
+      - ${CCBOT_REPO_DIR:-../../..}/ccAPPS.py:/app/ccAPPS.py:ro
       - ${CCBOT_REPO_DIR:-../../..}/deploy/workbuddy:/app/deploy/workbuddy
       - ${CCBOT_REPO_DIR:-../../..}/demo_data:/app/demo_data:ro
       - ccbot_logs:/var/lib/ccapps/logs
@@ -142,6 +144,7 @@ services:
     volumes:
       - ${CCBOT_REPO_DIR:-../../..}/ccAPPSdb:/app/ccAPPSdb
       - ${CCBOT_REPO_DIR:-../../..}/bin/libccAPPS.so:/app/bin/libccAPPS.so
+      - ${CCBOT_REPO_DIR:-../../..}/ccAPPS.py:/app/ccAPPS.py:ro
       - ${CCBOT_REPO_DIR:-../../..}/deploy/workbuddy:/app/deploy/workbuddy
       - ${CCBOT_REPO_DIR:-../../..}/demo_data:/app/demo_data:ro
       - ccbot_logs:/var/lib/ccapps/logs
@@ -176,6 +179,7 @@ services:
     volumes:
       - ${CCBOT_REPO_DIR:-../../..}/ccAPPSdb:/app/ccAPPSdb
       - ${CCBOT_REPO_DIR:-../../..}/bin/libccAPPS.so:/app/bin/libccAPPS.so
+      - ${CCBOT_REPO_DIR:-../../..}/ccAPPS.py:/app/ccAPPS.py:ro
       - ${CCBOT_REPO_DIR:-../../..}/deploy/workbuddy:/app/deploy/workbuddy
       - ${CCBOT_REPO_DIR:-../../..}/demo_data:/app/demo_data:ro
       - ccbot_logs:/var/lib/ccapps/logs
@@ -210,6 +214,7 @@ services:
     volumes:
       - ${CCBOT_REPO_DIR:-../../..}/ccAPPSdb:/app/ccAPPSdb
       - ${CCBOT_REPO_DIR:-../../..}/bin/libccAPPS.so:/app/bin/libccAPPS.so
+      - ${CCBOT_REPO_DIR:-../../..}/ccAPPS.py:/app/ccAPPS.py:ro
       - ${CCBOT_REPO_DIR:-../../..}/deploy/workbuddy:/app/deploy/workbuddy
       - ${CCBOT_REPO_DIR:-../../..}/demo_data:/app/demo_data:ro
       - ccbot_logs:/var/lib/ccapps/logs
@@ -244,6 +249,7 @@ services:
     volumes:
       - ${CCBOT_REPO_DIR:-../../..}/ccAPPSdb:/app/ccAPPSdb
       - ${CCBOT_REPO_DIR:-../../..}/bin/libccAPPS.so:/app/bin/libccAPPS.so
+      - ${CCBOT_REPO_DIR:-../../..}/ccAPPS.py:/app/ccAPPS.py:ro
       - ${CCBOT_REPO_DIR:-../../..}/deploy/workbuddy:/app/deploy/workbuddy
       - ${CCBOT_REPO_DIR:-../../..}/demo_data:/app/demo_data:ro
       - ccbot_logs:/var/lib/ccapps/logs

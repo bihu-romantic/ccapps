@@ -811,16 +811,6 @@
   },
   {
     "model": "common.parameter",
-    "pk": "plan.reschedule_allow_quantity_change",
-    "fields": {
-      "source": null,
-      "lastmodified": "2026-12-07T13:42:27.532",
-      "value": "false",
-      "description": "重调度默认保持已有计划数量不变"
-    }
-  },
-  {
-    "model": "common.parameter",
     "pk": "plan.rotateResources",
     "fields": {
       "source": null,
