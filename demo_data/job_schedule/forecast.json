@@ -1,1 +1,230 @@
-../../ccAPPSdb/forecast/fixtures/job_schedule.json
+[
+  {
+    "model": "forecast.measure",
+    "pk": "forecastbaselinevalue",
+    "fields": {
+      "source": null,
+      "label": "forecast baseline value",
+      "description": null,
+      "type": "computed",
+      "mode_future": "view",
+      "mode_past": "view",
+      "compute_expression": "if(cost == 0, forecastbaselinevalue, forecastbaseline * cost)",
+      "update_expression": "if(cost != 0, forecastbaseline := newvalue /cost, forecastbaselinevalue := newvalue)",
+      "initially_hidden": true,
+      "formatter": "currency",
+      "discrete": null,
+      "defaultvalue": "0E-8",
+      "overrides": null
+    }
+  },
+  {
+    "model": "forecast.measure",
+    "pk": "forecastconsumedvalue",
+    "fields": {
+      "source": null,
+      "label": "forecast consumed value",
+      "description": null,
+      "type": "computed",
+      "mode_future": "view",
+      "mode_past": "view",
+      "compute_expression": "if(cost == 0, forecastconsumedvalue, forecastconsumed * cost)",
+      "update_expression": "if(cost != 0, forecastconsumed := newvalue / cost, forecastconsumedvalue := newvalue)",
+      "initially_hidden": true,
+      "formatter": "currency",
+      "discrete": null,
+      "defaultvalue": "0E-8",
+      "overrides": null
+    }
+  },
+  {
+    "model": "forecast.measure",
+    "pk": "forecastnetvalue",
+    "fields": {
+      "source": null,
+      "label": "forecast net value",
+      "description": null,
+      "type": "computed",
+      "mode_future": "view",
+      "mode_past": "view",
+      "compute_expression": "if(cost == 0, forecastnetvalue, forecastnet * cost)",
+      "update_expression": "if(cost != 0, forecastnet := newvalue /cost, forecastnetvalue := newvalue)",
+      "initially_hidden": true,
+      "formatter": "currency",
+      "discrete": null,
+      "defaultvalue": "0E-8",
+      "overrides": null
+    }
+  },
+  {
+    "model": "forecast.measure",
+    "pk": "forecastoverridevalue",
+    "fields": {
+      "source": null,
+      "label": "forecast override value",
+      "description": null,
+      "type": "computed",
+      "mode_future": "edit",
+      "mode_past": "view",
+      "compute_expression": "if(cost == 0, forecastoverridevalue, if(forecastoverride == -1, -1, forecastoverride * cost))",
+      "update_expression": "if(cost != 0, forecastoverride := if(newvalue == -1, -1, newvalue / cost), forecastoverridevalue := newvalue)",
+      "initially_hidden": true,
+      "formatter": "currency",
+      "discrete": null,
+      "defaultvalue": "-1.00000000",
+      "overrides": "forecastbaselinevalue"
+    }
+  },
+  {
+    "model": "forecast.measure",
+    "pk": "forecastplannedvalue",
+    "fields": {
+      "source": null,
+      "label": "planned forecast value",
+      "description": null,
+      "type": "computed",
+      "mode_future": "view",
+      "mode_past": "hide",
+      "compute_expression": "if(cost == 0, forecastplannedvalue, forecastplanned * cost)",
+      "update_expression": "if(cost != 0, forecastplanned := newvalue /cost, forecastplannedvalue := newvalue)",
+      "initially_hidden": true,
+      "formatter": "currency",
+      "discrete": null,
+      "defaultvalue": "0E-8",
+      "overrides": null
+    }
+  },
+  {
+    "model": "forecast.measure",
+    "pk": "forecasttotal",
+    "fields": {
+      "source": null,
+      "label": "total forecast",
+      "description": "This row is what we'll plan supply for",
+      "type": "computed",
+      "mode_future": "view",
+      "mode_past": "view",
+      "compute_expression": "if(forecastoverride == -1, forecastbaseline, forecastoverride)",
+      "update_expression": null,
+      "initially_hidden": false,
+      "formatter": "number",
+      "discrete": null,
+      "defaultvalue": "0E-8",
+      "overrides": null
+    }
+  },
+  {
+    "model": "forecast.measure",
+    "pk": "forecasttotalvalue",
+    "fields": {
+      "source": null,
+      "label": "forecast total value",
+      "description": null,
+      "type": "computed",
+      "mode_future": "view",
+      "mode_past": "view",
+      "compute_expression": "if(cost == 0, forecasttotalvalue, forecasttotal * cost)",
+      "update_expression": "if(cost != 0, forecasttotal:= newvalue /cost, forecasttotalvalue := newvalue)",
+      "initially_hidden": true,
+      "formatter": "currency",
+      "discrete": null,
+      "defaultvalue": "0E-8",
+      "overrides": null
+    }
+  },
+  {
+    "model": "forecast.measure",
+    "pk": "nodata",
+    "fields": {
+      "source": null,
+      "label": "no data",
+      "description": "Indicates gaps in the sales history",
+      "type": "local",
+      "mode_future": "edit",
+      "mode_past": "edit",
+      "compute_expression": null,
+      "update_expression": null,
+      "initially_hidden": true,
+      "formatter": "number",
+      "discrete": null,
+      "defaultvalue": "0E-8",
+      "overrides": null
+    }
+  },
+  {
+    "model": "forecast.measure",
+    "pk": "ordersadjustmentvalue",
+    "fields": {
+      "source": null,
+      "label": "orders adjustment value",
+      "description": null,
+      "type": "computed",
+      "mode_future": "hide",
+      "mode_past": "edit",
+      "compute_expression": "if(cost == 0, ordersadjustmentvalue, ordersadjustment * cost)",
+      "update_expression": "if(cost != 0, ordersadjustment := newvalue /cost, ordersadjustmentvalue := newvalue)",
+      "initially_hidden": true,
+      "formatter": "currency",
+      "discrete": null,
+      "defaultvalue": "0E-8",
+      "overrides": null
+    }
+  },
+  {
+    "model": "forecast.measure",
+    "pk": "ordersopenvalue",
+    "fields": {
+      "source": null,
+      "label": "orders open value",
+      "description": null,
+      "type": "computed",
+      "mode_future": "view",
+      "mode_past": "view",
+      "compute_expression": "if(cost == 0, ordersopenvalue, ordersopen * cost)",
+      "update_expression": "if(cost != 0, ordersopen := newvalue /cost, ordersopenvalue := newvalue)",
+      "initially_hidden": true,
+      "formatter": "currency",
+      "discrete": false,
+      "defaultvalue": "0E-8",
+      "overrides": null
+    }
+  },
+  {
+    "model": "forecast.measure",
+    "pk": "ordersplannedvalue",
+    "fields": {
+      "source": null,
+      "label": "planned orders value",
+      "description": null,
+      "type": "computed",
+      "mode_future": "view",
+      "mode_past": "hide",
+      "compute_expression": "if(cost == 0, ordersplannedvalue, ordersplanned * cost)",
+      "update_expression": "if(cost != 0, ordersplanned := newvalue /cost, ordersplannedvalue := newvalue)",
+      "initially_hidden": true,
+      "formatter": "currency",
+      "discrete": null,
+      "defaultvalue": "0E-8",
+      "overrides": null
+    }
+  },
+  {
+    "model": "forecast.measure",
+    "pk": "orderstotalvalue",
+    "fields": {
+      "source": null,
+      "label": "orders total value",
+      "description": null,
+      "type": "computed",
+      "mode_future": "view",
+      "mode_past": "view",
+      "compute_expression": "if(cost == 0, orderstotalvalue, orderstotal * cost)",
+      "update_expression": "if(cost != 0, orderstotal := newvalue /cost, orderstotalvalue := newvalue)",
+      "initially_hidden": true,
+      "formatter": "currency",
+      "discrete": null,
+      "defaultvalue": "0E-8",
+      "overrides": null
+    }
+  }
+]

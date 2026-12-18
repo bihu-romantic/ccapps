@@ -1,6 +1,6 @@
 # 自带案例
 
-大多数目录通过软链接指向 `ccAPPSdb/*/fixtures/`；修改源文件即可同步原有导入入口。`battery_factory/data.json` 是可直接导入的业务输入 JSON。
+案例数据文件实体存放在本目录；`ccAPPSdb/*/fixtures/` 中的同名文件是指向这里的软链接，`loaddata`、测试等原有导入入口照常可用。部署时需要把 `demo_data/` 与代码一起发布（容器内放在 `/app/demo_data`），否则软链接会失效。`battery_factory/data.json` 是可直接导入的业务输入 JSON。
 
 ```bash
 demo_data/import.sh manufacturing_demo scenario10
