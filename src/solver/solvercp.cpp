@@ -1214,21 +1214,9 @@ void placeOnCalendars(vector<Placement>& rows, bool partial,
       ++materialShortage;
     }
   }
-  int inventoryExcess = 0;
-  for (auto buffer = Buffer::begin(); buffer != Buffer::end(); ++buffer) {
-    if (buffer->getMaximum() <= ROUNDING_ERROR) continue;
-    for (auto flowplan = buffer->getFlowPlans().begin();
-         flowplan != buffer->getFlowPlans().end(); ++flowplan) {
-      if (flowplan->getOnhand() <= buffer->getMaximum() + ROUNDING_ERROR)
-        continue;
-      if (inventoryExcess < 20)
-        logger << "CP inventory capacity: '" << buffer->getName()
-               << "' onhand " << flowplan->getOnhand() << " above maximum "
-               << buffer->getMaximum() << "\n";
-      ++inventoryExcess;
-      break;
-    }
-  }
+  // Buffer.maximum is MRP's min-max replenishment target (S), not a physical
+  // warehouse capacity limit, so CP does not treat it as an inventory cap.
+  const int inventoryExcess = 0;
   int capacityOverload = 0;
   for (auto& resource : Resource::all()) {
     if (!resource.getDetectProblems() || !resource.getConstrained()) continue;
@@ -3628,8 +3616,9 @@ CpPoint solveCpPoint(const vector<Task>& movable,
     const bool hasShipments = shipments != shipmentIssues.end();
     const bool namedChange = namedMatsForCp.count(buffer) != 0;
     const bool limited = materialSupplyLimited(buffer) || namedChange || hasShipments;
-    const bool capped = buffer->getMaximum() > ROUNDING_ERROR;
-    if (!limited && !capped) continue;
+    // Buffer.maximum is MRP's min-max replenishment target (S), not a physical
+    // warehouse capacity limit, so CP does not cap reservoirs by it.
+    if (!limited) continue;
     bool producer = false;
     bool consumer = hasShipments;
     long long positive = llround(buffer->getOnHand() * 1000.0);
@@ -3661,28 +3650,17 @@ CpPoint solveCpPoint(const vector<Task>& movable,
              << " movable_supply=" << movableSupply / 1000.0
              << " movable_demand=" << movableDemand / 1000.0
              << " final=" << finalBalance / 1000.0 << "\n";
-    if (!consumer && !capped) {
-      // With no consumption and no maximum stock, positive production can
-      // never violate the lower inventory bound.  Such a reservoir is always
-      // feasible and only adds presolve work. Named material-change still
-      // logs the skipped receipt so lockedMaterial diagnosis stays clear.
+    if (!consumer) {
+      // With no consumption, positive production can never violate the lower
+      // inventory bound. Such a reservoir is always feasible and only adds
+      // presolve work. Named material-change still logs the skipped receipt
+      // so lockedMaterial diagnosis stays clear.
       if (producer) ++producerOnlyBuffers;
       continue;
     }
-    long long maximum = positive + 1;
-    if (capped) {
-      maximum = llround(buffer->getMaximum() * 1000.0);
-      if (maximum < positive) maximum = positive;
-      if (maximum < 1) maximum = 1;
-      ++inventoryBuffers;
-    }
-    if (limited && consumer) ++materialBuffers;
-    long long minimum = 0;
-    if (!limited) {
-      for (const MaterialEvent& event : entry.second)
-        if (event.quantity < 0) minimum += event.quantity;
-      minimum += min(0LL,llround(buffer->getOnHand()*1000.0));
-    }
+    const long long maximum = positive + 1;
+    ++materialBuffers;
+    const long long minimum = 0;
     auto reservoir = model.AddReservoirConstraint(minimum, maximum);
     const double reserve = hasShipments
         ? localSchedulingMinimum(buffer, calendarOrigin) : 0.0;

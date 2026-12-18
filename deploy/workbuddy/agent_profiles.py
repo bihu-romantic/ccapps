@@ -7,7 +7,7 @@ WorkBuddy 智能体只看到自己的工具。未设置时仍受管理员全局 
 from __future__ import annotations
 
 # operation keys used by get_operation_* / submit / open_business_dashboard
-OPS = ("forecast", "inventory", "supply", "schedule", "quote")
+OPS = ("forecast", "inventory", "distribution", "supply", "schedule", "quote")
 
 
 def _domain_tools(op: str, agent: str) -> tuple[str, ...]:
@@ -63,6 +63,12 @@ PROFILES: dict[str, dict] = {
         "operations": ("inventory",),
         "allow_submit": True,
     },
+    "distribution": {
+        "label": "供应链计划",
+        "tools": _domain_tools("distribution", "distribution_agent"),
+        "operations": ("distribution",),
+        "allow_submit": True,
+    },
     "supply": {
         "label": "生产计划",
         "tools": _domain_tools("supply", "supply_agent"),
@@ -93,6 +99,8 @@ ALIASES = {
     "智能报价": "quote",
     "需求预测": "forecast",
     "库存管理": "inventory",
+    "供应链计划": "distribution",
+    "分销计划": "distribution",
     "生产计划": "supply",
     "排产调度": "schedule",
     "供应计划": "supply",
@@ -100,6 +108,7 @@ ALIASES = {
     "quote": "quote",
     "forecast": "forecast",
     "inventory": "inventory",
+    "distribution": "distribution",
     "supply": "supply",
     "schedule": "schedule",
 }

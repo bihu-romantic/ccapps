@@ -33,7 +33,7 @@
     <select id="ip-state" class="form-select form-select-sm" aria-label="库存状态"><option value="">全部状态</option><option value="critical">库存严重不足</option><option value="attention">库存不足</option><option value="healthy">库存正常</option><option value="excess">库存偏高</option></select>
     <button id="ip-reset" class="btn btn-sm btn-link" type="button">重置</button>
   </div>
-  <div class="ip-table-scroll"><table class="ip-table ip-inventory"><thead><tr><th>物料</th><th>地点</th><th class="ip-num">单位成本</th><th>库存状态</th><th class="ip-num">现有量</th><th class="ip-num" title="MRP：currentdate 当天结存；分销：补货保护期（提前期＋审查间隔）内的最低预计库存，日期为最低点发生日">预计库存</th><th class="ip-num">覆盖天数</th><th class="ip-num">日均需求</th><th class="ip-num">提前期</th><th class="ip-num">安全库存</th><th class="ip-num">目标库存</th></tr></thead><tbody id="ip-rows"></tbody></table></div>
+  <div class="ip-table-scroll"><table class="ip-table ip-inventory"><thead><tr><th>物料</th><th>地点</th><th class="ip-num">单位成本</th><th>库存状态</th><th class="ip-num">现有量</th><th class="ip-num" title="MRP：currentdate 当天结存；分销：补货保护期（提前期＋审查间隔）内的最低预计库存，日期为最低点发生日">预计库存</th><th class="ip-num">覆盖天数</th><th class="ip-num">日均需求</th><th class="ip-num">提前期</th><th class="ip-num" title="补货触发线：预计库存低于它就补货。提前期内每天的订单和预测已按日期扣减，所以不再另加 日均需求×提前期。有预测时按月变化，这里显示当前值">安全库存</th><th class="ip-num" title="补货后的目标水位＝安全库存＋补货批量。有预测时按月变化，这里显示当前值">目标库存</th></tr></thead><tbody id="ip-rows"></tbody></table></div>
 </section>
 <section class="ip-detail" id="ip-detail">
   <div class="ip-detail-heading"><div><h2 id="ip-selected">请选择库存点</h2><p id="ip-selected-sub">—</p></div><span id="ip-selected-state"></span></div>
@@ -52,7 +52,6 @@
         <div class="ip-section-heading"><h3>库存目标</h3></div>
         <div id="ip-stock-bar"></div>
         <div class="ip-legend"><span><i class="ip-swatch-ss"></i>安全库存</span><span><i class="ip-swatch-roq"></i>补货批量</span><span>◆ 预计库存</span></div>
-        <div id="ip-stock-note" class="ip-insight"></div>
       </div>
       <div class="ip-detail-stats" id="ip-detail-stats"></div>
     </div>

@@ -19,7 +19,7 @@ while [[ $# -gt 0 ]]; do
       export MCP_REMOTE_URL="http://127.0.0.1:${MCP_PORT}/mcp"
       shift 2 ;;
     --profile)
-      case "${2:-}" in overview|quote|forecast|inventory|supply|schedule|full) export MCP_AGENT_PROFILE="$2" ;; *) echo '智能体配置无效' >&2; exit 2 ;; esac
+      case "${2:-}" in overview|quote|forecast|inventory|distribution|supply|schedule|full) export MCP_AGENT_PROFILE="$2" ;; *) echo '智能体配置无效' >&2; exit 2 ;; esac
       shift 2 ;;
     *) echo '用法：run.sh [check] [--port 9011] [--profile overview]' >&2; exit 2 ;;
   esac

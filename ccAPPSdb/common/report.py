@@ -481,7 +481,7 @@ def getCurrency():
         else:
             return ("%s " % escape(cur[0]), " %s" % escape(cur[1]))
     except Exception:
-        return ("", " $")
+        return ("¥ ", "")
 
 
 def getCurrentDate(database=DEFAULT_DB_ALIAS, lastplan=False):

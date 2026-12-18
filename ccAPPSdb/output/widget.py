@@ -131,7 +131,7 @@ class ManufacturingOrderWidget(Widget):
         const selectButtonValue = document.querySelector('#mo_selectButton span').textContent;
         var y_value = d3.scale.linear()
         .range([svgrectangle['height'] - margin_x - 10, 0])
-        .domain([0, (selectButtonValue == "value" ? max_value:max_units) + 5]);
+        .domain([0, (selectButtonValue == "金额" ? max_value:max_units) + 5]);
 
         // Draw y-axis
         var yAxis = d3.svg.axis().scale(y_value)
@@ -153,9 +153,9 @@ class ManufacturingOrderWidget(Widget):
         .attr("id","mo_bar")
         .attr("x",function(d, i) {return tickposition + i*x.rangeBand() - x.rangeBand()/2 + margin_y;})
         .attr("y",function(d, i) {return svgrectangle['height'] - margin_x - (y_value(0) -
-        (selectButtonValue == "value" ? y_value(d[3]):y_value(d[2])));})
+        (selectButtonValue == "金额" ? y_value(d[3]):y_value(d[2])));})
         .attr("height", function(d, i) {return y_value(0) -
-        (selectButtonValue == "value" ? y_value(d[3]):y_value(d[2]));})
+        (selectButtonValue == "金额" ? y_value(d[3]):y_value(d[2]));})
         .attr("width", x.rangeBand())
         .attr('fill', '#828915')
         .on("mouseover", function(d) {
@@ -265,11 +265,11 @@ class ManufacturingOrderWidget(Widget):
         result = [
             '<div class="dropdown">',
             '<button id="mo_selectButton" class="form-select form-select-sm d-inline-block w-auto text-capitalize" type="button" data-bs-toggle="dropdown" aria-expanded="false">',
-            "<span>value</span>",
+            "<span>金额</span>",
             "</button>",
             '<ul id="moul" class="dropdown-menu w-auto" style="min-width: unset" aria-labelledby="mo_selectButton">',
-            '<li><a class="dropdown-item text-capitalize">value</a></li>',
-            '<li><a class="dropdown-item text-capitalize">unit</a></li>',
+            '<li><a class="dropdown-item">金额</a></li>',
+            '<li><a class="dropdown-item">数量</a></li>',
             "</ul>",
             "</div>",
             '<svg class="chart mb-2" id="mo_chart" style="width:100%; height: 170px;"></svg>',
@@ -457,7 +457,7 @@ class DistributionOrderWidget(Widget):
         var y_value = d3.scale.linear()
          .range([svgrectangle['height'] - margin_x - 10, 0])
          .domain([0,
-         (selectButtonValue == "value" ? max_value:max_units)
+         (selectButtonValue == "金额" ? max_value:max_units)
          + 5]);
 
         // Draw y-axis
@@ -480,10 +480,10 @@ class DistributionOrderWidget(Widget):
         .attr("id","do_bar")
         .attr("x",function(d, i) {return tickposition + i*x.rangeBand() - x.rangeBand()/2 + margin_y;})
         .attr("y",function(d, i) {return svgrectangle['height'] - margin_x - (y_value(0) -
-        (selectButtonValue == "value" ? y_value(d[3]):y_value(d[2]))
+        (selectButtonValue == "金额" ? y_value(d[3]):y_value(d[2]))
         );})
         .attr("height", function(d, i) {return y_value(0) -
-        (selectButtonValue == "value" ? y_value(d[3]):y_value(d[2]))
+        (selectButtonValue == "金额" ? y_value(d[3]):y_value(d[2]))
         ;})
         .attr("width", x.rangeBand())
         .attr('fill', '#828915')
@@ -589,11 +589,11 @@ class DistributionOrderWidget(Widget):
         result = [
             '<div class="dropdown">',
             '<button id="do_selectButton" class="form-select form-select-sm d-inline-block w-auto text-capitalize" type="button" data-bs-toggle="dropdown" aria-expanded="false">',
-            "<span>value</span>",
+            "<span>金额</span>",
             "</button>",
             '<ul id="doul" class="dropdown-menu w-auto" style="min-width: unset" aria-labelledby="do_selectButton">',
-            '<li><a class="dropdown-item text-capitalize">value</a></li>',
-            '<li><a class="dropdown-item text-capitalize">unit</a></li>',
+            '<li><a class="dropdown-item">金额</a></li>',
+            '<li><a class="dropdown-item">数量</a></li>',
             "</ul>",
             "</div>",
             '<svg class="chart mb-2" id="do_chart" style="width:100%; height: 170px;"></svg>',
@@ -787,7 +787,7 @@ class PurchaseOrderWidget(Widget):
         const selectButtonValue = document.querySelector('#po_selectButton span').textContent;
         var y_value = d3.scale.linear()
         .range([svgrectangle['height'] - margin_x - 10, 0])
-        .domain([0, (selectButtonValue == "value" ? max_value:max_units) + 5]);
+        .domain([0, (selectButtonValue == "金额" ? max_value:max_units) + 5]);
 
         // Draw y-axis
          var yAxis = d3.svg.axis().scale(y_value)
@@ -809,10 +809,10 @@ class PurchaseOrderWidget(Widget):
         .attr("id","po_bar")
         .attr("x",function(d, i) {return tickposition + i*x.rangeBand() - x.rangeBand()/2 + margin_y;})
         .attr("y",function(d, i) {return svgrectangle['height'] - margin_x - (y_value(0) -
-        (selectButtonValue == "value" ? y_value(d[3]):y_value(d[2]))
+        (selectButtonValue == "金额" ? y_value(d[3]):y_value(d[2]))
         );})
         .attr("height", function(d, i) {return y_value(0) -
-        (selectButtonValue == "value" ? y_value(d[3]):y_value(d[2]))
+        (selectButtonValue == "金额" ? y_value(d[3]):y_value(d[2]))
         ;})
         .attr("width", x.rangeBand())
         .attr('fill', '#828915')
@@ -976,11 +976,11 @@ class PurchaseOrderWidget(Widget):
         result = [
             '<div class="dropdown">',
             '<button id="po_selectButton" class="form-select form-select-sm d-inline-block w-auto text-capitalize" type="button" data-bs-toggle="dropdown" aria-expanded="false">',
-            "<span>value</span>",
+            "<span>金额</span>",
             "</button>",
             '<ul id="poul" class="dropdown-menu w-auto" style="min-width: unset" aria-labelledby="po_selectButton">',
-            '<li><a class="dropdown-item text-capitalize">value</a></li>',
-            '<li><a class="dropdown-item text-capitalize">unit</a></li>',
+            '<li><a class="dropdown-item">金额</a></li>',
+            '<li><a class="dropdown-item">数量</a></li>',
             "</ul>",
             "</div>",
             '<svg class="chart mb-2" id="po_chart" style="width:100%; height: 170px;"></svg>',
@@ -1436,7 +1436,7 @@ class AlertsWidget(Widget):
                     alt and ' class="altRow"' or "",
                     request.prefix,
                     quote(res[0]),
-                    res[0],
+                    force_str(_(res[0])),
                     res[1],
                 )
             )
@@ -1840,7 +1840,7 @@ class InventoryEvolutionWidget(Widget):
         const formattedUnits = Number(d[1]).toLocaleString();
         const formattedAmount = Number(d[2]).toLocaleString();
         graph.showTooltip(d[0] + "<br>" + currency[0]
-          + formattedAmount + currency[1] + "<br>" + formattedUnits + " units");
+          + formattedAmount + currency[1] + "<br>" + formattedUnits + " 件");
         $("#tooltip").css('background-color','black').css('color','white');
       })
       .on("mousemove", graph.moveTooltip)

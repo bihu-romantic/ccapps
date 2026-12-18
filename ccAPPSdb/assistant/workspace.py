@@ -25,6 +25,11 @@ AGENTS = {
         "short": "库存与补货",
         "focus": "分析现货、在途到货时间、缺货风险、安全库存及补货批量，检查库存边界，避免将提前期需求重复加进MRP安全库存。",
     },
+    "distribution": {
+        "name": "供应链计划智能体",
+        "short": "分销与补货",
+        "focus": "分析多级分销网络、门店与中心仓调拨、采购补货及短缺分配，核对预测、库存目标与配送/采购计划之间的衔接。",
+    },
     "supply": {
         "name": "生产计划智能体",
         "short": "供需与缺口",
@@ -45,6 +50,7 @@ AGENTS = {
 AGENT_DASHBOARDS = {
     "forecast": ("forecast", "quote", "inventory"),
     "inventory": ("inventory", "forecast", "purchase", "distribution"),
+    "distribution": ("distribution", "purchase", "inventory", "routes", "quote"),
     "supply": ("supply", "purchase", "distribution", "inventory", "quote"),
     "schedule": ("schedule", "supply", "purchase", "inventory"),
     "quote": ("quote", "supply", "schedule", "purchase"),
@@ -119,6 +125,11 @@ PAGES = {
         "path": "/data/input/distributionorder/",
         "permission": "input.view_distributionorder",
     },
+    "simulation": {
+        "name": "仿真",
+        "path": "/execute/simulation/",
+        "permission": "input.view_manufacturingorder",
+    },
     "schedule": {
         "name": "甘特图",
         "path": "/execute/planningboard/",
@@ -149,6 +160,7 @@ PAGES["parameters"] = {
 for parameter_group, parameter_label in (
     ("forecast", "需求预测"),
     ("inventory", "库存管理"),
+    ("distribution", "供应链计划"),
     ("supply", "生产计划"),
     ("schedule", "排产调度"),
     ("quote", "智能报价"),
@@ -178,12 +190,26 @@ WORKSPACES = {
         "main": "inventory",
         "pages": ["inventory", "stock", "routes"],
     },
+    "distribution": {
+        "name": "供应链计划",
+        "description": "核对分销调拨、采购与库存补货计划",
+        "main": "distribution",
+        "pages": [
+            "home",
+            "quote",
+            "distribution",
+            "purchase",
+            "inventory",
+            "routes",
+        ],
+    },
     "supply": {
         "name": "生产计划",
         "description": "核对生产、采购与调拨计划",
         "main": "supply",
         "pages": [
             "home",
+            "quote",
             "supply",
             "workorder",
             "purchase",
@@ -195,7 +221,7 @@ WORKSPACES = {
         "name": "排产调度",
         "description": "查看工序排程与资源负荷",
         "main": "schedule",
-        "pages": ["home", "schedule", "resource_orders", "resources", "workorder"],
+        "pages": ["home", "simulation", "schedule", "resource_orders", "resources", "workorder"],
     },
 }
 
@@ -359,11 +385,57 @@ def snapshot(request, page, require_experiment=True):
                     )[:15]
                 )
         if page == "schedule" and request.user.has_perm("input.view_resource"):
-            extra["resources"] = list(
-                Resource.objects.using(alias)
-                .order_by("name")
-                .values("name", "maximum", "type")[:30]
-            )
+            from ccAPPSdb.input.models import OperationPlanResource
+
+            refs = [r["reference"] for r in records]
+            opr_by_ref = {}
+            used_resource_ids = set()
+            if refs:
+                for row in (
+                    OperationPlanResource.objects.using(alias)
+                    .filter(operationplan_id__in=refs)
+                    .values("operationplan_id", "resource_id", "quantity")
+                ):
+                    opr_by_ref.setdefault(row["operationplan_id"], []).append(
+                        {"resource": row["resource_id"], "quantity": row["quantity"]}
+                    )
+                    used_resource_ids.add(row["resource_id"])
+            for r in records:
+                assigned = opr_by_ref.get(r["reference"], [])
+                r["resources"] = [item["resource"] for item in assigned]
+                if len(assigned) == 1:
+                    r["resource"] = assigned[0]["resource"]
+            res_qs = Resource.objects.using(alias).order_by("name")
+            extra["resources_total"] = res_qs.count()
+            res_rows = list(res_qs.values("name", "maximum", "type")[:100])
+            seen = {row["name"] for row in res_rows}
+            missing = used_resource_ids - seen
+            if missing:
+                res_rows.extend(
+                    Resource.objects.using(alias)
+                    .filter(name__in=missing)
+                    .order_by("name")
+                    .values("name", "maximum", "type")
+                )
+            extra["resources"] = res_rows
+            with connections[alias].cursor() as cursor:
+                cursor.execute(
+                    """
+                    select opr.resource_id,
+                           count(*) as task_count,
+                           round(sum(extract(epoch from (op.enddate - op.startdate)) / 3600.0)::numeric, 2) as total_hours
+                    from operationplanresource opr
+                    join operationplan op on op.reference = opr.operationplan_id
+                    where op.type = 'MO' and op.startdate is not null and op.enddate is not null
+                    group by opr.resource_id
+                    order by total_hours desc nulls last, opr.resource_id
+                    limit 30
+                    """
+                )
+                extra["resource_load_top"] = [
+                    dict(zip([col[0] for col in cursor.description], row))
+                    for row in cursor.fetchall()
+                ]
     elif page == "quotation":
         from ccAPPSdb.quote.models import DeliveryQuote
 
@@ -489,6 +561,7 @@ def workspace(request):
     labels = {
         "forecast": "生成预测",
         "inventory": "生成目标库存",
+        "distribution": "生成供应链计划",
         "supply": "生成生产计划",
         "schedule": "生成排产调度",
     }

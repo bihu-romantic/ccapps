@@ -16,6 +16,11 @@ if mode == "WSGI":
             name="execute_data_management",
         ),
         re_path(
+            r"^execute/simulation/$",
+            views.simulation,
+            name="execute_simulation",
+        ),
+        re_path(
             r"^execute/planningboard/$",
             views.PlanEdit.as_view(),
             name="execute_planningboard",

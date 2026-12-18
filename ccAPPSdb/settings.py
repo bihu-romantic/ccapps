@@ -713,6 +713,9 @@ try:
 except NameError:
     pass
 
+# Show the "export to <ERP>" action on business grids. Off for now; enable later.
+ERP_EXPORT_BUTTON = False
+
 # Find the ERP connector module
 ERP_CONNECTOR = None
 for app in INSTALLED_APPS:

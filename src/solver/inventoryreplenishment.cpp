@@ -2,6 +2,7 @@
 #include "ccAPPS/inventorybom.h"
 #include "ccAPPS/database.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cfloat>
 
@@ -67,7 +68,14 @@ double InventoryReplenishmentPolicy::reviewInterval(Date when) const {
 
 InventoryPolicyResult InventoryReplenishmentPolicy::levelsAt(Date when) const {
   if (recalculate) {
-    return inventoryPolicyCalculate(mean, deviation, leadtime_days, cost, params,
+    double rate = mean, spread = deviation;
+    auto point = profile.upper_bound(when);
+    if (point != profile.begin()) {
+      --point;
+      rate = point->second.first;
+      spread = point->second.second;
+    }
+    return inventoryPolicyCalculate(rate, spread, leadtime_days, cost, params,
                                     reviewInterval(when));
   }
   InventoryPolicyResult levels;
@@ -122,10 +130,12 @@ InventoryReplenishmentPolicies loadInventoryReplenishmentPolicies(
   DatabaseStatement tables(
       "select to_regclass('safetystock_inventoryresult') is not null, "
       "to_regclass('safetystock_replenishmentassignment') is not null and "
-      "to_regclass('safetystock_replenishmentcalendar') is not null");
+      "to_regclass('safetystock_replenishmentcalendar') is not null, "
+      "to_regclass('common_parameter') is not null");
   DatabaseResult present(db, tables);
   if (!present.getValueBool(0, 0)) return policies;
   const bool calendars = present.getValueBool(0, 1);
+  const bool parameters_present = present.getValueBool(0, 2);
   const std::vector<std::string> parameters = {
       "service_level", "leadtime_days", "leadtime_deviation", "demand_deviation",
       "ss_min_qty", "ss_max_qty", "ss_min_poc", "ss_max_poc", "roq_min_qty",
@@ -155,7 +165,13 @@ InventoryReplenishmentPolicies loadInventoryReplenishmentPolicies(
            "left join safetystock_replenishmentcalendar c on c.name=coalesce(a.calendar_id,'每天')";
   sql += " where coalesce(b.type,'default') <> 'infinite' "
          "and coalesce(b.batch,'')='' and b.minimum_calendar_id is null "
-         "and b.maximum_calendar_id is null order by b.item_id,b.location_id";
+         "and b.maximum_calendar_id is null";
+  // inventoryplanning.override=0 keeps maintained buffer min/max.
+  if (parameters_present)
+    sql += " and (coalesce((select nullif(trim(value),'') from common_parameter "
+           "where name='inventoryplanning.override'),'1')::numeric<>0 "
+           "or (coalesce(b.minimum,0)<=0 and coalesce(b.maximum,0)<=0))";
+  sql += " order by b.item_id,b.location_id";
   DatabaseStatement statement(sql);
   DatabaseResult rows(db, statement);
   for (int row = 0; row < rows.countRows(); ++row) {
@@ -195,6 +211,25 @@ InventoryReplenishmentPolicies loadInventoryReplenishmentPolicies(
     auto key = std::make_pair(rows.getValueString(row, 0), rows.getValueString(row, 1));
     if (!policies.emplace(key, policy).second)
       throw DataException("Multiple inventory policies for " + label);
+  }
+  DatabaseStatement profiles(
+      "select b.item_id, b.location_id, e->>'start', e->>'mean', e->>'deviation' "
+      "from safetystock_inventoryresult r join buffer b on b.id=r.buffer_id "
+      "cross join lateral jsonb_array_elements(case when jsonb_typeof(r.details->'mean_profile')='array' "
+      "then r.details->'mean_profile' else '[]'::jsonb end) e "
+      "where coalesce(b.batch,'')=''");
+  DatabaseResult points(db, profiles);
+  for (int row = 0; row < points.countRows(); ++row) {
+    auto policy = policies.find({points.getValueString(row, 0), points.getValueString(row, 1)});
+    if (policy == policies.end() || !policy->second.recalculate) continue;
+    const std::string label = points.getValueString(row, 0) + " @ " + points.getValueString(row, 1);
+    std::string start = points.getValueString(row, 2);
+    std::replace(start.begin(), start.end(), 'T', ' ');
+    const double rate = number(points, row, 3, label + " profile mean");
+    const double spread = number(points, row, 4, label + " profile deviation");
+    if (rate < 0.0 || spread < 0.0)
+      throw DataException("Negative inventory demand profile for " + label);
+    policy->second.profile[Date(start.substr(0, 19).c_str(), "%Y-%m-%d %H:%M:%S")] = {rate, spread};
   }
   return policies;
 }
@@ -263,7 +298,7 @@ loadInventoryPositions(const std::string& connection, Date current) {
     ") select b.item_id,b.location_id,coalesce(b.onhand,0), "
     "coalesce((select sum(c.quantity) from commitments c where c.item_id=b.item_id "
     "and c.location_id=b.location_id),0),coalesce(d.quantity,0),"
-    "r.details->>'little_s',r.details->>'big_s' "
+    "r.details->>'little_s',r.details->>'big_s',r.details->>'mrp_target_days' "
     "from safetystock_inventoryresult r join buffer b on b.id=r.buffer_id "
     "left join outstanding d on d.item_id=b.item_id and d.location_id=b.location_id "
     "where coalesce(b.type,'default')<>'infinite' and coalesce(b.batch,'')=''",
@@ -356,16 +391,36 @@ loadInventoryPositions(const std::string& connection, Date current) {
     state.assessed_date = current.toString("%Y-%m-%d");
     state.assessment_start = current.toString("%Y-%m-%d %H:%M:%S");
     if (policy != policies.end() && policy->second.params.mrp) {
-      // 预计库存按 currentdate 结存展示，避免列表出现远期最低点日期。
-      // 库存状态 / timing_shortage 仍按整段计划最低水位判断，缺口不丢。
-      double projected = onhand, lowest = projected;
-      for (const auto& event : mrp_flows[key]) {
-        projected += event.second;
-        if (projected < lowest) lowest = projected;
+      // A longer review interval can create a safety shortfall even when
+      // there are no movements on the day the interval changes.
+      auto& flows = mrp_flows[key];
+      const int days = rows.getValueString(row,7).empty() ? 0 : rows.getValueInt(row,7);
+      const auto& p = policy->second;
+      const Date end = current + Duration(std::max(0, days) * 86400L);
+      if (days > 0) {
+        Date day(current.toString("%Y-%m-%d").c_str(), "%Y-%m-%d");
+        for (day += Duration(86400L); day < end; day += Duration(86400L))
+          if (p.isReviewDay(day)) flows.try_emplace(day,0.0);
       }
-      auto plan_state = inventoryPositionState(lowest, s, S);
-      state.timing_shortage = std::max(0.0, s - lowest);
-      state.risk = plan_state.risk;
+      double projected = onhand, lowest_margin = onhand - s;
+      bool negative = onhand < -ROUNDING_ERROR;
+      auto plan_state = inventoryPositionState(onhand, s, S);
+      for (const auto& event : flows) {
+        projected += event.second;
+        double lower = s, upper = S;
+        if (days > 0) {
+          auto levels = p.levelsAt(std::min(event.first, end - Duration(1L)));
+          lower = levels.little_s;
+          upper = levels.big_s;
+        }
+        if (projected - lower < lowest_margin) {
+          lowest_margin = projected - lower;
+          plan_state = inventoryPositionState(projected,lower,upper);
+        }
+        negative |= projected < -ROUNDING_ERROR;
+      }
+      state.timing_shortage = std::max(0.0, -lowest_margin);
+      state.risk = negative ? "critical" : plan_state.risk;
       state.has_ratio = plan_state.has_ratio;
       state.ratio = plan_state.ratio;
     } else if (policy != policies.end()) {

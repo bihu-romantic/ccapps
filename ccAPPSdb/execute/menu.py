@@ -13,6 +13,14 @@ menu.addItem(
 
 menu.addItem(
     "execute",
+    "simulation",
+    url="/execute/simulation/",
+    label=_("仿真"),
+    index=105,
+)
+
+menu.addItem(
+    "execute",
     "execute",
     url="/execute/",
     label=_("Execute"),

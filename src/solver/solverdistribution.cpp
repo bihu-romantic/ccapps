@@ -126,6 +126,9 @@ std::map<Date,double> SolverDistribution::projectedEvents(const Node& node) {
   if (node.buffer) for (auto event=node.buffer->getFlowPlans().begin();event!=node.buffer->getFlowPlans().end();++event)
     if ((event->getEventType()==3 || event->getEventType()==4) && event->getDate()>=current && event->getDate()<Date::infiniteFuture)
       events[event->getDate()]+=0;
+  if (node.inventory_policy)
+    for (const auto& point:node.policy.profile)
+      if (point.first>=current) events[point.first]+=0.0;
   if (node.inventory_policy && node.policy.recalculate) {
     // Statistical safety stock can change with unequal weekly order gaps.
     // Between material events the balance is constant, so one full weekly
@@ -208,8 +211,18 @@ void SolverDistribution::netNode(Node& node) {
           period.need > period.allocated + ROUNDING_ERROR;
       const double required = partial ? max(0.0,levels.big_s-balance)
           : inventoryReplenishmentQuantity(levels.ss,levels.big_s,balance);
-      const double additional = roundLot(required, node.policy.params.order_minimum,
+      double additional = roundLot(required, node.policy.params.order_minimum,
           node.policy.params.order_multiple, DBL_MAX);
+      // Rounding up to a case multiple would overshoot S. One case less
+      // still restores s, so the stock stays within [s, S].
+      const double multiple = node.policy.params.order_multiple;
+      if (multiple > ROUNDING_ERROR && additional > required + ROUNDING_ERROR) {
+        const double down = additional - multiple;
+        if (down > ROUNDING_ERROR &&
+            down + ROUNDING_ERROR >= node.policy.params.order_minimum &&
+            balance + down >= levels.ss - ROUNDING_ERROR)
+          additional = down;
+      }
       period.need = period.allocated + additional;
       // Virtual coverage prevents ordering the same shortfall twice. Only
       // node.stock (actual receipt dates) is used to promise customer delivery.
@@ -498,6 +511,9 @@ void SolverDistribution::prepareInventoryPolicies(std::map<NodeKey, Node>& nodes
     ensurePeriod(node,current);
     for (const auto& event : node.stock)
       ensurePeriod(node,max(current,event.first));
+    // A forecast-driven target can rise without any material event.
+    for (const auto& point : node.policy.profile)
+      if (point.first > current) ensurePeriod(node,point.first);
     stable_sort(node.periods.begin(), node.periods.end(),
                 [](const Period& a, const Period& b) { return a.due < b.due; });
   }
@@ -1047,12 +1063,14 @@ void SolverDistribution::solve(void*) {
       }
     }
     node.buffer->setMinimum(node.ss);
-    if (!node.policy.recalculate || node.policy.weekdays == 127) continue;
+    if (!node.policy.recalculate ||
+        (node.policy.weekdays == 127 && node.policy.profile.empty()))
+      continue;
     double previous = node.ss;
     Date day(current.toString("%Y-%m-%d").c_str(), "%Y-%m-%d");
     const Duration oneDay(86400L);
     for (day += oneDay; day <= horizon; day += oneDay) {
-      if (!node.policy.isReviewDay(day)) continue;
+      if (!node.policy.isReviewDay(day) && !node.policy.profile.count(day)) continue;
       double safety = node.policy.levelsAt(day).ss;
       if (fabs(safety - previous) <= ROUNDING_ERROR) continue;
       timeline.insert(new Buffer::flowplanlist::EventMinQuantity(day, &timeline, safety));

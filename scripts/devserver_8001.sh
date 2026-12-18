@@ -10,10 +10,10 @@ PORT="${CCAPPS_DEV_PORT:-8001}"
 LOG_FILE="/tmp/ccapps-runserver-${PORT}.log"
 PID_FILE="/tmp/ccapps-runserver-${PORT}.pid"
 
-# runserver 参数：默认 --noreload（与现状一致，省一个 reloader 进程）
-RUN_ARGS="runserver 0.0.0.0:${PORT} --noreload"
-if [[ "${CCAPPS_RELOAD:-0}" == "1" ]]; then
-  RUN_ARGS="runserver 0.0.0.0:${PORT}"
+# runserver 参数：默认开启自动热重载（改代码/模板后自动生效，不再带旧代码）；如需关闭传 CCAPPS_RELOAD=0
+RUN_ARGS="runserver 0.0.0.0:${PORT}"
+if [[ "${CCAPPS_RELOAD:-1}" == "0" ]]; then
+  RUN_ARGS="runserver 0.0.0.0:${PORT} --noreload"
 fi
 
 # 绕过代理的 curl：本地请求绝不走系统代理

@@ -25,6 +25,8 @@ struct InventoryReplenishmentPolicy {
   unsigned weekdays = 127;  // Sunday = bit 0, matching the native calendar.
   bool recalculate = false;
   InventoryPolicyParams params;
+  // Forecast demand rate and deviation from each date on; empty = constant.
+  std::map<Date, std::pair<double, double>> profile;
 
   void validate() const;
   bool isReviewDay(Date) const;

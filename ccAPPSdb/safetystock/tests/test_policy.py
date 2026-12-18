@@ -54,6 +54,20 @@ class PolicyMathTests(unittest.TestCase):
         variable = calculate(10, 3, 5, 50, {"leadtime_deviation": 2})
         self.assertGreater(variable["ss"], baseline["ss"])
 
+    def test_mrp_protects_review_interval_without_repeating_mean_demand(self):
+        for gap in (0, 1, 3, 4, 7):
+            with self.subTest(gap=gap):
+                params = {"replenishment_mode": 1, "leadtime_deviation": 2}
+                result = calculate(10, 4, 7, 20, params, review_days=gap)
+                expected = 1.64485362695 * math.sqrt((7 + gap) * 4**2 + 10**2 * 2**2)
+                self.assertAlmostEqual(result["ss"], expected, places=5)
+                self.assertEqual(result["little_s"], result["ss"])
+                self.assertAlmostEqual(result["big_s"], expected + result["roq"], places=5)
+                params["replenishment_mode"] = 2
+                self.assertEqual(
+                    result["ss"], calculate(10, 4, 7, 20, params, review_days=gap)["ss"]
+                )
+
     def test_published_bound_rules_and_maximum_wins(self):
         result = calculate(
             10,

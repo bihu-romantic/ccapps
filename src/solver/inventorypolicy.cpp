@@ -180,7 +180,9 @@ InventoryPolicyResult inventoryPolicyCalculate(double mean, double deviation,
   for (double constraint : {params.order_minimum, params.order_multiple, params.storage_capacity})
     if (!finiteNonNegative(constraint))
       throw DataException("补货批量和仓储容量必须为非负有限数");
-  const double protection = lt + (params.mrp ? 0.0 : review_days);
+  // Both solvers net the dated demand. Only its uncertainty needs protection
+  // through the next possible replenishment (lead time + review interval).
+  const double protection = lt + review_days;
   const double z = inventoryNormalQuantile(params.service_level);
   double ss = z * std::sqrt(protection * dev * dev +
                             mean * mean * params.leadtime_deviation *

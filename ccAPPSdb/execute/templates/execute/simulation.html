@@ -1,0 +1,1916 @@
+{% extends "admin/base_site_nav.html" %}
+{% load i18n %}
+
+{% block extrahead %}{{block.super}}
+<style>
+.sim-wrap{display:flex;gap:10px;height:calc(100vh - 190px);min-height:520px}
+.sim-palette{flex:0 0 196px;background:#fff;border:1px solid #dee2e6;border-radius:6px;padding:8px;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable}
+.sim-palette h6,.sim-props h6{font-size:12px;font-weight:700;color:#64748b;margin:4px 0 8px}
+.sim-comp{display:flex;align-items:center;gap:8px;padding:7px 8px;margin-bottom:6px;border:1px solid #e2e8f0;border-radius:6px;background:#f8fafc;cursor:grab;font-size:13px;user-select:none}
+.sim-comp:hover{border-color:#f97316;background:#fff7ed}
+.sim-comp i{width:24px;height:24px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-size:13px}
+.sim-stage{flex:1 1 auto;display:flex;flex-direction:column;min-width:0;background:#fff;border:1px solid #dee2e6;border-radius:6px;overflow:hidden}
+.sim-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid #e2e8f0;background:#f8fafc;font-size:12px}
+.sim-toolbar .btn{padding:3px 9px;font-size:12px}
+.sim-toolbar .btn-outline-secondary{color:#334155;border-color:#94a3b8;background:#fff}
+.sim-toolbar .btn-outline-secondary:hover{color:#0f172a;border-color:#475569;background:#f1f5f9}
+.sim-toolbar .btn-outline-secondary.active{color:#fff;border-color:#2563eb;background:#2563eb}
+.sim-toolbar select{font-size:12px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px}
+.sim-toolbar .sep{width:1px;height:20px;background:#cbd5e1;margin:0 2px}
+.sim-canvas-box{position:relative;flex:1 1 auto;min-height:0;background:#f1f5f9}
+.sim-canvas-box canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sim-hint{position:absolute;left:10px;bottom:8px;font-size:11px;color:#64748b;pointer-events:none}
+.sim-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:14px;pointer-events:none}
+.sim-tip{display:none;position:absolute;z-index:30;pointer-events:none;background:rgba(15,23,42,.92);color:#f8fafc;padding:6px 9px;border-radius:6px;font-size:11px;line-height:1.5;max-width:250px;box-shadow:0 6px 16px rgba(15,23,42,.25)}
+.sim-tip b{color:#38bdf8}
+.sim-bn-panel{display:none;position:absolute;top:10px;right:10px;z-index:25;width:236px;max-height:calc(100% - 36px);overflow:auto;background:rgba(255,255,255,.96);border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 8px 20px rgba(15,23,42,.12);padding:8px;font-size:11px}
+.sim-bn-panel.open{display:block}
+.sim-bn-panel h6{font-size:12px;font-weight:700;color:#0f172a;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center}
+.sim-bn-row{padding:4px 5px;border-radius:5px;cursor:pointer;margin-bottom:3px;border:1px solid transparent}
+.sim-bn-row:hover{background:#f1f5f9;border-color:#cbd5e1}
+.sim-bn-bar{height:5px;border-radius:3px;background:#e2e8f0;overflow:hidden;margin-top:3px}
+.sim-bn-bar i{display:block;height:100%;border-radius:3px}
+.sim-timeline{display:flex;align-items:center;gap:8px;padding:6px 10px;border-top:1px solid #e2e8f0;background:#fff;font-size:12px}
+.sim-timeline input[type=range]{flex:1 1 auto}
+.sim-clock{font-weight:700;color:#0f172a;min-width:150px;font-variant-numeric:tabular-nums}
+.sim-kpis{display:flex;gap:14px;margin-left:auto;color:#334155}
+.sim-kpis b{color:#0f172a}
+.sim-props{flex:0 0 240px;background:#fff;border:1px solid #dee2e6;border-radius:6px;padding:10px;overflow:auto;font-size:12px}
+.sim-props label{display:block;color:#64748b;margin:8px 0 2px}
+.sim-props input,.sim-props select{width:100%;font-size:12px;padding:3px 6px;border:1px solid #cbd5e1;border-radius:4px}
+.sim-props table{width:100%;margin-top:6px}
+.sim-props td{padding:2px 0;vertical-align:top}
+.sim-props td:first-child{color:#64748b;width:72px}
+.sim-joblist{max-height:220px;overflow:auto;margin-top:6px;border-top:1px solid #f1f5f9}
+.sim-joblist div{padding:3px 0;border-bottom:1px solid #f1f5f9}
+.sim-joblist .on{color:#15803d;font-weight:600}
+.sim-joblist .done{color:#94a3b8}
+.sim-ws{position:relative;display:inline-flex;align-items:center}
+.sim-ws-btn{padding:3px 9px;font-size:12px;border:1px solid #cbd5e1;border-radius:4px;background:#fff;cursor:pointer;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sim-ws-btn:hover{border-color:#f97316;background:#fff7ed}
+.sim-ws-menu{display:none;position:absolute;top:100%;left:0;z-index:40;margin-top:4px;min-width:200px;max-height:280px;overflow:auto;background:#fff;border:1px solid #dee2e6;border-radius:6px;box-shadow:0 8px 20px rgba(15,23,42,.12);padding:6px}
+.sim-ws.open .sim-ws-menu{display:block}
+.sim-ws-menu label{display:flex;align-items:center;gap:6px;padding:4px 6px;margin:0;font-size:12px;cursor:pointer}
+.sim-ws-menu label:hover{background:#f8fafc}
+.sim-ws-menu .sim-ws-actions{display:flex;gap:6px;padding:4px 6px 6px;border-bottom:1px solid #f1f5f9;margin-bottom:2px}
+.sim-ws-menu .sim-ws-actions button{font-size:11px;padding:1px 6px}
+.sim-caret{margin-left:auto;font-size:11px;color:#64748b;cursor:pointer;padding:0 2px}
+.sim-mlib{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:-2px 0 8px 4px;padding-left:6px;border-left:2px solid #bfdbfe}
+.sim-mlib.collapsed{display:none}
+.sim-mlib-title{grid-column:1/-1;font-size:11px;color:#2563eb;font-weight:600;margin-bottom:1px}
+.sim-mitem{display:flex;flex-direction:column;align-items:center;padding:3px 2px 4px;border:1px solid #e2e8f0;border-radius:6px;background:#f8fafc;cursor:grab;font-size:11px;user-select:none;text-align:center;line-height:1.2;color:#334155}
+.sim-mitem:hover{border-color:#f97316;background:#fff7ed}
+.sim-mitem canvas{width:64px;height:48px}
+.sim-comp canvas.sim-thumb{width:46px;height:34px;flex:0 0 46px}
+.sim-chart-box{display:none;position:relative;height:150px;border-top:1px solid #e2e8f0;background:#fff}
+.sim-chart-box.open{display:block}
+.sim-chart-box canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+.sim-due-panel{display:none;position:absolute;top:10px;left:10px;z-index:25;width:262px;max-height:calc(100% - 36px);overflow:auto;background:rgba(255,255,255,.96);border:1px solid #fecaca;border-radius:8px;box-shadow:0 8px 20px rgba(15,23,42,.12);padding:8px;font-size:11px}
+.sim-due-panel.open{display:block}
+.sim-due-panel h6{font-size:12px;font-weight:700;color:#0f172a;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center}
+.sim-due-row{padding:4px 5px;border-radius:5px;cursor:pointer;margin-bottom:3px;border:1px solid transparent}
+.sim-due-row:hover{background:#fef2f2;border-color:#fecaca}
+.sim-toolbar label.sim-chk{display:flex;align-items:center;gap:3px;margin:0;padding:2px 6px;border:1px solid #94a3b8;border-radius:4px;background:#fff;color:#334155;cursor:pointer}
+.sim-props .sim-note{color:#64748b;font-size:11px;margin-top:4px;line-height:1.5}
+.sim-ws-empty{padding:8px;color:#94a3b8;font-size:12px}
+</style>
+{% endblock %}
+
+{% block content_title %}
+<div class="row mt-3"><div class="col"><h1>{% trans "仿真" %}</h1></div></div>
+{% endblock %}
+
+{% block content %}
+<div class="sim-wrap">
+  <div class="sim-palette">
+    <h6>组件库</h6>
+    <div class="sim-comp" draggable="true" data-type="source"><canvas class="sim-thumb" width="60" height="44"></canvas>发生器</div>
+    <div class="sim-comp" draggable="true" data-type="queue"><canvas class="sim-thumb" width="60" height="44"></canvas>暂存区</div>
+    <div class="sim-comp" id="sim-mlib-head" draggable="true" data-type="machine" style="cursor:pointer"><canvas class="sim-thumb" width="60" height="44"></canvas>设备<span class="sim-caret" id="sim-mlib-toggle" title="展开/收起设备模版库">▾</span></div>
+    <div class="sim-mlib" id="sim-mlib"></div>
+    <div class="sim-comp" draggable="true" data-type="spare"><canvas class="sim-thumb" width="60" height="44"></canvas>备件</div>
+    <div class="sim-comp" draggable="true" data-type="operator"><canvas class="sim-thumb" width="60" height="44"></canvas>人员</div>
+    <div class="sim-comp" draggable="true" data-type="agv"><canvas class="sim-thumb" width="60" height="44"></canvas>AGV小车</div>
+    <div class="sim-comp" draggable="true" data-type="conveyor"><canvas class="sim-thumb" width="60" height="44"></canvas>输送带</div>
+    <div class="sim-comp" draggable="true" data-type="sink"><canvas class="sim-thumb" width="60" height="44"></canvas>吸收器</div>
+    <div class="sim-comp" draggable="true" data-type="note"><canvas class="sim-thumb" width="60" height="44"></canvas>文字</div>
+    <h6 style="margin-top:14px">图例</h6>
+    <div style="font-size:11px;color:#475569;line-height:1.9">
+      <span style="display:inline-block;width:10px;height:10px;background:#22c55e;border-radius:2px"></span> 加工中<br>
+      <span style="display:inline-block;width:10px;height:10px;background:#cbd5e1;border-radius:2px"></span> 空闲<br>
+      <span style="display:inline-block;width:10px;height:10px;background:#f59e0b;border-radius:2px"></span> 有工件等待<br>
+      小方块 = 工单（按物料着色）
+    </div>
+  </div>
+
+  <div class="sim-stage">
+    <div class="sim-toolbar">
+      <button class="btn btn-primary" id="sim-load" title="读取当前场景的排产结果并自动布局">读取排产</button>
+      <div class="sim-ws" id="sim-ws">
+        <button type="button" class="sim-ws-btn" id="sim-ws-btn" title="按车间/工段筛选">车间：全部</button>
+        <div class="sim-ws-menu" id="sim-ws-menu"><div class="sim-ws-empty">请先读取排产</div></div>
+      </div>
+      <label style="display:flex;align-items:center;gap:3px;margin:0"><input type="checkbox" id="sim-with-person"> 人员</label>
+      <label style="display:flex;align-items:center;gap:3px;margin:0"><input type="checkbox" id="sim-show-links" checked> 流向</label>
+      <span class="sep"></span>
+      <button class="btn btn-success" id="sim-play" title="播放 / 暂停（空格）">▶ 播放</button>
+      <button class="btn btn-outline-secondary" id="sim-reset" title="回到开始">⏮</button>
+      <select id="sim-speed" title="1 秒对应的仿真时长">
+        <option value="60">1 分钟/秒</option>
+        <option value="600">10 分钟/秒</option>
+        <option value="1800" selected>30 分钟/秒</option>
+        <option value="3600">1 小时/秒</option>
+        <option value="14400">4 小时/秒</option>
+      </select>
+      <span class="sep"></span>
+      <button class="btn btn-outline-secondary" id="sim-link" title="依次点击两个组件建立连线">连线</button>
+      <button class="btn btn-outline-secondary" id="sim-bn" title="高亮瓶颈设备并查看利用率排行">瓶颈分析</button>
+      <button class="btn btn-outline-secondary" id="sim-chart-btn" title="在制数量与完工进度曲线，点击曲线可跳转时间">统计曲线</button>
+      <button class="btn btn-outline-secondary" id="sim-fit" title="缩放到全部组件">适应</button>
+      <button class="btn btn-outline-secondary" id="sim-save" title="保存布局到浏览器">保存布局</button>
+      <button class="btn btn-outline-secondary" id="sim-export" title="导出布局 JSON">导出</button>
+      <button class="btn btn-outline-secondary" id="sim-import" title="导入布局 JSON">导入</button>
+      <input type="file" id="sim-import-file" accept=".json" style="display:none">
+      <button class="btn btn-outline-danger" id="sim-clear">清空</button>
+    </div>
+    <div class="sim-canvas-box" id="sim-box">
+      <canvas id="sim-canvas"></canvas>
+      <div class="sim-empty" id="sim-empty">点击「读取排产」按当前场景的排产结果生成布局，或从左侧拖入组件</div>
+      <div class="sim-tip" id="sim-tip"></div>
+      <div class="sim-bn-panel" id="sim-bn-panel"></div>
+      <div class="sim-hint">滚轮缩放 · 拖空白平移 · 拖组件移动 · 双击改名 · Delete 删除 · 比例尺 1格=5米</div>
+    </div>
+    <div class="sim-chart-box" id="sim-chart-box"><canvas id="sim-chart"></canvas></div>
+    <div class="sim-timeline">
+      <span class="sim-clock" id="sim-clock">--</span>
+      <input type="range" id="sim-slider" min="0" max="1000" value="0" disabled>
+      <div class="sim-kpis">
+        <span>在制 <b id="k-wip">0</b></span>
+        <span>完工 <b id="k-done">0</b>/<b id="k-total">0</b></span>
+        <span>开动设备 <b id="k-busy">0</b>/<b id="k-mach">0</b></span>
+        <span>设备利用率 <b id="k-util">-</b></span>
+        <span title="有交期信息的工单中按期完成的比例">按期率 <b id="k-ontime">-</b></span>
+        <span id="k-logi-wrap" style="display:none" title="因搬运/设备被占用而晚于计划完工的工单数">物流推迟 <b id="k-logi">0</b></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="sim-props" id="sim-props">
+    <h6>属性</h6>
+    <div style="color:#94a3b8">选中画布上的组件查看属性与实时状态。</div>
+  </div>
+</div>
+<script>
+(function(){
+"use strict";
+var PREFIX = "{{request.prefix|escapejs}}";
+var STORE_KEY = "ccapps-sim-layout:" + PREFIX;
+// 工段/车间分组只适用于场景7（其他场景没有工段概念）
+var WS_ENABLED = PREFIX === "/scenario7";
+var DATA_URL = PREFIX + "/execute/gantt/embed/?format=gantt&board=resource&ganttlimit=10000";
+
+var TYPES = {
+  source:   {label:"发生器", color:"#16a34a", icon:"▶", w:96,  h:76},
+  queue:    {label:"暂存区", color:"#0891b2", icon:"≡", w:96,  h:72},
+  machine:  {label:"设备",   color:"#2563eb", icon:"⚙", w:120, h:90},
+  spare:    {label:"备件",   color:"#0d9488", icon:"❖", w:88,  h:68},
+  operator: {label:"人员",   color:"#7c3aed", icon:"☺", w:60,  h:72},
+  agv:      {label:"AGV小车",color:"#ea580c", icon:"A", w:88,  h:58},
+  conveyor: {label:"输送带", color:"#d97706", icon:"⇢", w:160, h:44},
+  sink:     {label:"吸收器", color:"#475569", icon:"■", w:96,  h:76},
+  note:     {label:"文字",   color:"#94a3b8", icon:"T", w:120, h:30}
+};
+var PALETTE = ["#2563eb","#dc2626","#16a34a","#d97706","#7c3aed","#0891b2","#db2777","#4f46e5","#65a30d","#ea580c","#0d9488","#9333ea"];
+
+var canvas = document.getElementById("sim-canvas");
+var box = document.getElementById("sim-box");
+var ctx = canvas.getContext("2d");
+var $ = function(id){ return document.getElementById(id); };
+
+var S = {
+  nodes: [], links: [], seq: 1,
+  view: {x: 40, y: 40, k: 1},
+  selected: null, linkMode: false, linkFrom: null,
+  jobs: [], resources: {}, workshops: [], selectedWs: null,
+  allJobs: [], allResources: {},
+  minT: 0, maxT: 0, t: 0,
+  playing: false, speed: 1800, lastFrame: 0
+};
+
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+function hashColor(key){ var h = 0; key = String(key || ""); for (var i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0; return PALETTE[Math.abs(h) % PALETTE.length]; }
+function fmtTime(ms){ if (!ms) return "--"; var d = new Date(ms); return d.toLocaleString("zh-CN", {month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", weekday:"short", hour12:false}); }
+function fmtHours(sec){ return (sec / 3600).toFixed(1) + " h"; }
+function parseWorkshop(text){
+  var m = String(text || "").match(/([0-9]+工段|[一二三四五六七八九十]工段|[\u4e00-\u9fffA-Za-z0-9_-]*车间)/);
+  return m ? m[1] : null;
+}
+function workshopRank(name){
+  var m = String(name).match(/(\d+)/); if (m) return +m[1];
+  var zh = "一二三四五六七八九十".indexOf(String(name).charAt(0));
+  return zh >= 0 ? zh + 1 : 100;
+}
+
+function addNode(type, x, y, extra){
+  var t = TYPES[type];
+  var n = Object.assign({id: "n" + (S.seq++), type: type, x: x, y: y, w: t.w, h: t.h, label: t.label, resource: ""}, extra || {});
+  S.nodes.push(n);
+  return n;
+}
+function nodeById(id){ for (var i = 0; i < S.nodes.length; i++) if (S.nodes[i].id === id) return S.nodes[i]; return null; }
+function center(n){ return {x: n.x + n.w / 2, y: n.y + n.h / 2}; }
+function firstOf(type){ for (var i = 0; i < S.nodes.length; i++) if (S.nodes[i].type === type) return S.nodes[i]; return null; }
+
+// ── Schedule data ──
+function loadSchedule(){
+  $("sim-load").disabled = true;
+  $("sim-empty").textContent = "正在读取排产结果…";
+  $("sim-empty").style.display = "flex";
+  fetch(DATA_URL, {credentials: "same-origin"}).then(function(r){
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return r.json();
+  }).then(function(data){
+    buildJobs(data.rows || []);
+    if (!S.jobs.length) { $("sim-empty").textContent = "当前场景没有带资源的排产结果，请先运行计划。"; return; }
+    autoLayout();
+    resetTime();
+    fit();
+    $("sim-empty").style.display = "none";
+  }).catch(function(e){
+    $("sim-empty").textContent = "读取失败：" + e.message;
+  }).finally(function(){ $("sim-load").disabled = false; });
+}
+
+function buildJobs(rows){
+  var byRef = {}, res = {};
+  rows.forEach(function(r){
+    var s = Date.parse(r.startdate), e = Date.parse(r.enddate);
+    if (!r.resource || isNaN(s) || isNaN(e) || e < s) return;
+    var cat = (r.hierarchy || [])[0] || "设备";
+    if (cat !== "设备" && cat !== "人员" && cat !== "模具") return;
+    var label = (r.hierarchy || [])[1] || r.resource;
+    res[r.resource] = res[r.resource] || {
+      id: r.resource, cat: cat, label: label, jobs: [],
+      workshop: WS_ENABLED ? (parseWorkshop(label) || parseWorkshop(r.resource) || null) : null
+    };
+    var ref = r.operationplan__reference;
+    var j = byRef[ref];
+    if (!j) {
+      j = byRef[ref] = {ref: ref, label: r.workorder_display || r.name || ref, op: r.operation_display || "",
+        item: r.item_name || r.item || "", demand: r.demand || "", qty: r.quantity, start: s, end: e,
+        machines: [], persons: [], color: hashColor(r.item || r.item_name || ref), workshops: {}};
+    }
+    if (typeof r.delay === "number" && (j.delay == null || r.delay > j.delay)) j.delay = r.delay;
+    var list = cat === "设备" ? j.machines : cat === "人员" ? j.persons : (j.molds = j.molds || []);
+    if (list.indexOf(r.resource) < 0) { list.push(r.resource); res[r.resource].jobs.push(j); }
+  });
+  // Infer machine workshop from co-scheduled persons when the machine name has no 工段/车间.
+  Object.keys(res).forEach(function(k){
+    var r = res[k];
+    if (!WS_ENABLED || r.workshop || r.cat !== "设备") return;
+    var votes = {};
+    r.jobs.forEach(function(j){
+      j.persons.forEach(function(pid){
+        var p = res[pid]; if (!p || !p.workshop) return;
+        votes[p.workshop] = (votes[p.workshop] || 0) + 1;
+      });
+    });
+    var best = null, n = 0;
+    Object.keys(votes).forEach(function(ws){ if (votes[ws] > n) { n = votes[ws]; best = ws; } });
+    r.workshop = best || "未分工段";
+  });
+  if (WS_ENABLED) Object.keys(res).forEach(function(k){ if (!res[k].workshop) res[k].workshop = "未分工段"; });
+  var jobs = Object.keys(byRef).map(function(k){ return byRef[k]; });
+  jobs.sort(function(a, b){ return a.start - b.start; });
+  jobs.forEach(function(j){
+    j.ps = j.start; j.pe = j.end;
+    j.due = j.delay != null ? j.end - j.delay * 1000 : null;
+    j.late = j.due != null && j.end > j.due + 1000;
+  });
+  jobs.forEach(function(j){
+    var set = {};
+    j.machines.concat(j.persons).forEach(function(id){
+      var r = res[id]; if (r && r.workshop) set[r.workshop] = 1;
+    });
+    j.workshops = Object.keys(set);
+    if (WS_ENABLED && !j.workshops.length) j.workshops = ["未分工段"];
+  });
+  var chains = {};
+  jobs.forEach(function(j){ if (j.demand) (chains[j.demand] = chains[j.demand] || []).push(j); });
+  Object.keys(chains).forEach(function(d){
+    var c = chains[d];
+    for (var i = 0; i < c.length; i++) { c[i].prev = c[i - 1] || null; c[i].next = c[i + 1] || null; }
+  });
+  Object.keys(res).forEach(function(k){ res[k].jobs.sort(function(a, b){ return a.start - b.start; }); });
+  S.allJobs = jobs;
+  S.allResources = res;
+  if (!WS_ENABLED) { S.workshops = []; S.workshopCounts = {}; S.selectedWs = []; renderWorkshopMenu(); applyWorkshopFilter(false); return; }
+  var counts = {};
+  Object.keys(res).forEach(function(k){ var ws = res[k].workshop || "未分工段"; counts[ws] = (counts[ws] || 0) + 1; });
+  S.workshops = Object.keys(counts).sort(function(a, b){
+    if (a === "未分工段") return 1; if (b === "未分工段") return -1;
+    return workshopRank(a) - workshopRank(b) || (a > b ? 1 : -1);
+  });
+  S.workshopCounts = counts;
+  if (!S.selectedWs) S.selectedWs = S.workshops.slice();
+  else S.selectedWs = S.selectedWs.filter(function(ws){ return counts[ws]; });
+  if (!S.selectedWs.length) S.selectedWs = S.workshops.slice();
+  renderWorkshopMenu();
+  applyWorkshopFilter(false);
+}
+
+function jobInScope(j){
+  if (!S.selectedWs || !S.selectedWs.length || S.selectedWs.length === S.workshops.length) return true;
+  for (var i = 0; i < j.workshops.length; i++) if (S.selectedWs.indexOf(j.workshops[i]) >= 0) return true;
+  return false;
+}
+function resourceInScope(r){
+  if (!S.selectedWs || !S.selectedWs.length || S.selectedWs.length === S.workshops.length) return true;
+  return S.selectedWs.indexOf(r.workshop) >= 0;
+}
+function applyWorkshopFilter(relayout){
+  S.resources = {};
+  Object.keys(S.allResources || {}).forEach(function(k){
+    if (resourceInScope(S.allResources[k])) S.resources[k] = S.allResources[k];
+  });
+  S.jobs = (S.allJobs || []).filter(jobInScope);
+  S.minT = S.jobs.length ? S.jobs.reduce(function(m, j){ return Math.min(m, j.start); }, Infinity) : 0;
+  S.maxT = S.jobs.reduce(function(m, j){ return Math.max(m, j.end); }, S.minT);
+  $("k-total").textContent = S.jobs.length;
+  updateWorkshopButton();
+  if (relayout !== false && S.jobs.length) {
+    autoLayout();
+    resetTime();
+    fit();
+    $("sim-empty").style.display = "none";
+  } else if (!S.jobs.length && (S.allJobs || []).length) {
+    $("sim-empty").textContent = "所选车间没有排产任务，请改选车间。";
+    $("sim-empty").style.display = "flex";
+  }
+}
+
+function updateWorkshopButton(){
+  var btn = $("sim-ws-btn"); if (!btn) return;
+  if (!(S.workshops || []).length) { btn.textContent = "车间：全部"; return; }
+  if (S.selectedWs.length === S.workshops.length) btn.textContent = "车间：全部（" + S.workshops.length + "）";
+  else if (S.selectedWs.length === 1) btn.textContent = "车间：" + S.selectedWs[0];
+  else btn.textContent = "车间：已选 " + S.selectedWs.length + "/" + S.workshops.length;
+}
+
+function renderWorkshopMenu(){
+  var menu = $("sim-ws-menu"); if (!menu) return;
+  if (!(S.workshops || []).length) {
+    menu.innerHTML = '<div class="sim-ws-empty">请先读取排产</div>';
+    updateWorkshopButton(); return;
+  }
+  var h = ['<div class="sim-ws-actions"><button type="button" class="btn btn-outline-secondary btn-sm" id="sim-ws-all">全选</button><button type="button" class="btn btn-outline-secondary btn-sm" id="sim-ws-none">清空</button></div>'];
+  S.workshops.forEach(function(ws){
+    var n = (S.workshopCounts && S.workshopCounts[ws]) || 0;
+    var checked = S.selectedWs.indexOf(ws) >= 0 ? " checked" : "";
+    h.push('<label><input type="checkbox" data-ws="' + esc(ws) + '"' + checked + '> ' + esc(ws) + ' <span style="color:#94a3b8">(' + n + ')</span></label>');
+  });
+  menu.innerHTML = h.join("");
+  $("sim-ws-all").onclick = function(e){ e.stopPropagation(); S.selectedWs = S.workshops.slice(); renderWorkshopMenu(); applyWorkshopFilter(true); };
+  $("sim-ws-none").onclick = function(e){ e.stopPropagation(); S.selectedWs = []; renderWorkshopMenu(); applyWorkshopFilter(true); };
+  menu.querySelectorAll('input[type=checkbox]').forEach(function(cb){
+    cb.onchange = function(){
+      S.selectedWs = Array.prototype.map.call(menu.querySelectorAll('input[type=checkbox]:checked'), function(x){ return x.getAttribute("data-ws"); });
+      updateWorkshopButton();
+      applyWorkshopFilter(true);
+    };
+  });
+  updateWorkshopButton();
+}
+
+function autoLayout(){
+  var withPerson = $("sim-with-person").checked;
+  var keepNotes = S.nodes.filter(function(n){ return n.type === "note"; });
+  S.nodes = keepNotes; S.links = []; S.selected = null;
+  var machines = [], persons = [];
+  Object.keys(S.resources).forEach(function(k){
+    var r = S.resources[k];
+    if (!r.jobs.length) return;
+    // Only keep jobs that are in the current workshop filter for firstStart.
+    var scoped = r.jobs.filter(jobInScope);
+    if (!scoped.length) return;
+    r.firstStart = scoped[0].start;
+    if (r.cat === "设备") machines.push(r);
+    else if (r.cat === "人员") persons.push(r);
+  });
+  machines.sort(function(a, b){ return a.firstStart - b.firstStart || (a.label > b.label ? 1 : -1); });
+  // Group machines by workshop so multi-workshop views stay readable.
+  var groups = {};
+  machines.forEach(function(r){ var wk = WS_ENABLED ? (r.workshop || "未分工段") : ""; (groups[wk] = groups[wk] || []).push(r); });
+  var groupNames = Object.keys(groups).sort(function(a, b){
+    if (a === "未分工段") return 1; if (b === "未分工段") return -1;
+    return workshopRank(a) - workshopRank(b);
+  });
+  var gx = 170, gy = 140, ox = 200, oy = 40, cursorY = oy, maxRight = ox;
+  var src = addNode("source", 30, oy, {label: "工单投放"});
+  groupNames.forEach(function(ws){
+    var list = groups[ws];
+    var cols = Math.max(1, Math.min(8, Math.ceil(Math.sqrt(list.length * 1.6))));
+    var rows = Math.ceil(list.length / cols);
+    if (ws) addNode("note", ox, cursorY - 18, {label: ws + "（" + list.length + "台）", w: 140, h: 22});
+    list.forEach(function(r, i){
+      var c = i % cols, rr = Math.floor(i / cols);
+      addNode("machine", ox + c * gx, cursorY + rr * gy, {label: r.label, resource: r.id, workshop: r.workshop});
+    });
+    maxRight = Math.max(maxRight, ox + cols * gx);
+    cursorY += rows * gy + 36;
+  });
+  if (!machines.length) cursorY = oy + 80;
+  src.y = oy + Math.max(0, (cursorY - oy) / 2 - 30);
+  var sink = addNode("sink", maxRight + 30, src.y, {label: "完工入库"});
+  if (withPerson) {
+    persons.sort(function(a, b){ return a.firstStart - b.firstStart; });
+    var py = cursorY + 10;
+    persons.forEach(function(r, i){
+      addNode("operator", ox + (i % 16) * 70, py + Math.floor(i / 16) * 80, {label: r.label, resource: r.id, workshop: r.workshop});
+    });
+  }
+  rebuildFlowLinks();
+  void sink;
+}
+
+function stationOf(job){
+  var ids = job.machines.length ? job.machines : job.persons;
+  for (var i = 0; i < ids.length; i++) { var n = S.resNode[ids[i]]; if (n) return n; }
+  return null;
+}
+function indexNodes(){
+  S.resNode = {};
+  S.nodes.forEach(function(n){ if (n.resource && (n.type === "machine" || n.type === "operator")) S.resNode[n.resource] = n; });
+  S.source = firstOf("source"); S.sink = firstOf("sink");
+}
+function rebuildFlowLinks(){
+  indexNodes();
+  var seen = {};
+  S.flow = [];
+  S.jobs.forEach(function(j){
+    var to = stationOf(j); if (!to) return;
+    var from = j.prev ? stationOf(j.prev) : S.source;
+    if (from && from !== to) { var k = from.id + ">" + to.id; if (!seen[k]) { seen[k] = 1; S.flow.push([from.id, to.id]); } }
+    if (!j.next && S.sink) { var k2 = to.id + ">" + S.sink.id; if (!seen[k2]) { seen[k2] = 1; S.flow.push([to.id, S.sink.id]); } }
+  });
+  computeLogistics();
+}
+
+// ── Simulation state at time t ──
+function travelSec(){ return Math.min(4 * 3600, Math.max(120, S.speed * 0.8)); }
+function lerp(a, b, f){ return {x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f}; }
+
+var M_PER_PX = 5 / 40;
+function nodeDist(a, b){ var p = center(a), q = center(b); return Math.hypot(p.x - q.x, p.y - q.y) * M_PER_PX; }
+function computeLogistics(){
+  var all = S.allJobs || [];
+  all.forEach(function(j){
+    if (j.ps == null) { j.ps = j.start; j.pe = j.end; }
+    j.start = j.ps; j.end = j.pe; j.depart = null; j.arrive = null; j.via = null;
+  });
+  S.logiDelayed = 0;
+  if (S.logi && S.jobs.length) {
+    var agvs = S.nodes.filter(function(n){ return n.type === "agv"; }).map(function(n){ return {node: n, free: -Infinity}; });
+    var convs = S.nodes.filter(function(n){ return n.type === "conveyor"; });
+    var outs = {};
+    S.links.forEach(function(l){ (outs[l[0]] = outs[l[0]] || []).push(l[1]); });
+    var convBetween = function(a, b){
+      for (var i = 0; i < convs.length; i++) {
+        var c = convs[i];
+        if ((outs[a.id] || []).indexOf(c.id) >= 0 && (outs[c.id] || []).indexOf(b.id) >= 0) return c;
+      }
+      return null;
+    };
+    var last = {};
+    S.jobs.slice().sort(function(a, b){ return a.ps - b.ps; }).forEach(function(j){
+      var st = stationOf(j); if (!st) return;
+      var from = j.prev ? stationOf(j.prev) : S.source;
+      var readyAt = function(sec){ return j.prev ? j.prev.end : j.ps - sec * 1000; };
+      var depart, arrive;
+      if (!from || from === st) {
+        depart = arrive = j.prev ? j.prev.end : j.ps;
+      } else {
+        var conv = convBetween(from, st);
+        if (conv) {
+          var tc = conv.w * M_PER_PX / Math.max(0.1, conv.speed || 12) * 60;
+          depart = readyAt(tc); arrive = depart + tc * 1000; j.via = conv.id;
+        } else if (agvs.length) {
+          var best = null;
+          agvs.forEach(function(a){
+            var sp = Math.max(1, a.node.speed || 60), hd = a.node.handling != null ? a.node.handling : 120;
+            var ta = nodeDist(from, st) / sp * 60 + hd;
+            var dep = Math.max(readyAt(ta), a.free);
+            if (!best || dep + ta * 1000 < best.arr) best = {a: a, dep: dep, arr: dep + ta * 1000};
+          });
+          depart = best.dep; arrive = best.arr; best.a.free = arrive; j.via = best.a.node.id;
+        } else {
+          var td = travelSec();
+          depart = readyAt(td); arrive = depart + td * 1000;
+        }
+      }
+      var start = Math.max(j.ps, arrive);
+      var prevOnMachine = last[st.id];
+      // only serialize when the plan itself does not overlap jobs on this machine (capacity > 1 otherwise)
+      if (prevOnMachine && prevOnMachine.pe <= j.ps + 1000) start = Math.max(start, prevOnMachine.end);
+      j.depart = depart; j.arrive = arrive; j.start = start; j.end = start + (j.pe - j.ps);
+      last[st.id] = j;
+      if (j.end > j.pe + 1000) S.logiDelayed++;
+    });
+  }
+  all.forEach(function(j){ j.late = j.due != null && j.end > j.due + 1000; });
+  Object.keys(S.allResources || {}).forEach(function(k){ S.allResources[k].jobs.sort(function(a, b){ return a.start - b.start; }); });
+  if (S.jobs.length) {
+    S.minT = S.jobs.reduce(function(m, j){ return Math.min(m, j.start); }, Infinity);
+    S.maxT = S.jobs.reduce(function(m, j){ return Math.max(m, j.end); }, S.minT);
+    if (S.t > S.maxT) S.t = S.maxT;
+  }
+  S.chart = null; S.bnKey = null; S.dueKey = null;
+}
+
+function evaluate(t){
+  var travel = travelSec();
+  var tokens = [], queues = {}, busy = {}, wip = 0, done = 0;
+  S.jobs.forEach(function(j){
+    var st = stationOf(j);
+    if (t >= j.end) done++;
+    if (!st) return;
+    var from = j.prev ? stationOf(j.prev) : S.source;
+    var release = j.depart != null ? j.depart : (j.prev ? j.prev.end : j.start - travel);
+    if (t < release) return;
+    if (t < j.start) {
+      wip++;
+      var arrive = j.arrive != null ? Math.min(j.start, j.arrive) : Math.min(j.start, release + travel);
+      if (from && t < arrive) {
+        tokens.push({job: j, via: j.via, p: lerp(center(from), center(st), (t - release) / Math.max(1, arrive - release))});
+      } else {
+        (queues[st.id] = queues[st.id] || []).push(j);
+      }
+      return;
+    }
+    if (t < j.end) {
+      wip++;
+      j.machines.concat(j.persons).forEach(function(rid){ var n = S.resNode[rid]; if (n) (busy[n.id] = busy[n.id] || []).push(j); });
+      return;
+    }
+    if (!j.next && S.sink && t < j.end + travel) {
+      tokens.push({job: j, p: lerp(center(st), center(S.sink), (t - j.end) / travel)});
+    }
+  });
+  return {tokens: tokens, queues: queues, busy: busy, wip: wip, done: done};
+}
+
+function busySeconds(rid, t){
+  var r = S.resources[rid]; if (!r) return 0;
+  var sum = 0, last = -Infinity;
+  r.jobs.forEach(function(j){
+    if (j.start >= t) return;
+    var s = Math.max(j.start, last), e = Math.min(j.end, t);
+    if (e > s) { sum += e - s; last = Math.max(last, e); }
+  });
+  return sum / 1000;
+}
+
+// ── Rendering ──
+function resize(){
+  var dpr = window.devicePixelRatio || 1;
+  canvas.width = box.clientWidth * dpr; canvas.height = box.clientHeight * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function roundRect(x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function arrow(a, b, color, width){
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = width;
+  ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  var ang = Math.atan2(b.y - a.y, b.x - a.x), m = lerp(a, b, 0.55), s = 6;
+  ctx.beginPath(); ctx.moveTo(m.x + Math.cos(ang) * s, m.y + Math.sin(ang) * s);
+  ctx.lineTo(m.x + Math.cos(ang + 2.5) * s, m.y + Math.sin(ang + 2.5) * s);
+  ctx.lineTo(m.x + Math.cos(ang - 2.5) * s, m.y + Math.sin(ang - 2.5) * s); ctx.fill();
+}
+
+function draw(){
+  var W = box.clientWidth, H = box.clientHeight, v = S.view;
+  ctx.clearRect(0, 0, W, H);
+  ctx.save();
+  ctx.translate(v.x, v.y); ctx.scale(v.k, v.k);
+  // grid
+  var g = 40, x0 = Math.floor(-v.x / v.k / g) * g, y0 = Math.floor(-v.y / v.k / g) * g;
+  ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1 / v.k; ctx.beginPath();
+  for (var gx = x0; gx < x0 + W / v.k + g; gx += g) { ctx.moveTo(gx, y0); ctx.lineTo(gx, y0 + H / v.k + g); }
+  for (var gy = y0; gy < y0 + H / v.k + g; gy += g) { ctx.moveTo(x0, gy); ctx.lineTo(x0 + W / v.k + g, gy); }
+  ctx.stroke();
+
+  var ev = S.jobs.length ? evaluate(S.t) : {tokens: [], queues: {}, busy: {}, wip: 0, done: 0};
+  S.lastEv = ev;
+  S.bottlenecks = {};
+  if (S.showBottleneck) computeBottlenecks(ev);
+  if ($("sim-show-links").checked && S.flow) S.flow.forEach(function(l){
+    var a = nodeById(l[0]), b = nodeById(l[1]); if (a && b) arrow(center(a), center(b), "rgba(100,116,139,0.22)", 1.2);
+  });
+  S.links.forEach(function(l){ var a = nodeById(l[0]), b = nodeById(l[1]); if (a && b) arrow(center(a), center(b), "#f97316", 2); });
+
+  S.nodes.forEach(function(n){ drawNode(n, ev); });
+  ev.tokens.forEach(function(tk){
+    var vn = tk.via ? nodeById(tk.via) : null;
+    if (vn && vn.type === "agv") { bx(tk.p.x - 10, tk.p.y + 3, 20, 7, 2, "#ea580c", "#9a3412", 0.8); circ(tk.p.x - 6, tk.p.y + 11, 2, "#1f2937"); circ(tk.p.x + 6, tk.p.y + 11, 2, "#1f2937"); }
+    drawToken(tk.p.x, tk.p.y, tk.job.color, tk.job);
+  });
+  if (S.linkMode && S.linkFrom) { var c = center(S.linkFrom); ctx.strokeStyle = "#f97316"; ctx.setLineDash([4, 4]); ctx.strokeRect(S.linkFrom.x - 4, S.linkFrom.y - 4, S.linkFrom.w + 8, S.linkFrom.h + 8); ctx.setLineDash([]); void c; }
+  ctx.restore();
+  updateKpis(ev);
+  if (S.selected) updateLive(ev);
+  drawChart();
+}
+
+function drawToken(x, y, color, job){
+  if (S.showDue && job && job.late) { ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2.2; ctx.stroke(); }
+  ctx.fillStyle = color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1;
+  roundRect(x - 5, y - 5, 10, 10, 2); ctx.fill(); ctx.stroke();
+}
+
+// ── Equipment template library (per scenario) ──
+var MACHINE_LIBS = {
+  scenario3: {title: "场景3 · 机加工车间", icon: "mill", items: [
+    {kind: "lathe",       match: /车床|车削/},
+    {kind: "mill",        match: /加工中心|铣/},
+    {kind: "drilltap",    match: /钻攻/},
+    {kind: "benchdrill",  match: /台式钻|钻床/},
+    {kind: "cylgrinder",  match: /外圆磨/},
+    {kind: "surfgrinder", match: /平面磨/},
+    {kind: "cmm",         match: /三坐标|测量机/},
+    {kind: "inspect",     match: /检验|检测|质检/},
+    {kind: "wash",        match: /清洗/},
+    {kind: "furnace",     match: /热处理|炉/}
+  ]},
+  "default": {title: "通用设备", icon: "injection", items: [
+    {kind: "injection", match: /注塑|\d+\s*T\b|吨/i},
+    {kind: "press",     match: /压机|热压|冲压|成型/},
+    {kind: "assembly",  match: /装配|产线|总装|包装|线/},
+    {kind: "generic",   match: null}
+  ]}
+};
+var SCENARIO_KEY = PREFIX.replace(/^\//, "") || "default";
+var MACHINE_LIB = MACHINE_LIBS[SCENARIO_KEY] || MACHINE_LIBS["default"];
+
+function machineKind(n){
+  if (n.kind && MACHINE_KINDS[n.kind]) return n.kind;
+  var s = (n.label || "") + " " + (n.resource || "");
+  var lists = [MACHINE_LIB.items, MACHINE_LIBS["default"].items];
+  for (var l = 0; l < lists.length; l++) {
+    for (var i = 0; i < lists[l].length; i++) { var it = lists[l][i]; if (it.match && it.match.test(s)) return it.kind; }
+  }
+  return "generic";
+}
+
+// Drawing primitives in the normalized 120×90 machine space
+function bx(x, y, w, h, r, fill, stroke, lw){
+  roundRect(x, y, w, h, r || 0);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
+}
+function lg(x0, y0, x1, y1, stops){
+  var g = ctx.createLinearGradient(x0, y0, x1, y1);
+  for (var i = 0; i < stops.length; i++) g.addColorStop(i / (stops.length - 1), stops[i]);
+  return g;
+}
+function circ(x, y, r, fill, stroke, lw){
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
+}
+function poly(pts, fill, stroke, lw){
+  ctx.beginPath(); ctx.moveTo(pts[0], pts[1]);
+  for (var i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
+}
+function ln(x0, y0, x1, y1, color, lw){
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+  ctx.strokeStyle = color; ctx.lineWidth = lw || 1; ctx.stroke();
+}
+function glass(x, y, w, h){
+  bx(x, y, w, h, 2, "rgba(186,230,253,0.28)", "#475569", 1.4);
+  ctx.save(); roundRect(x, y, w, h, 2); ctx.clip();
+  ctx.fillStyle = "rgba(255,255,255,0.35)";
+  poly([x + w * 0.15, y, x + w * 0.35, y, x + w * 0.05, y + h, x - w * 0.15, y + h]);
+  ctx.fill();
+  ctx.restore();
+}
+function wheel(x, y, r, angle, rim, spokes){
+  circ(x, y, r, rim, "#57534e", 1);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
+  for (var i = 0; i < (spokes || 4); i++) { ctx.rotate(Math.PI * 2 / (spokes || 4)); ln(0, 0, r * 0.85, 0, "rgba(68,64,60,0.7)", 1); }
+  ctx.restore();
+  circ(x, y, r * 0.25, "#44403c");
+}
+function sparks(x, y, T, dir){
+  for (var i = 0; i < 9; i++) {
+    var a = dir + (Math.sin(T * 37 + i * 2.3) * 0.7), len = 4 + ((T * 50 + i * 7) % 9);
+    ln(x, y, x + Math.cos(a) * len, y + Math.sin(a) * len, i % 2 ? "#fde047" : "#fb923c", 0.9);
+  }
+}
+function hmi(x, y, w, h, busy){
+  bx(x, y, w, h, 2, "#1f2937", "#0f172a", 0.8);
+  bx(x + 2, y + 2, w - 4, h * 0.5, 1, busy ? "#0ea5e9" : "#334155");
+  if (busy) { for (var i = 0; i < 3; i++) ln(x + 3.5, y + 4.5 + i * 2.6, x + 3.5 + (w - 7) * (0.4 + 0.2 * i), y + 4.5 + i * 2.6, "#e0f2fe", 0.8); }
+  circ(x + w * 0.3, y + h * 0.78, Math.min(w, h) * 0.09, "#22c55e");
+  circ(x + w * 0.7, y + h * 0.78, Math.min(w, h) * 0.13, "#dc2626", "#facc15", 1);
+}
+function andon(x, y, state, pole){
+  ln(x, y + 13, x, y + 13 + (pole || 4), "#475569", 1.5);
+  var cols = [["#dc2626", "#7f1d1d"], ["#facc15", "#713f12"], ["#22c55e", "#14532d"]];
+  var lit = state === "busy" ? 2 : state === "wait" ? 1 : -1;
+  for (var i = 0; i < 3; i++) {
+    var c = state === "off" ? "#94a3b8" : (i === lit ? cols[i][0] : cols[i][1]);
+    if (i === lit) { ctx.shadowColor = cols[i][0]; ctx.shadowBlur = 8; }
+    bx(x - 2.5, y + i * 4.2, 5, 4, 1, c);
+    ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
+  }
+  bx(x - 3, y + 12.6, 6, 1.5, 0, "#334155");
+}
+function feet(xs, y){ xs.forEach(function(x){ bx(x, y, 10, 4, 1, "#1f2937"); }); }
+
+var MACHINE_KINDS = {
+  lathe: {label: "数控车床", short: "CNC车床", andon: [112, 0], draw: function(T, busy){
+    bx(6, 58, 108, 24, 2, lg(0, 58, 0, 82, ["#475569", "#1e293b"]));
+    bx(12, 61, 96, 4, 1, "#0f172a");
+    feet([10, 100], 82);
+    poly([4, 18, 10, 12, 110, 12, 116, 18], "#e2e8f0", "#64748b", 1);
+    bx(4, 18, 112, 42, 3, lg(0, 18, 0, 60, ["#f8fafc", "#cbd5e1"]), "#64748b", 1);
+    bx(10, 22, 72, 32, 2, "#1e293b");
+    bx(12, 26, 13, 24, 1, lg(0, 26, 0, 50, ["#94a3b8", "#475569"]));
+    circ(30, 38, 9, "#9ca3af", "#e5e7eb", 1);
+    ctx.save(); ctx.translate(30, 38); ctx.rotate(T * 9);
+    for (var k = 0; k < 3; k++) { ctx.rotate(Math.PI * 2 / 3); bx(2, -1.6, 6, 3.2, 0.5, "#374151"); }
+    ctx.restore();
+    circ(30, 38, 2, "#e5e7eb");
+    bx(39, 35, 24, 6, 1, lg(0, 35, 0, 41, ["#f8fafc", "#9ca3af"]));
+    if (busy) for (var s = 0; s < 3; s++) ln(39 + ((T * 60 + s * 8) % 24), 35, 39 + ((T * 60 + s * 8) % 24), 41, "rgba(71,85,105,0.6)", 0.8);
+    bx(66, 31, 11, 14, 1, "#64748b"); bx(62, 36, 5, 4, 0.5, "#94a3b8");
+    ln(12, 51, 80, 51, "#94a3b8", 2);
+    var cx = busy ? 50 + Math.sin(T * 1.3) * 9 : 56;
+    bx(cx - 7, 44, 15, 7, 1, "#475569");
+    poly([cx - 4, 44, cx + 4, 44, cx + 6, 41, cx, 38, cx - 6, 41], "#f59e0b", "#92400e", 0.6);
+    poly([cx - 1, 40, cx + 1, 40, cx, 41.5], "#e5e7eb");
+    if (busy) { ln(cx + 3, 24, cx + 1, 34, "rgba(56,189,248,0.8)", 1); sparks(cx, 41, T, -1.6); }
+    glass(10, 22, 72, 32);
+    ln(80, 30, 80, 46, "#334155", 2);
+    bx(86, 22, 26, 32, 2, "#e2e8f0", "#94a3b8", 0.8);
+    hmi(89, 25, 20, 24, busy);
+    return {x: 51, y: 38};
+  }},
+  mill: {label: "加工中心", short: "加工中心", andon: [110, 0], draw: function(T, busy){
+    bx(8, 76, 104, 8, 2, "#1e293b");
+    bx(40, 6, 36, 14, 3, lg(0, 6, 0, 20, ["#f1f5f9", "#cbd5e1"]), "#64748b", 1);
+    bx(14, 16, 88, 61, 4, lg(0, 16, 0, 77, ["#f8fafc", "#cbd5e1"]), "#64748b", 1);
+    bx(14, 68, 88, 4, 0, "#2563eb");
+    circ(16, 36, 12, "#cbd5e1", "#64748b", 1);
+    for (var i = 0; i < 10; i++) {
+      var a = i / 10 * Math.PI * 2 + T * 0.6;
+      circ(16 + Math.cos(a) * 8.5, 36 + Math.sin(a) * 8.5, 1.6, i % 3 ? "#334155" : "#f59e0b");
+    }
+    circ(16, 36, 3, "#94a3b8");
+    bx(30, 22, 58, 42, 2, "#1e293b");
+    var z = busy ? (Math.sin(T * 3) * 0.5 + 0.5) * 8 : 0, tx = busy ? Math.sin(T * 1.2) * 8 : 0;
+    bx(53, 22, 12, 10 + z, 0, "#64748b");
+    bx(56, 32 + z, 6, 6, 1, "#9ca3af");
+    bx(58, 38 + z, 2, 6, 0, "#e5e7eb");
+    bx(36 + tx, 55, 46, 5, 1, "#475569");
+    bx(49 + tx, 47, 20, 8, 1, lg(0, 47, 0, 55, ["#e5e7eb", "#9ca3af"]));
+    if (busy) sparks(59, 46 + z * 0.2, T, -0.6);
+    glass(30, 22, 29, 42); glass(59, 22, 29, 42);
+    ln(57, 38, 57, 48, "#334155", 1.6); ln(61, 38, 61, 48, "#334155", 1.6);
+    ln(102, 30, 106, 30, "#475569", 2);
+    hmi(96, 30, 18, 26, busy);
+    return {x: 59 + tx, y: 50};
+  }},
+  drilltap: {label: "钻攻中心", short: "钻攻中心", andon: [104, 0], draw: function(T, busy){
+    bx(20, 76, 80, 8, 2, "#1e293b");
+    bx(22, 22, 70, 55, 4, lg(0, 22, 0, 77, ["#f8fafc", "#cbd5e1"]), "#64748b", 1);
+    bx(22, 70, 70, 3, 0, "#f97316");
+    ctx.beginPath(); ctx.ellipse(57, 16, 27, 6, 0, 0, Math.PI * 2); ctx.fillStyle = "#cbd5e1"; ctx.fill(); ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1; ctx.stroke();
+    for (var i = 0; i < 14; i++) {
+      var a = i / 14 * Math.PI * 2 + T * 0.8;
+      if (Math.sin(a) > -0.2) bx(57 + Math.cos(a) * 23 - 1.2, 16 + Math.sin(a) * 4.5 - 1, 2.4, 5, 0.5, i % 4 ? "#334155" : "#f59e0b");
+    }
+    bx(30, 28, 48, 38, 2, "#1e293b");
+    var z = busy ? (Math.sin(T * 9) * 0.5 + 0.5) * 6 : 0;
+    bx(48, 28, 12, 8 + z, 0, "#64748b");
+    bx(52, 36 + z, 4, 8, 0, "#e5e7eb");
+    for (var t = 0; t < 4; t++) ln(52, 37 + z + t * 2, 56, 38 + z + t * 2, "#64748b", 0.6);
+    bx(36, 57, 36, 5, 1, "#475569");
+    bx(45, 50, 18, 7, 1, lg(0, 50, 0, 57, ["#e5e7eb", "#9ca3af"]));
+    circ(49, 53.5, 1, "#334155"); circ(59, 53.5, 1, "#334155");
+    if (busy) sparks(54, 49, T, -1.2);
+    glass(30, 28, 48, 38);
+    bx(94, 30, 18, 26, 2, "#e2e8f0", "#94a3b8", 0.8);
+    hmi(96, 32, 14, 20, busy);
+    return {x: 54, y: 52};
+  }},
+  benchdrill: {label: "台式钻床", short: "台钻", andon: [108, 30], draw: function(T, busy){
+    bx(6, 56, 108, 7, 1, lg(0, 56, 0, 63, ["#d97706", "#92400e"]));
+    bx(12, 63, 6, 21, 0, "#78350f"); bx(102, 63, 6, 21, 0, "#78350f");
+    bx(70, 64, 26, 10, 1, "#a16207", "#78350f", 0.6); ln(79, 69, 87, 69, "#fde68a", 1.2);
+    bx(34, 50, 44, 6, 1, "#334155");
+    bx(66, 10, 6, 40, 0, lg(66, 0, 72, 0, ["#e2e8f0", "#64748b"]));
+    bx(62, 3, 18, 10, 2, "#475569");
+    for (var f = 0; f < 4; f++) ln(64 + f * 4, 4, 64 + f * 4, 12, "#334155", 0.8);
+    bx(30, 8, 30, 6, 2, "#115e59");
+    bx(30, 12, 46, 16, 3, lg(0, 12, 0, 28, ["#14b8a6", "#0f766e"]), "#134e4a", 1);
+    var d = busy ? (Math.sin(T * 2) * 0.5 + 0.5) * 5 : 0;
+    bx(42, 28, 6, 3 + d, 0, "#9ca3af");
+    bx(41, 30 + d, 8, 4, 1, "#64748b");
+    ln(45, 34 + d, 45, 40 + d, "#e5e7eb", 1.6);
+    ctx.save(); ctx.translate(26, 22); ctx.rotate(-d * 0.25);
+    for (var k = 0; k < 3; k++) { ctx.rotate(Math.PI * 2 / 3); ln(0, 0, 8, 0, "#94a3b8", 1.2); circ(8, 0, 1.6, "#111827"); }
+    ctx.restore(); circ(26, 22, 2.2, "#475569");
+    bx(36, 45, 20, 5, 1, "#1e40af");
+    bx(40, 42, 12, 3, 0, "#d1d5db");
+    if (busy) sparks(45, 41, T, -2.4);
+    bx(74, 30, 9, 10, 1, "#1f2937"); circ(78.5, 33, 1.4, "#22c55e"); circ(78.5, 37, 1.4, "#dc2626");
+    return {x: 46, y: 43};
+  }},
+  cylgrinder: {label: "外圆磨床", short: "外圆磨", andon: [112, 0], draw: function(T, busy){
+    bx(4, 56, 112, 26, 2, lg(0, 56, 0, 82, ["#64748b", "#334155"]));
+    feet([8, 102], 82);
+    bx(4, 50, 86, 7, 1, "#94a3b8");
+    var tx = busy ? Math.sin(T * 0.9) * 7 : 0;
+    bx(10 + tx, 44, 74, 6, 1, "#cbd5e1", "#64748b", 0.6);
+    bx(12 + tx, 28, 14, 16, 1, lg(0, 28, 0, 44, ["#475569", "#1e293b"]));
+    bx(70 + tx, 32, 12, 12, 1, lg(0, 32, 0, 44, ["#475569", "#1e293b"]));
+    bx(26 + tx, 34, 44, 6, 2, lg(0, 34, 0, 40, ["#f8fafc", "#9ca3af"]));
+    bx(44, 4, 30, 12, 2, lg(0, 4, 0, 16, ["#14b8a6", "#0f766e"]), "#134e4a", 0.8);
+    ctx.beginPath(); ctx.arc(58, 23, 13, Math.PI, 0); ctx.closePath(); ctx.fillStyle = "#115e59"; ctx.fill();
+    wheel(58, 23, 10, T * 14, "#d6d3d1", 6);
+    if (busy) sparks(58, 34, T, 0.5);
+    ln(70, 14, 64, 28, "#38bdf8", busy ? 1.4 : 0.6);
+    bx(92, 16, 22, 40, 2, "#e2e8f0", "#94a3b8", 0.8);
+    hmi(95, 20, 16, 22, busy);
+    circ(16, 66, 6, null, "#e5e7eb", 1.4); circ(16, 66, 1.4, "#e5e7eb");
+    return {x: 46 + tx, y: 37};
+  }},
+  surfgrinder: {label: "平面磨床", short: "平面磨", andon: [112, 0], draw: function(T, busy){
+    bx(8, 58, 92, 24, 2, lg(0, 58, 0, 82, ["#64748b", "#334155"]));
+    feet([12, 86], 82);
+    bx(76, 6, 18, 52, 2, lg(76, 0, 94, 0, ["#94a3b8", "#475569"]));
+    bx(34, 10, 48, 12, 3, lg(0, 10, 0, 22, ["#14b8a6", "#0f766e"]), "#134e4a", 0.8);
+    ctx.beginPath(); ctx.arc(48, 30, 12, Math.PI, 0); ctx.closePath(); ctx.fillStyle = "#115e59"; ctx.fill();
+    wheel(48, 30, 8.5, T * 14, "#d6d3d1", 6);
+    bx(12, 50, 82, 8, 1, "#334155");
+    var tx = busy ? Math.sin(T * 1.6) * 13 : 0;
+    poly([18 + tx, 44, 23 + tx, 39, 79 + tx, 39, 74 + tx, 44], "#cbd5e1", "#64748b", 0.6);
+    for (var g = 1; g < 8; g++) ln(18 + tx + g * 7 + 2.5, 39.5, 18 + tx + g * 7, 43.5, "#94a3b8", 0.5);
+    bx(18 + tx, 44, 56, 6, 1, "#94a3b8", "#64748b", 0.6);
+    bx(36 + tx, 36, 22, 3.5, 0.5, lg(0, 36, 0, 39.5, ["#f8fafc", "#9ca3af"]));
+    if (busy) sparks(48, 38, T, Math.sin(T * 1.6) > 0 ? 3.0 : 0.1);
+    circ(16, 66, 6, null, "#e5e7eb", 1.4); circ(16, 66, 1.4, "#e5e7eb");
+    bx(98, 24, 18, 28, 2, "#e2e8f0", "#94a3b8", 0.8);
+    hmi(100, 27, 14, 20, busy);
+    return {x: 47 + tx, y: 37};
+  }},
+  cmm: {label: "三坐标测量机", short: "三坐标", andon: [112, 0], draw: function(T, busy){
+    bx(16, 70, 82, 14, 2, "#334155");
+    feet([18, 86], 82);
+    poly([8, 58, 18, 48, 108, 48, 98, 58], "#4b5563");
+    bx(8, 58, 90, 12, 1, lg(0, 58, 0, 70, ["#374151", "#1f2937"]));
+    for (var i = 0; i < 26; i++) circ(16 + (i * 37) % 84, 50 + (i * 13) % 7, 0.5, "rgba(229,231,235,0.5)");
+    poly([48, 46, 51, 43, 69, 43, 66, 46], "#e5e7eb");
+    bx(48, 46, 18, 6, 0.5, "#9ca3af");
+    var bxo = busy ? Math.sin(T * 0.7) * 6 : 0;
+    bx(22 + bxo, 18, 6, 34, 1, "#f1f5f9", "#94a3b8", 0.8);
+    bx(90 + bxo, 18, 6, 32, 1, "#e5e7eb", "#94a3b8", 0.8);
+    bx(18 + bxo, 12, 82, 8, 2, "#f8fafc", "#94a3b8", 0.8);
+    bx(18 + bxo, 17, 82, 1.5, 0, "#2563eb");
+    var cx = 57 + bxo + (busy ? Math.sin(T * 1.1) * 12 : 0);
+    var z = busy ? (Math.sin(T * 2.3) * 0.5 + 0.5) * 8 : 0;
+    bx(cx - 6, 9, 12, 13, 1.5, "#2563eb", "#1e3a8a", 0.6);
+    bx(cx - 2, 22, 4, 10 + z, 0, lg(cx - 2, 0, cx + 2, 0, ["#e5e7eb", "#94a3b8"]));
+    ln(cx, 32 + z, cx, 37 + z, "#475569", 0.9);
+    circ(cx, 38 + z, 1.8, "#dc2626");
+    bx(103, 26, 16, 12, 1, "#1f2937");
+    bx(104.5, 27.5, 13, 8, 0.5, busy ? "#0c4a6e" : "#334155");
+    if (busy) for (var p = 0; p < 7; p++) circ(106 + (p * 5) % 10, 29 + (p * 3) % 5, 0.6, "#38bdf8");
+    ln(111, 38, 111, 48, "#475569", 1.2);
+    return {x: 57, y: 44};
+  }},
+  inspect: {label: "综合检验台", short: "检验台", andon: [112, 0], draw: function(T, busy){
+    bx(10, 12, 100, 28, 2, "#f1f5f9", "#cbd5e1", 0.8);
+    for (var r = 0; r < 4; r++) for (var c = 0; c < 16; c++) circ(15 + c * 6, 16 + r * 6, 0.5, "#cbd5e1");
+    ln(78, 16, 78, 30, "#64748b", 1.6); bx(76, 14, 4, 3, 0.5, "#64748b");
+    bx(88, 16, 3, 16, 0.5, "#94a3b8"); bx(86, 16, 7, 2, 0, "#94a3b8");
+    poly([4, 46, 10, 40, 116, 40, 110, 46], "#cbd5e1");
+    poly([12, 45, 16, 41, 76, 41, 72, 45], "#3b82f6");
+    bx(4, 46, 106, 6, 1, lg(0, 46, 0, 52, ["#e2e8f0", "#94a3b8"]));
+    bx(8, 52, 4, 32, 0, "#64748b"); bx(102, 52, 4, 32, 0, "#64748b");
+    bx(8, 72, 98, 3, 0, "#94a3b8");
+    bx(70, 54, 30, 14, 1, "#e2e8f0", "#94a3b8", 0.6); ln(80, 61, 90, 61, "#64748b", 1);
+    bx(20, 37, 12, 4, 0.5, "#334155"); bx(25, 18, 2, 19, 0, "#64748b"); bx(25, 18, 12, 2, 0, "#64748b");
+    circ(38, 25, 6, "#fff", "#475569", 1);
+    ctx.save(); ctx.translate(38, 25); ctx.rotate(-0.8 + (busy ? Math.sin(T * 3) * 0.9 : 0)); ln(0, 0, 0, -5, "#dc2626", 0.9); ctx.restore();
+    ln(38, 31, 38, 35, "#475569", 0.8);
+    bx(32, 35, 12, 6, 0.5, lg(0, 35, 0, 41, ["#e5e7eb", "#9ca3af"]));
+    ln(98, 41, 86, 22, "#475569", 1.4); ln(86, 22, 72, 24, "#475569", 1.4);
+    if (busy) { ctx.fillStyle = "rgba(254,240,138,0.45)"; poly([62, 26, 74, 26, 80, 40, 56, 40]); ctx.fill(); }
+    ctx.beginPath(); ctx.ellipse(68, 25, 7, 3, 0, 0, Math.PI * 2); ctx.fillStyle = busy ? "#fef9c3" : "rgba(186,230,253,0.7)"; ctx.fill(); ctx.strokeStyle = "#334155"; ctx.lineWidth = 1; ctx.stroke();
+    bx(90, 27, 18, 12, 1, "#1f2937");
+    bx(91.5, 28.5, 15, 8, 0.5, busy ? "#14532d" : "#334155");
+    if (busy) { ctx.fillStyle = "#4ade80"; ctx.font = "bold 6px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("OK", 99, 32.5); }
+    return {x: 50, y: 39};
+  }},
+  wash: {label: "清洗台", short: "清洗台", andon: [112, 0], draw: function(T, busy){
+    bx(10, 76, 6, 8, 0, "#475569"); bx(84, 76, 6, 8, 0, "#475569");
+    poly([8, 34, 16, 26, 100, 26, 92, 34], "#9ca3af", "#6b7280", 0.8);
+    poly([12, 33, 18, 28, 97, 28, 90, 33], "rgba(14,165,233,0.75)");
+    if (busy) for (var b = 0; b < 8; b++) {
+      var by = 32 - ((T * 8 + b * 3.7) % 12);
+      circ(22 + (b * 11) % 66, by, 0.9 + (b % 3) * 0.4, null, "rgba(255,255,255,0.85)", 0.6);
+    }
+    bx(8, 34, 84, 42, 2, lg(0, 34, 0, 76, ["#f1f5f9", "#9ca3af"]), "#6b7280", 1);
+    for (var s = 0; s < 4; s++) ln(14 + s * 22, 38, 14 + s * 22, 72, "rgba(255,255,255,0.6)", 0.8);
+    bx(30, 6, 50, 3, 1, "#475569");
+    var dy = busy ? (Math.sin(T * 1.5) * 0.5 + 0.5) * 9 : 0;
+    ln(55, 9, 55, 14 + dy, "#334155", 0.8);
+    bx(42, 14 + dy, 26, 12, 1, "rgba(71,85,105,0.25)", "#475569", 1);
+    for (var g = 1; g < 5; g++) ln(42 + g * 5.2, 14 + dy, 42 + g * 5.2, 26 + dy, "#475569", 0.5);
+    ln(42, 20 + dy, 68, 20 + dy, "#475569", 0.5);
+    bx(14, 16, 22, 2.5, 1, "#94a3b8");
+    if (busy) for (var n = 0; n < 4; n++) { var dx = 16 + n * 6; for (var k = 0; k < 3; k++) circ(dx, 20 + ((T * 30 + k * 3) % 8), 0.6, "#38bdf8"); }
+    bx(94, 58, 20, 18, 2, lg(0, 58, 0, 76, ["#3b82f6", "#1e40af"]));
+    for (var f = 0; f < 4; f++) ln(97, 61 + f * 4, 111, 61 + f * 4, "#1e3a8a", 0.8);
+    ln(92, 66, 94, 66, "#64748b", 2);
+    circ(30, 70, 2.5, "#dc2626", "#7f1d1d", 0.6);
+    return {x: 55, y: 20 + dy};
+  }},
+  furnace: {label: "热处理炉", short: "热处理", andon: [104, 12], draw: function(T, busy){
+    bx(72, 2, 8, 14, 0, "#475569");
+    if (busy) for (var p = 0; p < 4; p++) {
+      var k = (T * 0.8 + p * 0.25) % 1;
+      circ(76 + Math.sin(T + p) * 2, 2 - k * 14, 2 + k * 4, "rgba(148,163,184," + (0.6 * (1 - k)).toFixed(2) + ")");
+    }
+    bx(10, 14, 86, 8, 2, "#475569");
+    bx(14, 20, 78, 60, 3, lg(0, 20, 0, 80, ["#64748b", "#334155"]), "#1f2937", 1);
+    for (var r = 0; r < 6; r++) ln(14, 26 + r * 9, 92, 26 + r * 9, "rgba(15,23,42,0.25)", 0.6);
+    bx(24, 30, 46, 40, 2, "#1f2937");
+    if (busy) { ctx.shadowColor = "#f97316"; ctx.shadowBlur = 14; }
+    bx(26, 32, 42, 36, 1, "#4b5563", "#111827", 0.8);
+    ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
+    var flick = busy ? 0.85 + Math.sin(T * 13) * 0.15 : 0;
+    if (busy) {
+      var g = ctx.createRadialGradient(47, 46, 1, 47, 46, 12);
+      g.addColorStop(0, "rgba(254,240,138," + flick + ")"); g.addColorStop(1, "rgba(234,88,12," + flick + ")");
+      bx(38, 40, 18, 12, 2, g, "#111827", 1);
+    } else bx(38, 40, 18, 12, 2, "#292524", "#111827", 1);
+    ln(30, 60, 64, 60, "#9ca3af", 2);
+    bx(94, 30, 20, 46, 2, "#e2e8f0", "#94a3b8", 0.8);
+    bx(97, 34, 14, 8, 1, "#0f172a");
+    ctx.fillStyle = busy ? "#f87171" : "#4ade80"; ctx.font = "bold 6px monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(busy ? "850℃" : "25℃", 104, 38.2);
+    circ(100, 48, 1.6, "#22c55e"); circ(108, 48, 1.6, "#dc2626", "#facc15", 0.8);
+    for (var h = 0; h < 4; h++) ln(98, 56 + h * 4, 110, 56 + h * 4, "#94a3b8", 0.6);
+    bx(10, 80, 86, 5, 0, "#facc15");
+    ctx.save(); roundRect(10, 80, 86, 5, 0); ctx.clip();
+    for (var st = 0; st < 16; st++) poly([10 + st * 7, 85, 14 + st * 7, 80, 17 + st * 7, 80, 13 + st * 7, 85], "#111827");
+    ctx.restore();
+    return {x: 47, y: 46};
+  }},
+  injection: {label: "注塑机", short: "注塑机", andon: [112, 0], draw: function(T, busy){
+    bx(4, 56, 112, 24, 2, lg(0, 56, 0, 80, ["#475569", "#1e293b"]));
+    feet([8, 102], 80);
+    bx(6, 28, 46, 28, 3, lg(0, 28, 0, 56, ["#f8fafc", "#cbd5e1"]), "#64748b", 1);
+    bx(10, 32, 38, 20, 1, "#1e293b");
+    ln(10, 36, 46, 36, "#94a3b8", 1); ln(10, 48, 46, 48, "#94a3b8", 1);
+    var cl = busy ? (Math.sin(T * 2) * 0.5 + 0.5) * 12 : 6;
+    bx(41, 33, 5, 18, 0, "#64748b"); bx(36, 35, 5, 14, 0, "#dc2626");
+    bx(13 + cl, 33, 5, 18, 0, "#64748b"); bx(18 + cl, 35, 5, 14, 0, "#2563eb");
+    glass(10, 32, 38, 20);
+    bx(52, 38, 44, 8, 1, "#64748b");
+    for (var b = 0; b < 5; b++) bx(56 + b * 8, 37, 4, 10, 0.5, busy ? "#f97316" : "#94a3b8");
+    bx(96, 32, 18, 22, 2, lg(0, 32, 0, 54, ["#3b82f6", "#1e40af"]));
+    poly([68, 18, 86, 18, 80, 32, 74, 32], "#0284c7", "#075985", 0.8);
+    for (var p = 0; p < 6; p++) circ(72 + p * 2, 21, 0.8, "#fde68a");
+    bx(26, 12, 18, 16, 1, "#1f2937"); hmi(27, 13, 16, 14, busy);
+    return {x: 30 + cl * 0.5, y: 42};
+  }},
+  press: {label: "压机", short: "压机", andon: [114, 26], draw: function(T, busy){
+    bx(12, 76, 88, 8, 1, "#1f2937");
+    bx(20, 6, 72, 14, 3, lg(0, 6, 0, 20, ["#facc15", "#ca8a04"]), "#854d0e", 0.8);
+    bx(20, 20, 12, 52, 0, lg(20, 0, 32, 0, ["#facc15", "#a16207"]));
+    bx(80, 20, 12, 52, 0, lg(80, 0, 92, 0, ["#facc15", "#a16207"]));
+    bx(16, 64, 80, 12, 1, lg(0, 64, 0, 76, ["#ca8a04", "#854d0e"]));
+    var sy = busy ? Math.abs(Math.sin(T * 2.5)) * 14 : 0;
+    bx(36, 20 + sy, 40, 10, 1, "#475569");
+    bx(42, 30 + sy, 28, 4, 0, "#94a3b8");
+    bx(42, 58, 28, 6, 0, "#94a3b8");
+    bx(46, 54, 20, 4, 0, "#d1d5db");
+    wheel(102, 15, 9, T * 6, "#94a3b8", 5);
+    bx(98, 36, 16, 22, 2, "#1f2937"); hmi(99, 37, 14, 20, busy);
+    return {x: 56, y: 50};
+  }},
+  assembly: {label: "装配线", short: "装配", andon: [112, 0], draw: function(T, busy){
+    bx(20, 10, 3, 42, 0, "#64748b"); bx(96, 10, 3, 42, 0, "#64748b");
+    bx(20, 10, 79, 4, 1, "#94a3b8");
+    if (busy) { ctx.shadowColor = "#fef08a"; ctx.shadowBlur = 10; }
+    bx(30, 14, 60, 3, 1, busy ? "#fef9c3" : "#e5e7eb");
+    ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
+    bx(4, 52, 112, 8, 2, "#334155");
+    for (var r = 0; r < 14; r++) circ(8 + ((r * 8 + T * 12) % 108), 56, 1.4, "#64748b");
+    bx(10, 60, 4, 24, 0, "#475569"); bx(106, 60, 4, 24, 0, "#475569");
+    for (var k = 0; k < 3; k++) bx(6 + ((T * 12 + k * 38) % 104), 45, 9, 7, 1, "#d97706", "#92400e", 0.6);
+    var a1 = -1.9 + (busy ? Math.sin(T * 2) * 0.5 : 0), a2 = 1.2 + (busy ? Math.sin(T * 2 + 1) * 0.5 : 0);
+    var ex = 60 + Math.cos(a1) * 16, ey = 50 + Math.sin(a1) * 16;
+    var hx = ex + Math.cos(a1 + a2) * 13, hy = ey + Math.sin(a1 + a2) * 13;
+    bx(54, 48, 12, 4, 1, "#334155");
+    ctx.lineCap = "round"; ln(60, 50, ex, ey, "#f97316", 4); ln(ex, ey, hx, hy, "#fb923c", 3); ctx.lineCap = "butt";
+    circ(60, 50, 3, "#1f2937"); circ(ex, ey, 2.2, "#1f2937");
+    bx(100, 22, 14, 18, 1, "#1f2937"); hmi(100, 22, 14, 18, busy);
+    return {x: hx, y: hy};
+  }},
+  generic: {label: "通用设备", short: "设备", andon: [112, 0], draw: function(T, busy){
+    bx(8, 74, 104, 8, 2, "#1e293b");
+    poly([8, 20, 14, 14, 106, 14, 112, 20], "#e2e8f0", "#64748b", 0.8);
+    bx(8, 20, 104, 56, 4, lg(0, 20, 0, 76, ["#f8fafc", "#cbd5e1"]), "#64748b", 1);
+    bx(16, 28, 64, 38, 2, "#1e293b");
+    drawGear(48, 47, 13, T * 2, busy ? "#22c55e" : "#64748b");
+    glass(16, 28, 64, 38);
+    bx(86, 28, 20, 38, 2, "#e2e8f0", "#94a3b8", 0.8);
+    hmi(88, 30, 16, 22, busy);
+    return {x: 48, y: 47};
+  }}
+};
+
+function drawGear(cx, cy, r, angle, color){
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(angle);
+  ctx.fillStyle = color; ctx.beginPath();
+  var teeth = 8;
+  for (var i = 0; i < teeth * 2; i++) {
+    var rad = i % 2 === 0 ? r : r * 0.72;
+    var a = i * Math.PI / teeth;
+    if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+  }
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#f8fafc"; ctx.beginPath(); ctx.arc(0, 0, r * 0.34, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawMachine(n, head, active, opt){
+  opt = opt || {};
+  var busy = opt.busy != null ? opt.busy : active.length > 0;
+  var state = opt.state || (!n.resource ? "off" : busy ? "busy" : head === "#f59e0b" ? "wait" : "idle");
+  var def = MACHINE_KINDS[machineKind(n)];
+  var T = busy ? performance.now() / 1000 : (opt.T || 0);
+  ctx.save();
+  ctx.translate(n.x, n.y); ctx.scale(n.w / 120, n.h / 90);
+  ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.beginPath(); ctx.ellipse(60, 86, 56, 3.5, 0, 0, Math.PI * 2); ctx.fillStyle = "rgba(15,23,42,0.16)"; ctx.fill();
+  var wp = def.draw(T, busy) || {x: 60, y: 45};
+  andon(def.andon[0], def.andon[1], state, opt.thumb ? 2 : 4);
+  if (!opt.thumb) {
+    ctx.font = "bold 7px sans-serif"; ctx.textBaseline = "middle"; ctx.textAlign = "left";
+    var tw = ctx.measureText(def.short).width;
+    bx(1, 0, tw + 14, 10, 3, "rgba(15,23,42,0.82)");
+    circ(6, 5, 2.2, head);
+    ctx.fillStyle = "#fff"; ctx.fillText(def.short, 10, 5.3);
+  }
+  if (busy && active.length) {
+    var j = active[0], f = Math.min(1, Math.max(0, (S.t - j.start) / Math.max(1, j.end - j.start)));
+    drawToken(wp.x, wp.y, j.color, j);
+    bx(8, 86, 104, 3.5, 1.5, "#e2e8f0");
+    bx(8, 86, 104 * f, 3.5, 1.5, "#22c55e");
+  }
+  ctx.restore();
+}
+
+function machineThumb(cv, kind){
+  var saved = ctx;
+  ctx = cv.getContext("2d");
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  drawMachine({x: 2, y: 2, w: cv.width - 4, h: cv.height - 4, kind: kind, resource: "x", label: ""}, "#22c55e", [], {busy: false, state: "busy", T: 0.8, thumb: true});
+  ctx = saved;
+}
+function renderMachineLibrary(){
+  var host = $("sim-mlib"); if (!host) return;
+  var html = [];
+  var items = MACHINE_LIB.items.slice();
+  if (MACHINE_LIB !== MACHINE_LIBS["default"]) items.push({kind: "generic"});
+  items.forEach(function(it){
+    html.push('<div class="sim-mitem" draggable="true" data-type="machine" data-kind="' + it.kind + '" title="拖到画布：' + esc(MACHINE_KINDS[it.kind].label) + '"><canvas width="96" height="72"></canvas><span>' + esc(MACHINE_KINDS[it.kind].label) + '</span></div>');
+  });
+  host.innerHTML = html.join("");
+  host.querySelectorAll(".sim-mitem").forEach(function(el){ machineThumb(el.querySelector("canvas"), el.getAttribute("data-kind")); });
+}
+
+function drawSource(n, ev, opt){
+  opt = opt || {};
+  var pending = opt.thumb ? null : Math.max(0, S.jobs.filter(function(j){ return !j.prev && j.start - travelSec() > S.t; }).length);
+  ctx.save(); ctx.translate(n.x, n.y); ctx.scale(n.w / 100, n.h / 80);
+  ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.beginPath(); ctx.ellipse(50, 76, 46, 3.5, 0, 0, Math.PI * 2); ctx.fillStyle = "rgba(15,23,42,0.16)"; ctx.fill();
+  // Loading dock platform + yellow safety edge
+  bx(6, 66, 88, 9, 2, lg(0, 66, 0, 75, ["#64748b", "#334155"]));
+  bx(6, 66, 88, 2.5, 0, "#facc15");
+  // Dispatch bay building + pillars
+  bx(10, 18, 72, 48, 2, lg(0, 18, 0, 66, ["#f8fafc", "#e2e8f0"]), "#64748b", 1);
+  bx(16, 26, 56, 40, 2, "#1e293b");
+  // Sloped green canopy roof
+  poly([4, 20, 14, 7, 86, 7, 94, 20], lg(0, 7, 0, 20, ["#22c55e", "#15803d"]), "#14532d", 1);
+  for (var r = 0; r < 6; r++) ln(18 + r * 12, 8, 12 + r * 13, 19, "rgba(255,255,255,0.28)", 1);
+  // Pallet & raw material crates exiting on rollers
+  bx(20, 56, 48, 5, 1, "#475569");
+  for (var k = 0; k < 6; k++) circ(24 + k * 8, 58.5, 1.6, "#cbd5e1");
+  bx(24, 51, 34, 5, 0.5, "#b45309", "#78350f", 0.7);
+  bx(26, 36, 15, 15, 1, lg(0, 36, 0, 51, ["#fde68a", "#d97706"]), "#92400e", 0.8);
+  bx(42, 39, 14, 12, 1, lg(0, 39, 0, 51, ["#bae6fd", "#0284c7"]), "#075985", 0.8);
+  bx(33, 27, 13, 10, 1, lg(0, 27, 0, 37, ["#bbf7d0", "#16a34a"]), "#166534", 0.8);
+  // Outgoing green arrow indicator on right
+  poly([74, 41, 86, 41, 86, 36, 96, 45, 86, 54, 86, 49, 74, 49], "#22c55e", "#14532d", 0.9);
+  if (!opt.thumb) {
+    bx(62, 1, 32, 12, 3, "rgba(20,83,45,0.92)");
+    ctx.fillStyle = "#fff"; ctx.font = "bold 8.5px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(String(pending), 78, 7.2);
+  }
+  ctx.restore();
+}
+
+function drawQueue(n, opt){
+  opt = opt || {};
+  ctx.save(); ctx.translate(n.x, n.y); ctx.scale(n.w / 100, n.h / 76);
+  ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  // Floor buffer zone with dashed yellow boundary
+  bx(4, 62, 92, 11, 2, "#e2e8f0", "#f59e0b", 1.2);
+  // Blue industrial pallet rack uprights & cross-bracing
+  bx(10, 6, 5, 62, 1, "#1d4ed8"); bx(85, 6, 5, 62, 1, "#1d4ed8");
+  bx(48, 8, 4, 60, 0.5, "#2563eb");
+  // Orange shelf beams (3 tiers)
+  bx(10, 24, 80, 4, 0.5, "#f97316", "#c2410c", 0.6);
+  bx(10, 46, 80, 4, 0.5, "#f97316", "#c2410c", 0.6);
+  bx(10, 64, 80, 3, 0.5, "#334155");
+  // Top tier pallets & totes
+  bx(17, 21, 26, 3, 0.5, "#b45309");
+  bx(18, 9, 12, 12, 1, lg(0, 9, 0, 21, ["#38bdf8", "#0284c7"]), "#075985", 0.7);
+  bx(31, 11, 11, 10, 1, lg(0, 11, 0, 21, ["#fde68a", "#d97706"]), "#92400e", 0.7);
+  bx(55, 21, 26, 3, 0.5, "#b45309");
+  bx(57, 10, 22, 11, 1, lg(0, 10, 0, 21, ["#cbd5e1", "#64748b"]), "#475569", 0.7);
+  bx(64, 13, 8, 4, 0.5, "#fff");
+  // Middle tier pallets & totes
+  bx(17, 43, 26, 3, 0.5, "#b45309");
+  bx(19, 31, 22, 12, 1, lg(0, 31, 0, 43, ["#a5f3fc", "#0891b2"]), "#155e75", 0.7);
+  bx(26, 34, 8, 4, 0.5, "#fff");
+  bx(55, 43, 26, 3, 0.5, "#b45309");
+  bx(56, 30, 12, 13, 1, lg(0, 30, 0, 43, ["#fde68a", "#d97706"]), "#92400e", 0.7);
+  bx(69, 33, 11, 10, 1, lg(0, 33, 0, 43, ["#38bdf8", "#0284c7"]), "#075985", 0.7);
+  // Floor tier boxes
+  bx(18, 52, 24, 12, 1, lg(0, 52, 0, 64, ["#fde68a", "#b45309"]), "#78350f", 0.7);
+  bx(56, 53, 24, 11, 1, lg(0, 53, 0, 64, ["#38bdf8", "#0369a1"]), "#0c4a6e", 0.7);
+  ctx.restore();
+}
+
+function drawSink(n, ev, opt){
+  opt = opt || {};
+  ctx.save(); ctx.translate(n.x, n.y); ctx.scale(n.w / 100, n.h / 80);
+  ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.beginPath(); ctx.ellipse(50, 76, 46, 3.5, 0, 0, Math.PI * 2); ctx.fillStyle = "rgba(15,23,42,0.16)"; ctx.fill();
+  // Warehouse concrete dock
+  bx(6, 66, 88, 9, 2, lg(0, 66, 0, 75, ["#64748b", "#334155"]));
+  // Warehouse body
+  bx(10, 20, 80, 46, 2, lg(0, 20, 0, 66, ["#f1f5f9", "#cbd5e1"]), "#475569", 1);
+  // Pitched dark-slate roof
+  poly([4, 22, 50, 4, 96, 22], lg(0, 4, 0, 22, ["#475569", "#1e293b"]), "#0f172a", 1);
+  bx(44, 11, 12, 5, 1, "#38bdf8", "#0f172a", 0.6);
+  // Roll-up shutter bay (half open)
+  bx(22, 28, 56, 38, 2, "#1e293b", "#475569", 1);
+  bx(24, 29, 52, 13, 1, "#94a3b8");
+  for (var sy = 32; sy < 42; sy += 3) ln(24, sy, 76, sy, "#64748b", 0.8);
+  // Finished goods stacked inside
+  bx(28, 59, 44, 4, 0.5, "#b45309");
+  bx(30, 47, 13, 12, 1, lg(0, 47, 0, 59, ["#bbf7d0", "#16a34a"]), "#14532d", 0.7);
+  bx(44, 47, 13, 12, 1, lg(0, 47, 0, 59, ["#bae6fd", "#0284c7"]), "#075985", 0.7);
+  bx(58, 49, 12, 10, 1, lg(0, 49, 0, 59, ["#fde68a", "#d97706"]), "#92400e", 0.7);
+  // Dock bumpers
+  bx(17, 56, 4, 10, 1, "#111827"); bx(79, 56, 4, 10, 1, "#111827");
+  if (!opt.thumb) {
+    bx(64, 1, 32, 12, 3, "rgba(15,23,42,0.9)");
+    ctx.fillStyle = "#4ade80"; ctx.font = "bold 8.5px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(String(ev ? ev.done : 0), 80, 7.2);
+  }
+  ctx.restore();
+}
+
+function drawOperator(n, head, opt){
+  opt = opt || {};
+  ctx.save(); ctx.translate(n.x, n.y); ctx.scale(n.w / 64, n.h / 76);
+  ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  // Ground status ring
+  ctx.beginPath(); ctx.ellipse(32, 70, 22, 5, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(15,23,42,0.12)"; ctx.fill();
+  ctx.strokeStyle = head; ctx.lineWidth = 2.2; ctx.stroke();
+  // Work boots & trousers
+  bx(21, 52, 9, 16, 2, "#1e3a8a"); bx(34, 52, 9, 16, 2, "#1e3a8a");
+  bx(19, 65, 11, 5, 2, "#1f2937"); bx(34, 65, 11, 5, 2, "#1f2937");
+  // Torso + hi-vis vest
+  bx(18, 30, 28, 25, 5, lg(0, 30, 0, 55, ["#3b82f6", "#1d4ed8"]), "#1e3a8a", 0.9);
+  bx(21, 31, 22, 22, 3, "#f97316");
+  bx(21, 39, 22, 3, 0, "#fef08a"); bx(21, 46, 22, 3, 0, "#fef08a");
+  // Arms + handheld tablet
+  bx(12, 32, 6, 17, 3, "#2563eb"); bx(46, 32, 6, 15, 3, "#2563eb");
+  bx(42, 41, 13, 10, 1.5, "#1f2937"); bx(43.5, 42.5, 10, 7, 0.5, "#38bdf8");
+  // Head
+  circ(32, 20, 9, "#fde68a", "#d97706", 0.7);
+  circ(29, 20, 1.1, "#1f2937"); circ(35, 20, 1.1, "#1f2937");
+  // Safety helmet
+  ctx.beginPath(); ctx.arc(32, 16, 10.5, Math.PI, 0); ctx.closePath();
+  ctx.fillStyle = "#facc15"; ctx.fill(); ctx.strokeStyle = "#a16207"; ctx.lineWidth = 0.9; ctx.stroke();
+  bx(19, 15, 26, 3.2, 1.5, "#eab308", "#a16207", 0.7);
+  // Status indicator dot
+  circ(52, 10, 5, head, "#fff", 1.5);
+  ctx.restore();
+}
+
+function drawAgv(n, opt){
+  opt = opt || {};
+  ctx.save(); ctx.translate(n.x, n.y); ctx.scale(n.w / 96, n.h / 64);
+  ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.beginPath(); ctx.ellipse(48, 59, 44, 4, 0, 0, Math.PI * 2); ctx.fillStyle = "rgba(15,23,42,0.18)"; ctx.fill();
+  // Front LiDAR scan cone
+  ctx.fillStyle = "rgba(56,189,248,0.18)";
+  poly([88, 43, 96, 34, 96, 52]); ctx.fill();
+  // Drive wheels
+  circ(24, 54, 7, "#1f2937", "#475569", 1.2); circ(24, 54, 2.8, "#94a3b8");
+  circ(72, 54, 7, "#1f2937", "#475569", 1.2); circ(72, 54, 2.8, "#94a3b8");
+  // Sloped industrial AGV chassis
+  poly([6, 48, 12, 34, 84, 34, 90, 48, 86, 53, 10, 53], lg(0, 34, 0, 53, ["#fb923c", "#ea580c"]), "#9a3412", 1);
+  bx(14, 43, 68, 4, 1, "#1e293b");
+  // Front LiDAR sensor + LED strip
+  bx(82, 38, 6, 9, 2, "#0f172a"); circ(85, 42.5, 2.2, "#38bdf8");
+  bx(10, 39, 4, 5, 1, "#ef4444");
+  // Lifting platform + cargo pallet & tote
+  bx(18, 30, 60, 4, 1, "#334155");
+  bx(22, 26, 52, 4, 0.5, "#b45309");
+  bx(24, 10, 24, 16, 1.5, lg(0, 10, 0, 26, ["#fde68a", "#d97706"]), "#92400e", 0.8);
+  bx(50, 13, 22, 13, 1.5, lg(0, 13, 0, 26, ["#bae6fd", "#0284c7"]), "#075985", 0.8);
+  // Amber warning beacon
+  bx(12, 29, 5, 5, 1, "#334155"); circ(14.5, 27, 3.5, "#facc15", "#ca8a04", 0.8);
+  ctx.restore();
+}
+
+function drawConveyor(n, opt){
+  opt = opt || {};
+  ctx.save(); ctx.translate(n.x, n.y); ctx.scale(n.w / 160, n.h / 44);
+  ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  // Support legs
+  bx(16, 26, 5, 15, 0, "#475569"); bx(13, 39, 11, 3, 1, "#1e293b");
+  bx(78, 26, 5, 15, 0, "#475569"); bx(75, 39, 11, 3, 1, "#1e293b");
+  bx(139, 26, 5, 15, 0, "#475569"); bx(136, 39, 11, 3, 1, "#1e293b");
+  // Drive motor box
+  bx(122, 27, 16, 10, 2, "#1d4ed8", "#1e3a8a", 0.8);
+  // Side frame & roller bed
+  bx(4, 14, 152, 13, 6, lg(0, 14, 0, 27, ["#f59e0b", "#b45309"]), "#78350f", 1);
+  bx(8, 16, 144, 9, 4, "#334155");
+  var off = opt.thumb ? 0 : ((S.t / 1000 / 60) % 12);
+  for (var rx = 12 + off; rx < 150; rx += 12) circ(rx, 20.5, 3, "#cbd5e1", "#64748b", 0.6);
+  // Two totes riding on the belt
+  bx(34, 4, 22, 12, 1.5, lg(0, 4, 0, 16, ["#bae6fd", "#0284c7"]), "#075985", 0.8);
+  bx(98, 5, 20, 11, 1.5, lg(0, 5, 0, 16, ["#fde68a", "#d97706"]), "#92400e", 0.8);
+  ctx.restore();
+}
+
+function drawSpare(n, head, opt){
+  opt = opt || {};
+  ctx.save(); ctx.translate(n.x, n.y); ctx.scale(n.w / 96, n.h / 72);
+  ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.beginPath(); ctx.ellipse(48, 68, 42, 3.5, 0, 0, Math.PI * 2); ctx.fillStyle = "rgba(15,23,42,0.16)"; ctx.fill();
+  // Heavy-duty steel mold cart / bench
+  bx(8, 54, 80, 7, 1.5, lg(0, 54, 0, 61, ["#475569", "#1e293b"]));
+  bx(14, 61, 6, 6, 1, "#334155"); bx(76, 61, 6, 6, 1, "#334155");
+  bx(8, 54, 80, 2, 0, "#0d9488");
+  // Two-half precision steel mold block (lower + upper die)
+  bx(14, 38, 44, 16, 1.5, lg(0, 38, 0, 54, ["#cbd5e1", "#64748b"]), "#334155", 0.9);
+  bx(14, 21, 44, 16, 1.5, lg(0, 21, 0, 37, ["#e2e8f0", "#94a3b8"]), "#334155", 0.9);
+  // Parting line & guide pins
+  ln(14, 37.5, 58, 37.5, "#0f172a", 1.2);
+  bx(19, 17, 4, 35, 0.5, "#475569"); bx(49, 17, 4, 35, 0.5, "#475569");
+  // Mold cavity recess + locating ring
+  bx(27, 26, 18, 8, 1, "#334155"); bx(29, 28, 14, 4, 0.5, "#0ea5e9");
+  bx(29, 42, 14, 8, 1, "#475569");
+  // Lifting eye bolt on top
+  circ(36, 13, 4.5, null, "#475569", 2.2); bx(33.5, 17, 5, 4, 0.5, "#475569");
+  // Side spare-parts tray (gear + wrench/inserts)
+  bx(62, 34, 24, 20, 2, "#f8fafc", "#64748b", 0.9);
+  bx(62, 34, 24, 5, 1, "#0d9488");
+  drawGear(70, 46, 5.5, 0.3, "#475569");
+  bx(78, 42, 4, 9, 1, "#f59e0b", "#92400e", 0.6);
+  // Status indicator dot
+  if (!opt.thumb) circ(86, 12, 4.5, head || "#0d9488", "#fff", 1.4);
+  ctx.restore();
+}
+
+function renderPaletteThumbs(){
+  document.querySelectorAll(".sim-comp[data-type] canvas.sim-thumb").forEach(function(cv){
+    var type = cv.parentNode.getAttribute("data-type");
+    var saved = ctx;
+    ctx = cv.getContext("2d");
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    var n = {x: 2, y: 2, w: cv.width - 4, h: cv.height - 4};
+    if (type === "source") drawSource(n, null, {thumb: true});
+    else if (type === "queue") drawQueue(n, {thumb: true});
+    else if (type === "operator") drawOperator({x: 10, y: 1, w: cv.width - 20, h: cv.height - 2}, "#22c55e", {thumb: true});
+    else if (type === "agv") drawAgv(n, {thumb: true});
+    else if (type === "conveyor") drawConveyor({x: 2, y: 10, w: cv.width - 4, h: cv.height - 20}, {thumb: true});
+    else if (type === "sink") drawSink(n, null, {thumb: true});
+    else if (type === "spare") drawSpare(n, "#0d9488", {thumb: true});
+    else if (type === "machine") drawMachine({x: 4, y: 3, w: cv.width - 8, h: cv.height - 6, kind: MACHINE_LIB.icon || MACHINE_LIB.items[0].kind, resource: "x", label: ""}, "#22c55e", [], {busy: false, state: "busy", T: 0.8, thumb: true});
+    else if (type === "note") {
+      ctx.save(); ctx.scale(cv.width / 60, cv.height / 44);
+      bx(28, 30, 4, 12, 0, "#64748b"); bx(22, 40, 16, 3, 1, "#334155");
+      bx(6, 5, 48, 26, 3, lg(0, 5, 0, 31, ["#ffffff", "#e2e8f0"]), "#475569", 1.4);
+      bx(6, 5, 48, 6, 3, "#2563eb"); bx(6, 8, 48, 3, 0, "#2563eb");
+      ctx.fillStyle = "#0f172a"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("Aa", 22, 21);
+      ln(36, 17, 49, 17, "#94a3b8", 1.6); ln(36, 22, 49, 22, "#94a3b8", 1.6); ln(36, 27, 45, 27, "#94a3b8", 1.6);
+      ctx.restore();
+    }
+    ctx = saved;
+  });
+}
+
+function drawNode(n, ev){
+  var t = TYPES[n.type], sel = S.selected === n;
+  if (n.type === "note") {
+    ctx.fillStyle = "#334155"; ctx.font = "bold 14px sans-serif"; ctx.textBaseline = "middle";
+    ctx.fillText(n.label, n.x, n.y + n.h / 2);
+    if (sel) { ctx.strokeStyle = "#f97316"; ctx.strokeRect(n.x - 3, n.y, n.w, n.h); }
+    return;
+  }
+  var active = ev.busy[n.id] || [], waiting = ev.queues[n.id] || [];
+  var head = t.color;
+  if (n.type === "machine" || n.type === "operator") {
+    head = !n.resource ? "#94a3b8" : active.length ? "#22c55e" : waiting.length ? "#f59e0b" : "#cbd5e1";
+  }
+  ctx.shadowColor = "rgba(15,23,42,0.15)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+  if (n.type === "machine") {
+    drawMachine(n, head, active);
+  } else if (n.type === "source") {
+    drawSource(n, ev);
+  } else if (n.type === "queue") {
+    drawQueue(n);
+  } else if (n.type === "sink") {
+    drawSink(n, ev);
+  } else if (n.type === "operator") {
+    drawOperator(n, head);
+  } else if (n.type === "agv") {
+    drawAgv(n);
+  } else if (n.type === "spare") {
+    drawSpare(n, head);
+  } else if (n.type === "conveyor") {
+    drawConveyor(n);
+  }
+  if (sel) { ctx.strokeStyle = "#f97316"; ctx.lineWidth = 2; ctx.strokeRect(n.x - 4, n.y - 4, n.w + 8, n.h + 8); }
+  if (S.showBottleneck && S.bottlenecks && S.bottlenecks[n.id]) {
+    var bn = S.bottlenecks[n.id];
+    ctx.save();
+    ctx.strokeStyle = bn.rank === 1 ? "#dc2626" : "#ea580c";
+    ctx.lineWidth = 2.4; ctx.setLineDash([5, 3]);
+    ctx.strokeRect(n.x - 6, n.y - 6, n.w + 12, n.h + 12);
+    ctx.setLineDash([]);
+    bx(n.x + n.w - 44, n.y - 16, 46, 14, 4, bn.rank === 1 ? "#dc2626" : "#ea580c");
+    ctx.fillStyle = "#fff"; ctx.font = "bold 9px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("瓶颈#" + bn.rank, n.x + n.w - 21, n.y - 9);
+    ctx.restore();
+  }
+  if (S.showDue && n.type === "machine" && active.length && active[0].late) tagBadge(n.x, n.y - 16, "延期中", "#dc2626");
+  if (n.type === "queue") {
+    var cap = n.capacity || 10, cnt = 0, linked = false;
+    S.links.forEach(function(l){ if (l[0] === n.id) { var m = nodeById(l[1]); if (m && m.type !== "queue") { linked = true; cnt += (ev.queues[m.id] || []).length; } } });
+    n._qcnt = linked ? cnt : null;
+    if (linked) tagBadge(n.x + n.w - 46, n.y - 16, cnt + " / " + cap + (cnt > cap ? " 超容" : ""), cnt > cap ? "#dc2626" : "#0891b2");
+  }
+  if (n.type === "agv") {
+    var moving = ev.tokens.filter(function(tk){ return tk.via === n.id; }).length;
+    n._agvBusy = moving;
+    if (S.logi) tagBadge(n.x + n.w - 46, n.y - 16, moving ? "运输 " + moving : "待命", moving ? "#ea580c" : "#64748b");
+  }
+  // waiting parts stacked to the left of the station
+  for (var i = 0; i < Math.min(waiting.length, 12); i++) {
+    var col = Math.floor(i / 4), row = i % 4;
+    drawToken(n.x - 10 - col * 12, n.y + 8 + row * 12, waiting[i].color, waiting[i]);
+  }
+  if (waiting.length > 12) { ctx.fillStyle = "#b45309"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "right"; ctx.fillText("+" + (waiting.length - 12), n.x - 4, n.y - 6); }
+  ctx.fillStyle = "#0f172a"; ctx.font = "12px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+  var label = n.label.length > 14 ? n.label.slice(0, 13) + "…" : n.label;
+  ctx.fillText(label, n.x + n.w / 2, n.y + n.h + 4);
+}
+
+function tagBadge(x, y, text, color){
+  ctx.save();
+  ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.font = "bold 9px sans-serif";
+  var w = ctx.measureText(text).width + 10;
+  bx(x, y, w, 14, 4, color);
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(text, x + w / 2, y + 7.5);
+  ctx.restore();
+}
+function fmtDur(ms){
+  ms = Math.abs(ms);
+  return ms >= 86400000 ? (ms / 86400000).toFixed(1) + " 天" : (ms / 3600000).toFixed(1) + " 小时";
+}
+
+// ── P2: WIP / throughput chart ──
+var chartCv = $("sim-chart"), cctx = chartCv.getContext("2d"), CH_L = 46, CH_R = 50;
+function chartSeries(){
+  var key = [S.jobs.length, S.minT, S.maxT, S.nodes.length, S.logi ? 1 : 0, S.logiDelayed, S.speed].join("|");
+  if (S.chart && S.chart.key === key) return S.chart;
+  var N = 240, span = Math.max(1, S.maxT - S.minT), travel = travelSec() * 1000;
+  var info = S.jobs.map(function(j){
+    return {st: !!stationOf(j), rel: j.depart != null ? j.depart : (j.prev ? j.prev.end : j.start - travel), end: j.end, late: j.late};
+  });
+  var wip = [], done = [], late = [];
+  for (var i = 0; i <= N; i++) {
+    var t = S.minT + span * i / N, w = 0, d = 0, l = 0;
+    for (var k = 0; k < info.length; k++) {
+      var x = info[k];
+      if (t >= x.end) { d++; if (x.late) l++; } else if (x.st && t >= x.rel) w++;
+    }
+    wip.push(w); done.push(d); late.push(l);
+  }
+  S.chart = {key: key, wip: wip, done: done, late: late, maxW: Math.max(1, Math.max.apply(null, wip)), total: Math.max(1, S.jobs.length)};
+  return S.chart;
+}
+function drawChart(){
+  var boxc = $("sim-chart-box"); if (!boxc.classList.contains("open")) return;
+  var dpr = window.devicePixelRatio || 1, W = boxc.clientWidth, H = boxc.clientHeight;
+  if (chartCv.width !== Math.round(W * dpr) || chartCv.height !== Math.round(H * dpr)) { chartCv.width = Math.round(W * dpr); chartCv.height = Math.round(H * dpr); }
+  cctx.setTransform(dpr, 0, 0, dpr, 0, 0); cctx.clearRect(0, 0, W, H);
+  if (!S.jobs.length || !(S.maxT > S.minT)) {
+    cctx.fillStyle = "#94a3b8"; cctx.font = "12px sans-serif"; cctx.textAlign = "center"; cctx.textBaseline = "middle";
+    cctx.fillText("请先读取排产", W / 2, H / 2); return;
+  }
+  var c = chartSeries(), L = CH_L, T = 24, B = 18, pw = W - L - CH_R, ph = H - T - B, n = c.wip.length;
+  cctx.font = "10px sans-serif"; cctx.lineWidth = 1;
+  for (var g = 0; g <= 4; g++) {
+    var gy = T + ph * g / 4;
+    cctx.strokeStyle = "#eef2f7"; cctx.beginPath(); cctx.moveTo(L, gy); cctx.lineTo(L + pw, gy); cctx.stroke();
+    cctx.fillStyle = "#c2410c"; cctx.textAlign = "right"; cctx.textBaseline = "middle";
+    cctx.fillText(String(Math.round(c.maxW * (1 - g / 4))), L - 5, gy);
+    cctx.fillStyle = "#15803d"; cctx.textAlign = "left";
+    cctx.fillText(Math.round(100 * (1 - g / 4)) + "%", L + pw + 5, gy);
+  }
+  cctx.fillStyle = "#64748b"; cctx.textBaseline = "top";
+  for (var xt = 0; xt <= 4; xt++) {
+    cctx.textAlign = xt === 0 ? "left" : xt === 4 ? "right" : "center";
+    cctx.fillText(fmtTime(S.minT + (S.maxT - S.minT) * xt / 4), L + pw * xt / 4, T + ph + 4);
+  }
+  var px = function(i){ return L + pw * i / (n - 1); };
+  cctx.beginPath(); cctx.moveTo(px(0), T + ph);
+  c.wip.forEach(function(v, i){ cctx.lineTo(px(i), T + ph * (1 - v / c.maxW)); });
+  cctx.lineTo(px(n - 1), T + ph); cctx.closePath(); cctx.fillStyle = "rgba(249,115,22,0.12)"; cctx.fill();
+  var line = function(arr, maxV, color, dash){
+    cctx.beginPath();
+    arr.forEach(function(v, i){ var y = T + ph * (1 - v / maxV); if (i) cctx.lineTo(px(i), y); else cctx.moveTo(px(i), y); });
+    cctx.strokeStyle = color; cctx.lineWidth = 1.8; cctx.setLineDash(dash || []); cctx.stroke(); cctx.setLineDash([]);
+  };
+  line(c.wip, c.maxW, "#f97316");
+  line(c.done, c.total, "#16a34a");
+  line(c.late, c.total, "#dc2626", [4, 3]);
+  var cx = L + pw * Math.min(1, Math.max(0, (S.t - S.minT) / (S.maxT - S.minT)));
+  cctx.strokeStyle = "#0f172a"; cctx.lineWidth = 1.2; cctx.setLineDash([3, 3]);
+  cctx.beginPath(); cctx.moveTo(cx, T - 4); cctx.lineTo(cx, T + ph); cctx.stroke(); cctx.setLineDash([]);
+  var ev = S.lastEv || {wip: 0, done: 0}, lateDone = 0;
+  S.jobs.forEach(function(j){ if (j.late && S.t >= j.end) lateDone++; });
+  var items = [["#f97316", "在制 " + ev.wip], ["#16a34a", "累计完工 " + ev.done + " / " + S.jobs.length + "（" + (100 * ev.done / c.total).toFixed(1) + "%）"], ["#dc2626", "其中延期 " + lateDone]];
+  var lx = L; cctx.font = "11px sans-serif"; cctx.textAlign = "left"; cctx.textBaseline = "middle";
+  items.forEach(function(it){
+    cctx.fillStyle = it[0]; cctx.fillRect(lx, 8, 10, 4);
+    cctx.fillStyle = "#334155"; cctx.fillText(it[1], lx + 14, 10);
+    lx += cctx.measureText(it[1]).width + 30;
+  });
+}
+var chartDrag = false;
+function chartSeek(e){
+  var r = chartCv.getBoundingClientRect();
+  var f = Math.min(1, Math.max(0, (e.clientX - r.left - CH_L) / (r.width - CH_L - CH_R)));
+  S.t = S.minT + f * (S.maxT - S.minT); draw();
+}
+chartCv.addEventListener("mousedown", function(e){ if (!S.jobs.length) return; chartDrag = true; chartSeek(e); });
+window.addEventListener("mousemove", function(e){ if (chartDrag) chartSeek(e); });
+window.addEventListener("mouseup", function(){ chartDrag = false; });
+
+// ── P3: due-date panel ──
+function renderDuePanel(){
+  var panel = $("sim-due-panel"); if (!panel || !S.showDue) return;
+  var key = [S.jobs.length, S.logi ? 1 : 0, S.logiDelayed, Math.floor(S.t / 600000)].join("|");
+  if (key === S.dueKey) return;
+  S.dueKey = key;
+  var withDue = S.jobs.filter(function(j){ return j.due != null; });
+  if (!withDue.length) { panel.innerHTML = '<h6>交期分析</h6><div style="color:#94a3b8">当前排产数据没有交期信息。</div>'; return; }
+  var late = withDue.filter(function(j){ return j.late; }).sort(function(a, b){ return (b.end - b.due) - (a.end - a.due); });
+  var doneLate = late.filter(function(j){ return S.t >= j.end; }).length;
+  var rate = 100 * (withDue.length - late.length) / withDue.length;
+  var h = ['<h6><span>延期工单 ' + late.length + ' / ' + withDue.length + '</span><span style="color:' + (rate >= 90 ? "#15803d" : rate >= 70 ? "#b45309" : "#dc2626") + '">按期率 ' + rate.toFixed(1) + '%</span></h6>'];
+  h.push('<div style="color:#64748b;margin-bottom:6px">至当前时刻已延期完工 ' + doneLate + ' 单 · 画布上红圈为延期工单' + (S.logi ? ' · 已计入物流推迟' : '') + '</div>');
+  late.slice(0, 80).forEach(function(j){
+    var st = stationOf(j);
+    h.push('<div class="sim-due-row" data-ref="' + esc(j.ref) + '"><div style="display:flex;justify-content:space-between;gap:6px"><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(j.label) + '</b><span style="color:#dc2626;font-weight:600;white-space:nowrap">+' + fmtDur(j.end - j.due) + '</span></div><div style="color:#64748b">' + esc(st ? st.label : "-") + ' · ' + esc(fmtTime(j.start)) + '</div></div>');
+  });
+  if (late.length > 80) h.push('<div style="color:#94a3b8">仅显示延期最严重的 80 单，完整清单请用「导出报表」。</div>');
+  panel.innerHTML = h.join("");
+  var byRef = {}; S.jobs.forEach(function(j){ byRef[j.ref] = j; });
+  panel.querySelectorAll(".sim-due-row").forEach(function(el){
+    el.onclick = function(){
+      var j = byRef[el.getAttribute("data-ref")]; if (!j) return;
+      S.t = Math.min(S.maxT, Math.max(S.minT, j.start + 1000));
+      var st = stationOf(j);
+      if (st) focusNode(st); else draw();
+    };
+  });
+}
+
+// ── P4: export ──
+function p2(v){ return (v < 10 ? "0" : "") + v; }
+function fmtFull(ms){ if (ms == null || isNaN(ms)) return ""; var d = new Date(ms); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes()); }
+function fileStamp(){ var d = new Date(S.t || Date.now()); return d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + "_" + p2(d.getHours()) + p2(d.getMinutes()); }
+function scenTag(){ return PREFIX ? "_" + PREFIX.replace(/\//g, "") : ""; }
+function downloadBlob(name, blob){
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+function csvCell(v){ v = v == null ? "" : String(v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+
+function focusNode(n){
+  var W = box.clientWidth, H = box.clientHeight;
+  S.view.k = Math.max(S.view.k, 1.1);
+  S.view.x = W / 2 - (n.x + n.w / 2) * S.view.k;
+  S.view.y = H / 2 - (n.y + n.h / 2) * S.view.k;
+  S.selected = n; renderProps(); draw();
+}
+
+function computeBottlenecks(ev){
+  var machines = S.nodes.filter(function(n){ return n.type === "machine" && n.resource && S.resources[n.resource]; });
+  var totalSpan = Math.max(1, (S.maxT - S.minT) / 1000);
+  var liveSpan = S.t > S.minT ? (S.t - S.minT) / 1000 : totalSpan;
+  var rows = machines.map(function(n){
+    var r = S.resources[n.resource], planSec = 0;
+    r.jobs.forEach(function(j){ planSec += (j.end - j.start) / 1000; });
+    var liveSec = S.t > S.minT ? busySeconds(n.resource, S.t) : planSec;
+    var util = Math.min(100, 100 * liveSec / liveSpan);
+    var planUtil = Math.min(100, 100 * planSec / totalSpan);
+    var q = (ev.queues[n.id] || []).length;
+    return {node: n, util: util, planUtil: planUtil, q: q, jobs: r.jobs.length};
+  });
+  rows.sort(function(a, b){ return (b.util - a.util) || (b.q - a.q) || (b.planUtil - a.planUtil); });
+  rows.slice(0, 3).forEach(function(x, i){ if (x.util > 0 || x.q > 0) S.bottlenecks[x.node.id] = {rank: i + 1, util: x.util, q: x.q}; });
+  var key = Math.floor(S.t / 120000) + "|" + rows.length + "|" + (rows[0] ? rows[0].node.id + ":" + rows[0].q : "");
+  if (key === S.bnKey) return;
+  S.bnKey = key;
+  var panel = $("sim-bn-panel");
+  if (!panel) return;
+  var h = ['<h6><span>瓶颈设备排行</span><span style="font-weight:400;color:#64748b">' + (S.t > S.minT ? "至今利用率" : "计划负荷") + '</span></h6>'];
+  if (!rows.length) h.push('<div style="color:#94a3b8">暂无绑定设备</div>');
+  rows.forEach(function(x, i){
+    var c = i === 0 && x.util > 0 ? "#dc2626" : x.util >= 70 ? "#ea580c" : x.util >= 40 ? "#2563eb" : "#64748b";
+    h.push('<div class="sim-bn-row" data-nid="' + x.node.id + '"><div style="display:flex;justify-content:space-between"><span><b>' + (i + 1) + '.</b> ' + esc(x.node.label) + '</span><span style="color:' + c + ';font-weight:600">' + x.util.toFixed(1) + '%' + (x.q ? ' · 等' + x.q : '') + '</span></div><div class="sim-bn-bar"><i style="width:' + x.util.toFixed(1) + '%;background:' + c + '"></i></div></div>');
+  });
+  panel.innerHTML = h.join("");
+  panel.querySelectorAll(".sim-bn-row").forEach(function(el){
+    el.onclick = function(){ var nd = nodeById(el.getAttribute("data-nid")); if (nd) focusNode(nd); };
+  });
+}
+
+function updateTooltip(e){
+  var tip = $("sim-tip"); if (!tip) return;
+  if (drag) { tip.style.display = "none"; return; }
+  var p = toWorld(e), ev = S.lastEv || {tokens: [], queues: {}, busy: {}, done: 0};
+  var html = "";
+  for (var i = ev.tokens.length - 1; i >= 0; i--) {
+    var tk = ev.tokens[i];
+    if (Math.hypot(p.x - tk.p.x, p.y - tk.p.y) <= 9) {
+      var j = tk.job;
+      html = '<b>工单 ' + esc(j.label) + '</b><br>物料：' + esc(j.item || "-") + '<br>数量：' + esc(j.qty) + '<br>计划：' + esc(fmtTime(j.start)) + ' → ' + esc(fmtTime(j.end).slice(-5));
+      if (j.due != null) html += '<br>交期：' + esc(fmtTime(j.due)) + (j.late ? ' <span style="color:#f87171">延期 ' + fmtDur(j.end - j.due) + '</span>' : ' <span style="color:#4ade80">提前 ' + fmtDur(j.due - j.end) + '</span>');
+      if (S.logi && j.end > j.pe + 1000) html += '<br><span style="color:#fbbf24">物流推迟 ' + fmtDur(j.end - j.pe) + '</span>';
+      if (tk.via) { var vv = nodeById(tk.via); if (vv) html += '<br>搬运：' + esc(vv.label); }
+      break;
+    }
+  }
+  if (!html) {
+    var n = hit(p);
+    if (n && n.type !== "note") {
+      if (n.resource && S.resources[n.resource]) {
+        var r = S.resources[n.resource], act = ev.busy[n.id] || [], q = ev.queues[n.id] || [];
+        var span = Math.max(1, (S.t > S.minT ? S.t - S.minT : S.maxT - S.minT) / 1000);
+        var used = S.t > S.minT ? busySeconds(n.resource, S.t) : r.jobs.reduce(function(a, b){ return a + (b.end - b.start) / 1000; }, 0);
+        var st = act.length ? '<span style="color:#4ade80">加工中</span>' : q.length ? '<span style="color:#fbbf24">等待中</span>' : '空闲';
+        html = '<b>' + esc(n.label) + '</b> · ' + st + '<br>利用率：' + Math.min(100, 100 * used / span).toFixed(1) + '% · 等待：' + q.length + ' 单' + (act.length ? '<br>当前：' + esc(act[0].label) : '');
+      } else if (n.type === "source") {
+        var pend = Math.max(0, S.jobs.filter(function(j){ return !j.prev && j.start - travelSec() > S.t; }).length);
+        html = '<b>' + esc(n.label) + '</b><br>待投工单：' + pend + ' 单';
+      } else if (n.type === "sink") {
+        html = '<b>' + esc(n.label) + '</b><br>累计完工：' + ev.done + ' / ' + S.jobs.length;
+      } else {
+        html = '<b>' + esc(n.label) + '</b>（' + esc(TYPES[n.type].label) + '）';
+        if (n.type === "queue") html += n._qcnt != null ? '<br>排队：' + n._qcnt + ' / 容量 ' + (n.capacity || 10) + ' 单' : '<br>用「连线」把暂存区连到设备，即可检查容量';
+        if (n.type === "agv") html += '<br>速度 ' + (n.speed || 60) + ' 米/分 · 装卸 ' + (n.handling != null ? n.handling : 120) + ' 秒' + (n._agvBusy ? '<br>运输中 ' + n._agvBusy + ' 单' : '');
+        if (n.type === "conveyor") html += '<br>速度 ' + (n.speed || 12) + ' 米/分 · 长度 ' + (n.w * M_PER_PX).toFixed(1) + ' 米';
+      }
+    }
+  }
+  if (!html) { tip.style.display = "none"; return; }
+  var rect = box.getBoundingClientRect();
+  var lx = e.clientX - rect.left + 14, ly = e.clientY - rect.top + 14;
+  tip.innerHTML = html; tip.style.display = "block";
+  if (lx + tip.offsetWidth > box.clientWidth - 8) lx = e.clientX - rect.left - tip.offsetWidth - 12;
+  if (ly + tip.offsetHeight > box.clientHeight - 8) ly = e.clientY - rect.top - tip.offsetHeight - 12;
+  tip.style.left = Math.max(6, lx) + "px"; tip.style.top = Math.max(6, ly) + "px";
+}
+
+function updateKpis(ev){
+  $("k-wip").textContent = ev.wip;
+  $("k-done").textContent = ev.done;
+  var machines = S.nodes.filter(function(n){ return n.type === "machine" && n.resource; });
+  $("k-mach").textContent = machines.length;
+  $("k-busy").textContent = machines.filter(function(n){ return ev.busy[n.id]; }).length;
+  if (machines.length && S.t > S.minT) {
+    var span = (S.t - S.minT) / 1000, sum = 0;
+    machines.forEach(function(n){ sum += busySeconds(n.resource, S.t); });
+    $("k-util").textContent = (100 * sum / (span * machines.length)).toFixed(1) + "%";
+  } else $("k-util").textContent = "-";
+  var wd = 0, lt = 0;
+  S.jobs.forEach(function(j){ if (j.due != null) { wd++; if (j.late) lt++; } });
+  $("k-ontime").textContent = wd ? (100 * (wd - lt) / wd).toFixed(1) + "%" : "-";
+  $("k-logi-wrap").style.display = S.logi ? "" : "none";
+  $("k-logi").textContent = S.logiDelayed || 0;
+  $("sim-clock").textContent = fmtTime(S.t);
+  if (S.maxT > S.minT && !S.dragSlider) $("sim-slider").value = Math.round(1000 * (S.t - S.minT) / (S.maxT - S.minT));
+}
+
+// ── Properties panel ──
+function renderProps(){
+  var n = S.selected, p = $("sim-props");
+  if (!n) { p.innerHTML = '<h6>属性</h6><div style="color:#94a3b8">选中画布上的组件查看属性与实时状态。</div>'; return; }
+  var h = ['<h6>' + esc(TYPES[n.type].label) + '</h6>', '<label>名称</label><input id="pp-label" value="' + esc(n.label) + '">'];
+  if (n.type === "machine" || n.type === "operator" || n.type === "spare") {
+    var cat = n.type === "machine" ? "设备" : n.type === "operator" ? "人员" : "模具";
+    var opts = Object.keys(S.resources).filter(function(k){ return S.resources[k].cat === cat; }).sort();
+    h.push('<label>绑定资源</label><select id="pp-res"><option value="">（未绑定）</option>' +
+      opts.map(function(k){ return '<option value="' + esc(k) + '"' + (k === n.resource ? " selected" : "") + '>' + esc(S.resources[k].label) + '</option>'; }).join("") + '</select>');
+  }
+  if (n.type === "machine") {
+    var kinds = MACHINE_LIB.items.map(function(it){ return it.kind; });
+    MACHINE_LIBS["default"].items.forEach(function(it){ if (kinds.indexOf(it.kind) < 0) kinds.push(it.kind); });
+    var auto = machineKind({label: n.label, resource: n.resource});
+    h.push('<label>设备模版</label><select id="pp-kind"><option value="">自动识别（' + esc(MACHINE_KINDS[auto].label) + '）</option>' +
+      kinds.map(function(k){ return '<option value="' + k + '"' + (k === n.kind ? " selected" : "") + '>' + esc(MACHINE_KINDS[k].label) + '</option>'; }).join("") + '</select>');
+  }
+  if (n.type === "agv") {
+    h.push('<div style="display:flex;gap:6px"><div style="flex:1"><label>速度（米/分）</label><input id="pp-agv-speed" type="number" min="1" value="' + (n.speed || 60) + '"></div><div style="flex:1"><label>装卸（秒）</label><input id="pp-agv-hand" type="number" min="0" value="' + (n.handling != null ? n.handling : 120) + '"></div></div>');
+    h.push('<div class="sim-note">开启「物流仿真」后，设备之间的搬运由 AGV 完成：时间 = 距离 ÷ 速度 + 装卸；AGV 被占用时工件需要等待。</div>');
+  }
+  if (n.type === "conveyor") {
+    h.push('<label>速度（米/分）</label><input id="pp-conv-speed" type="number" min="0.1" step="0.1" value="' + (n.speed || 12) + '">');
+    h.push('<div class="sim-note">用「连线」按 设备A → 输送带 → 设备B 连接后，A 到 B 的搬运走输送带：时间 = 长度 ÷ 速度。</div>');
+  }
+  if (n.type === "queue") {
+    h.push('<label>容量（单）</label><input id="pp-q-cap" type="number" min="1" value="' + (n.capacity || 10) + '">');
+    h.push('<div class="sim-note">用「连线」把暂存区连到设备，排队超过容量时显示红色「超容」。</div>');
+  }
+  h.push('<div style="display:flex;gap:6px"><div style="flex:1"><label>宽</label><input id="pp-w" type="number" value="' + n.w + '"></div><div style="flex:1"><label>高</label><input id="pp-h" type="number" value="' + n.h + '"></div></div>');
+  h.push('<div id="pp-live"></div>');
+  h.push('<button class="btn btn-sm btn-outline-danger mt-2" id="pp-del">删除组件</button>');
+  p.innerHTML = h.join("");
+  $("pp-label").oninput = function(){ n.label = this.value; draw(); };
+  $("pp-w").oninput = function(){ n.w = Math.max(20, +this.value || n.w); if (S.logi && n.type === "conveyor") rebuildFlowLinks(); draw(); };
+  var numInput = function(id, key, min){
+    var el = $(id); if (!el) return;
+    el.oninput = function(){ var v = parseFloat(this.value); if (!isNaN(v) && v >= min) { n[key] = v; if (S.logi) rebuildFlowLinks(); draw(); } };
+  };
+  numInput("pp-agv-speed", "speed", 1); numInput("pp-agv-hand", "handling", 0);
+  numInput("pp-conv-speed", "speed", 0.1); numInput("pp-q-cap", "capacity", 1);
+  $("pp-h").oninput = function(){ n.h = Math.max(20, +this.value || n.h); draw(); };
+  $("pp-del").onclick = function(){ removeNode(n); };
+  var ks = $("pp-kind");
+  if (ks) ks.onchange = function(){ if (this.value) n.kind = this.value; else delete n.kind; draw(); };
+  var rs = $("pp-res");
+  if (rs) rs.onchange = function(){
+    n.resource = this.value;
+    if (n.resource && S.resources[n.resource]) n.label = S.resources[n.resource].label;
+    $("pp-label").value = n.label;
+    rebuildFlowLinks(); draw();
+  };
+  S.liveKey = null;
+}
+
+function updateLive(ev){
+  var n = S.selected, el = $("pp-live"); if (!el) return;
+  var rows = [];
+  if (n.resource && S.resources[n.resource]) {
+    var r = S.resources[n.resource], active = ev.busy[n.id] || [], waiting = ev.queues[n.id] || [];
+    var span = Math.max(1, (S.t - S.minT) / 1000), used = busySeconds(n.resource, S.t);
+    var total = 0; r.jobs.forEach(function(j){ total += (j.end - j.start) / 1000; });
+    rows.push(['状态', active.length ? '<span style="color:#15803d;font-weight:600">加工中</span>' : waiting.length ? '<span style="color:#b45309">等待中</span>' : '空闲']);
+    rows.push(['当前工单', active.length ? esc(active[0].label) : '-']);
+    rows.push(['等待', waiting.length + ' 单']);
+    rows.push(['已开动', fmtHours(used)]);
+    rows.push(['至今利用率', (S.t > S.minT ? (100 * used / span).toFixed(1) + '%' : '-')]);
+    rows.push(['计划工单', r.jobs.length + ' 单 / ' + fmtHours(total)]);
+    var key = n.id + "|" + Math.floor(S.t / 60000);
+    if (key === S.liveKey) return;
+    S.liveKey = key;
+    var list = r.jobs.map(function(j){
+      var cls = S.t >= j.end ? "done" : S.t >= j.start ? "on" : "";
+      return '<div class="' + cls + '">' + esc(fmtTime(j.start)) + ' → ' + esc(fmtTime(j.end).slice(-5)) + '<br>' + esc(j.label) + '</div>';
+    }).join("");
+    el.innerHTML = '<table>' + rows.map(function(x){ return '<tr><td>' + x[0] + '</td><td>' + x[1] + '</td></tr>'; }).join("") + '</table><div class="sim-joblist">' + list + '</div>';
+  } else if (n.type === "sink") {
+    el.innerHTML = '<table><tr><td>累计完工</td><td>' + ev.done + ' / ' + S.jobs.length + '</td></tr></table>';
+  } else if (n.type === "machine" || n.type === "operator") {
+    el.innerHTML = '<div style="color:#94a3b8;margin-top:8px">未绑定资源，仿真时保持空闲。</div>';
+  } else el.innerHTML = "";
+}
+
+function removeNode(n){
+  S.nodes = S.nodes.filter(function(x){ return x !== n; });
+  S.links = S.links.filter(function(l){ return l[0] !== n.id && l[1] !== n.id; });
+  if (S.selected === n) S.selected = null;
+  rebuildFlowLinks(); renderProps(); draw();
+}
+
+// ── Interaction ──
+function toWorld(ev){ var r = canvas.getBoundingClientRect(); return {x: (ev.clientX - r.left - S.view.x) / S.view.k, y: (ev.clientY - r.top - S.view.y) / S.view.k}; }
+function hit(p){
+  for (var i = S.nodes.length - 1; i >= 0; i--) { var n = S.nodes[i]; if (p.x >= n.x - 4 && p.x <= n.x + n.w + 4 && p.y >= n.y - 4 && p.y <= n.y + n.h + 4) return n; }
+  return null;
+}
+var drag = null;
+canvas.addEventListener("mousedown", function(e){
+  var p = toWorld(e), n = hit(p);
+  if (S.linkMode && n) {
+    if (!S.linkFrom) S.linkFrom = n;
+    else if (S.linkFrom !== n) { S.links.push([S.linkFrom.id, n.id]); S.linkFrom = null; if (S.logi) rebuildFlowLinks(); }
+    draw(); return;
+  }
+  if (n) { S.selected = n; drag = {node: n, dx: p.x - n.x, dy: p.y - n.y}; renderProps(); }
+  else { S.selected = null; drag = {pan: true, sx: e.clientX - S.view.x, sy: e.clientY - S.view.y}; renderProps(); }
+  draw();
+});
+window.addEventListener("mousemove", function(e){
+  if (!drag) return;
+  if (drag.pan) { S.view.x = e.clientX - drag.sx; S.view.y = e.clientY - drag.sy; }
+  else { var p = toWorld(e); drag.node.x = Math.round((p.x - drag.dx) / 10) * 10; drag.node.y = Math.round((p.y - drag.dy) / 10) * 10; }
+  if (!S.playing) draw();
+});
+window.addEventListener("mouseup", function(){
+  var moved = drag && drag.node; drag = null;
+  if (moved && S.logi) { rebuildFlowLinks(); draw(); }
+});
+canvas.addEventListener("mousemove", updateTooltip);
+canvas.addEventListener("mouseleave", function(){ var tip = $("sim-tip"); if (tip) tip.style.display = "none"; });
+canvas.addEventListener("dblclick", function(e){
+  var n = hit(toWorld(e)); if (!n) return;
+  var v = prompt("组件名称", n.label); if (v != null) { n.label = v; renderProps(); draw(); }
+});
+canvas.addEventListener("wheel", function(e){
+  e.preventDefault();
+  var r = canvas.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  var k = Math.min(4, Math.max(0.15, S.view.k * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
+  S.view.x = mx - (mx - S.view.x) * k / S.view.k; S.view.y = my - (my - S.view.y) * k / S.view.k; S.view.k = k;
+  if (!S.playing) draw();
+}, {passive: false});
+window.addEventListener("keydown", function(e){
+  if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if ((e.key === "Delete" || e.key === "Backspace") && S.selected) { removeNode(S.selected); e.preventDefault(); }
+  if (e.key === " " && S.jobs.length) { togglePlay(); e.preventDefault(); }
+  if (e.key === "Escape") { S.linkMode = false; S.linkFrom = null; $("sim-link").classList.remove("active"); draw(); }
+});
+
+renderMachineLibrary();
+renderPaletteThumbs();
+$("sim-mlib-head").addEventListener("click", function(e){
+  e.stopPropagation();
+  var c = $("sim-mlib").classList.toggle("collapsed");
+  $("sim-mlib-toggle").textContent = c ? "▸" : "▾";
+});
+document.querySelector(".sim-palette").addEventListener("dragstart", function(e){
+  var el = e.target.closest && e.target.closest("[data-type]"); if (!el) return;
+  e.dataTransfer.setData("text/sim-type", el.getAttribute("data-type"));
+  e.dataTransfer.setData("text/sim-kind", el.getAttribute("data-kind") || "");
+});
+canvas.addEventListener("dragover", function(e){ e.preventDefault(); });
+canvas.addEventListener("drop", function(e){
+  e.preventDefault();
+  var type = e.dataTransfer.getData("text/sim-type"); if (!TYPES[type]) return;
+  var kind = e.dataTransfer.getData("text/sim-kind");
+  var extra = kind && MACHINE_KINDS[kind] ? {kind: kind, label: MACHINE_KINDS[kind].label} : undefined;
+  var p = toWorld(e), t = TYPES[type];
+  var n = addNode(type, Math.round((p.x - t.w / 2) / 10) * 10, Math.round((p.y - t.h / 2) / 10) * 10, extra);
+  S.selected = n; $("sim-empty").style.display = "none";
+  rebuildFlowLinks(); renderProps(); draw();
+});
+
+// ── Playback ──
+function resetTime(){
+  S.t = S.minT; $("sim-slider").disabled = !(S.maxT > S.minT);
+  draw();
+}
+function togglePlay(){
+  if (!S.jobs.length) return;
+  S.playing = !S.playing;
+  if (S.playing && S.t >= S.maxT) S.t = S.minT;
+  $("sim-play").textContent = S.playing ? "⏸ 暂停" : "▶ 播放";
+  S.lastFrame = performance.now();
+  if (S.playing) requestAnimationFrame(tick);
+}
+function tick(now){
+  if (!S.playing) return;
+  var dt = (now - S.lastFrame) / 1000; S.lastFrame = now;
+  S.t += dt * S.speed * 1000;
+  if (S.t >= S.maxT + travelSec() * 1000) { S.t = S.maxT; togglePlay(); }
+  draw();
+  if (S.playing) requestAnimationFrame(tick);
+}
+$("sim-play").onclick = togglePlay;
+$("sim-reset").onclick = function(){ S.t = S.minT; draw(); };
+$("sim-speed").onchange = function(){ S.speed = +this.value; };
+$("sim-slider").addEventListener("input", function(){
+  S.dragSlider = true;
+  S.t = S.minT + (S.maxT - S.minT) * this.value / 1000; S.liveKey = null; draw();
+  S.dragSlider = false;
+});
+
+// ── Toolbar ──
+$("sim-load").onclick = loadSchedule;
+$("sim-with-person").onchange = function(){ if (S.jobs.length) { autoLayout(); fit(); } };
+$("sim-show-links").onchange = draw;
+if (!WS_ENABLED) $("sim-ws").style.display = "none";
+$("sim-ws-btn").onclick = function(e){
+  e.stopPropagation();
+  $("sim-ws").classList.toggle("open");
+};
+document.addEventListener("click", function(e){
+  var wrap = $("sim-ws");
+  if (wrap && !wrap.contains(e.target)) wrap.classList.remove("open");
+});
+$("sim-link").onclick = function(){ S.linkMode = !S.linkMode; S.linkFrom = null; this.classList.toggle("active", S.linkMode); draw(); };
+$("sim-chart-btn").onclick = function(){
+  var open = $("sim-chart-box").classList.toggle("open");
+  this.classList.toggle("active", open);
+  resize(); draw();
+};
+$("sim-bn").onclick = function(){ S.showBottleneck = !S.showBottleneck; S.bnKey = null; this.classList.toggle("active", S.showBottleneck); $("sim-bn-panel").classList.toggle("open", S.showBottleneck); draw(); };
+$("sim-fit").onclick = function(){ fit(); };
+$("sim-clear").onclick = function(){ if (!confirm("清空画布上的所有组件？")) return; S.nodes = []; S.links = []; S.selected = null; rebuildFlowLinks(); renderProps(); draw(); };
+
+function layoutJson(){ return JSON.stringify({version: 1, seq: S.seq, nodes: S.nodes, links: S.links, view: S.view, selectedWs: S.selectedWs || []}); }
+function applyLayout(obj){
+  if (!obj || !Array.isArray(obj.nodes)) throw new Error("文件不是仿真布局");
+  S.nodes = obj.nodes.filter(function(n){ return TYPES[n.type]; });
+  S.nodes.forEach(function(n){ if (n.type === "machine" && n.w === 100 && n.h === 66) { n.w = 120; n.h = 90; } if (n.type === "source" && n.label === "订单投放") n.label = "工单投放"; });
+  S.links = obj.links || []; S.seq = obj.seq || S.nodes.length + 1;
+  if (obj.view) S.view = obj.view;
+  S.nodes.forEach(function(n){ if (n.workshop === "其他") n.workshop = "未分工段"; if (n.type === "note" && /^其他（/.test(n.label)) n.label = n.label.replace(/^其他/, "未分工段"); });
+  if (!WS_ENABLED) S.nodes = S.nodes.filter(function(n){ return !(n.type === "note" && /（\d+台）$/.test(n.label)); });
+  if (WS_ENABLED && Array.isArray(obj.selectedWs)) S.selectedWs = obj.selectedWs.map(function(w){ return w === "其他" ? "未分工段" : w; });
+  if (!WS_ENABLED) S.selectedWs = [];
+  S.selected = null; rebuildFlowLinks(); renderProps();
+  $("sim-empty").style.display = S.nodes.length ? "none" : "flex";
+  draw();
+}
+$("sim-save").onclick = function(){ localStorage.setItem(STORE_KEY, layoutJson()); this.textContent = "已保存"; var b = this; setTimeout(function(){ b.textContent = "保存布局"; }, 1200); };
+$("sim-export").onclick = function(){
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([layoutJson()], {type: "application/json"}));
+  a.download = "仿真布局" + (PREFIX ? "_" + PREFIX.replace(/\//g, "") : "") + ".json"; a.click();
+};
+$("sim-import").onclick = function(){ $("sim-import-file").click(); };
+$("sim-import-file").onchange = function(){
+  var f = this.files[0]; if (!f) return;
+  f.text().then(function(txt){ applyLayout(JSON.parse(txt)); }).catch(function(e){ alert("导入失败：" + e.message); });
+  this.value = "";
+};
+
+function fit(){
+  if (!S.nodes.length) return;
+  var x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  S.nodes.forEach(function(n){ x1 = Math.min(x1, n.x - 60); y1 = Math.min(y1, n.y - 20); x2 = Math.max(x2, n.x + n.w + 20); y2 = Math.max(y2, n.y + n.h + 30); });
+  var W = box.clientWidth, H = box.clientHeight;
+  var k = Math.min(2, Math.max(0.15, Math.min(W / (x2 - x1), H / (y2 - y1))));
+  S.view = {k: k, x: (W - (x2 - x1) * k) / 2 - x1 * k, y: (H - (y2 - y1) * k) / 2 - y1 * k};
+  draw();
+}
+
+window.addEventListener("resize", function(){ resize(); draw(); });
+resize();
+try {
+  var saved = localStorage.getItem(STORE_KEY);
+  if (saved) applyLayout(JSON.parse(saved));
+} catch (e) { /* ignore broken saved layout */ }
+draw();
+// Saved layouts still need the schedule to animate; machines stay bound by resource id.
+if (S.nodes.length) {
+  fetch(DATA_URL, {credentials: "same-origin"}).then(function(r){ return r.ok ? r.json() : {rows: []}; }).then(function(data){
+    buildJobs(data.rows || []); rebuildFlowLinks(); resetTime();
+  }).catch(function(){});
+}
+})();
+</script>
+{% endblock %}

@@ -36,7 +36,7 @@ struct InventoryPolicyParams {
   double fixed_order_cost = 20.0;
   double holding_cost = 0.05;
   bool do_not_stock = false;
-  bool mrp = false;  // MRP safety-stock risk excludes distribution review gaps
+  bool mrp = false;  // Selects the solver that consumes the stock targets.
   double order_minimum = 0.0;
   double order_multiple = 0.0;
   double storage_capacity = 0.0;  // 0 means no configured physical limit

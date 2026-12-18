@@ -18,6 +18,10 @@ DOMAINS = {
         "page": "inventory",
         "confirm": "将生成/刷新库存计划。用户明确同意后请传 confirmed=true。",
     },
+    "distribution": {
+        "page": "distribution",
+        "confirm": "将生成/刷新供应链计划。用户明确同意后请传 confirmed=true。",
+    },
     "supply": {
         "page": "supply",
         "confirm": "将生成/刷新生产计划。用户明确同意后请传 confirmed=true。",
@@ -60,16 +64,28 @@ def get_results(client, scenario: str, operation: str) -> dict:
     return result
 
 
-def submit(client, scenario: str, operation: str, confirmed: bool = False) -> dict:
+def submit(
+    client,
+    scenario: str,
+    operation: str,
+    confirmed: bool = False,
+    solver: str | None = None,
+) -> dict:
     meta = _meta(operation)
     if not confirmed:
-        return {
+        payload = {
             "status": "confirmation_required",
             "message": meta["confirm"],
             "url": _url(scenario, operation),
         }
+        if solver:
+            payload["solver"] = solver
+        return payload
+    body = {}
+    if solver is not None and str(solver).strip():
+        body["solver"] = str(solver).strip()
     result = client.request_csrf(
-        "POST", _route(scenario, f"{operation}/submit/"), body={}
+        "POST", _route(scenario, f"{operation}/submit/"), body=body
     )
     if isinstance(result, dict):
         result["url"] = _url(scenario, operation)

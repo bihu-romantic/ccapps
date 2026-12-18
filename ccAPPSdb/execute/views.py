@@ -4074,6 +4074,17 @@ class GanttEmbed(PlanEdit):
     title = "Gantt Chart"
 
 
+@never_cache
+@staff_member_required
+def simulation(request):
+    """Layout canvas that replays the saved schedule (FlexSim-style)."""
+    return render(
+        request,
+        "execute/simulation.html",
+        {"title": _("仿真"), "active_tab": "simulation"},
+    )
+
+
 @staff_member_required
 def data_management(request):
     """Data import/export management page."""

@@ -15,7 +15,7 @@ urlpatterns = [
     re_path(r"^assistant/operations/$", business_operation),
     re_path(r"^assistant/operations/tasks/(?P<task_id>\d+)/$", business_operation),
     re_path(
-        r"^assistant/operations/(?P<operation>forecast|inventory|supply|schedule|quote)/(?P<action>inputs|results|submit)/$",
+        r"^assistant/operations/(?P<operation>forecast|inventory|distribution|supply|schedule|quote)/(?P<action>inputs|results|submit)/$",
         business_operation,
     ),
     re_path(r"^assistant/workspace/$", workspace.workspace),

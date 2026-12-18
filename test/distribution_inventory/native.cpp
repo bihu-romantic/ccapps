@@ -214,6 +214,18 @@ int main(int argc, char** argv) {
       check(p.levelsAt(Date("2026-11-19T00:00:00")).little_s >
             p.levelsAt(Date("2026-11-16T00:00:00")).little_s,
             "native targets follow unequal review intervals");
+      auto phased = policy();
+      phased.recalculate = true;phased.mean = 10;phased.deviation = 2;phased.cost = 10;
+      phased.profile[Date("2026-12-01T00:00:00")] = {20, 4};
+      phased.profile[Date("2027-01-01T00:00:00")] = {5, 1};
+      const auto base = phased.levelsAt(Date("2026-11-20T00:00:00"));
+      const auto peak = phased.levelsAt(Date("2026-12-15T00:00:00"));
+      const auto low = phased.levelsAt(Date("2027-03-01T00:00:00"));
+      close(base.ss, inventoryPolicyCalculate(10,2,phased.leadtime_days,10,phased.params,1).ss,
+            "before the profile the historical rate applies");
+      check(peak.ss > base.ss && low.ss < base.ss,"targets follow the forecast profile");
+      close(low.ss, inventoryPolicyCalculate(5,1,phased.leadtime_days,10,phased.params,1).ss,
+            "the last profile rate persists");
     } else if (name == "database_read") {
       const char* connection = std::getenv("CCAPPS_TEST_DB_CONNECTION");
       check(connection && *connection,"CCAPPS_TEST_DB_CONNECTION is required");
@@ -238,7 +250,10 @@ int main(int argc, char** argv) {
       auto mrp=inventoryPolicyCalculate(10,2,5,10,p,3);
       close(mrp.little_s,mrp.ss,"MRP lower bound contains no duplicated demand");
       close(mrp.big_s,mrp.ss+20,"MRP upper bound");
-      check(dist.ss>mrp.ss,"MRP does not duplicate review risk");
+      close(dist.ss,mrp.ss,"MRP and distribution protect the same review interval");
+      auto continuous=inventoryPolicyCalculate(10,2,5,10,p,0);
+      check(mrp.ss>continuous.ss,"MRP includes demand uncertainty during the review interval");
+      close(mrp.roq,continuous.roq,"review risk does not increase the order lot");
       p.mrp=false;p.roq_max_qty=-1;p.order_multiple=12;p.storage_capacity=130;
       auto constrained=inventoryPolicyCalculate(10,0,5,10,p,3);
       close(constrained.roq,120,"capacity clips economic lot to whole cases");
@@ -375,7 +390,7 @@ int main(int argc, char** argv) {
       } else if (name == "late_onorder") {
         close(planned("PO"),150,"dated deficit replenishes to safety plus batch despite late firm supply");
       } else if (name == "case_capacity") {
-        close(planned("PO"),108,"case multiple fits capacity without expected demand in target");
+        close(planned("PO"),96,"case multiple stays within S and capacity, still restoring s");
       } else if (name == "capacity_onorder") {
         close(planned("PO"),48,"capacity includes existing inbound stock and case rounding");
       } else if (name == "mrp_policy") close(planned("PO"),0,"MRP target must not trigger distribution s/S");

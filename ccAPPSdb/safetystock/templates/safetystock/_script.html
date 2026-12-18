@@ -53,17 +53,18 @@
     const days=r.balance||[];
     if(!days.length) return '';
     const W=1100,H=225,L=56,R=22,T=18,B=35;
-    const values=[r.onhand,...days.map(d=>d.ending)], ss=days[0].safety;
+    const values=[r.onhand,...days.map(d=>d.ending),...days.map(d=>d.safety)], ss=days[days.length-1].safety;
     const low=Math.min(0,ss,...values), high=Math.max(1,ss,...values)*1.12;
     const x=i=>L+(i+1)/days.length*(W-L-R);
     const y=v=>T+(high-v)/(high-low||1)*(H-T-B);
     let grid='';
     for(let i=0;i<=4;i++){const v=low+(high-low)*i/4;grid+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#edf0f4"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${num(v,0)}</text>`;}
     const line=`M ${L} ${y(r.onhand)}`+days.map((d,i)=>` H ${x(i)} V ${y(d.ending)}`).join('');
+    const safetyLine=`M ${L} ${y(days[0].safety)}`+days.map((d,i)=>` V ${y(d.safety)} H ${x(i)}`).join('');
     const dots=days.map((d,i)=>`<circle cx="${x(i)}" cy="${y(d.ending)}" r="3" fill="${d.short?'#c62828':'#4b8f77'}"><title>${esc(d.start)} 日末：${num(d.ending,2)}</title></circle>`).join('');
     const every=Math.max(1,Math.ceil(days.length/12));
     const labels=days.map((d,i)=>(i%every===0||i===days.length-1)?`<text x="${x(i)}" y="${H-10}" text-anchor="middle">${d.start.slice(5)}</text>`:'').join('');
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(r.item)}每日期末库存与安全库存">${grid}<path d="${line}" fill="none" stroke="#4b8f77" stroke-width="2"/>${dots}<line x1="${L}" x2="${W-R}" y1="${y(ss)}" y2="${y(ss)}" stroke="#d7a05b" stroke-dasharray="5 5"/><text x="${W-R-5}" y="${Math.max(12,y(ss)-6)}" text-anchor="end">安全库存 ${num(ss)}</text>${labels}</svg>`;
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(r.item)}每日期末库存与安全库存">${grid}<path d="${line}" fill="none" stroke="#4b8f77" stroke-width="2"/>${dots}<path d="${safetyLine}" fill="none" stroke="#d7a05b" stroke-dasharray="5 5"/><text x="${W-R-5}" y="${Math.max(12,y(ss)-6)}" text-anchor="end">安全库存 ${num(ss)}</text>${labels}</svg>`;
   }
   function flowText(confirmed, proposed,r,day,direction){
     const settled=Number(confirmed)||0,suggested=Number(proposed)||0;
@@ -171,7 +172,6 @@
     el('ip-selected-state').innerHTML=pill(r);
     el('ip-stock-bar').innerHTML=stockBar(r);
     const {review, little, big}=policyLevels(r);
-    el('ip-stock-note').textContent=r.assessed_inventory==null?'暂无预计库存数据。':`预计库存 ${num(r.assessed_inventory)} · 日期 ${r.assessed_date||'—'} · 安全库存 ${num(little)} · 目标 ${num(big)}。${r.protection_days?assessmentRange(r)+'，显示范围内最低值。':'MRP 按 currentdate 结存；计划缺口见库存状态。'}`;
     const stats=[['预计库存',r.assessed_inventory],['预计库存日期',r.assessed_date],['当前库存',r.onhand],['提前期末库存',r.projected],['日均需求',r.mean],['提前期',r.leadtime],['安全库存',little],['目标库存',big]];
     el('ip-detail-stats').innerHTML=stats.map(([label,v])=>`<div class="ip-stat"><label>${label}</label><strong>${typeof v==='number'?num(v):(v==null?'—':esc(v))}</strong></div>`).join('');
     const supply=r.supply==='purchase'?'采购':r.supply==='distribution'?'调拨':'—';

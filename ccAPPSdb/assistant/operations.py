@@ -41,6 +41,12 @@ OPERATIONS = {
         "env": "inventorypolicy",
         "upstream": ["forecast"],
     },
+    "distribution": {
+        "name": "生成供应链计划",
+        "page": "distribution",
+        "env": "supply",
+        "upstream": ["forecast", "inventory"],
+    },
     "supply": {
         "name": "生成供应计划",
         "page": "supply",
@@ -145,10 +151,10 @@ def submit(request, key, options=None):
     if options is not None and not isinstance(options, dict):
         raise ValueError("执行选项必须为对象")
     options = options or {}
-    if set(options) - {"plantype", "constraints"}:
+    if set(options) - {"plantype", "constraints", "solver"}:
         raise ValueError("包含不支持的执行选项")
-    if options and key not in ("supply", "schedule"):
-        raise ValueError("当前业务不使用计划类型和约束条件")
+    if options and key not in ("supply", "schedule", "distribution"):
+        raise ValueError("当前业务不使用计划类型、约束条件或求解器选项")
     plantype = str(options.get("plantype", "1"))
     if plantype not in ("1", "2"):
         raise ValueError("计划类型必须为约束计划或无约束计划")
@@ -158,19 +164,42 @@ def submit(request, key, options=None):
     constraint_value = ",".join(dict.fromkeys(constraints)) or "0"
     alias = request.database
     arguments = "--constraint=" + constraint_value + " --plantype=" + plantype + " --env=" + info["env"]
+    if key == "distribution":
+        raw_solver = options.get("solver")
+        if raw_solver is not None and str(raw_solver).strip():
+            solver = str(raw_solver).lower().strip()
+            if solver not in ("distribution", "mrp", "fas"):
+                raise ValueError("solver 必须为 distribution、mrp 或 fas")
+        else:
+            solver = "distribution"
+        arguments += " --solver=" + solver
     if key == "supply":
-        solver = Parameter.getValue("plan.solver", alias, "mrp").lower().strip()
-        if solver in ("cp", "ga"):
-            solver = Parameter.getValue(solver + ".baseline", alias, "mrp")
-        if solver == "heuristic":
-            solver = "mrp"
-        if solver not in ("mrp", "fas", "distribution"):
-            raise ValueError("plan.solver 必须配置为 mrp、fas 或 distribution")
+        raw_solver = options.get("solver")
+        if raw_solver is not None and str(raw_solver).strip():
+            solver = str(raw_solver).lower().strip()
+            if solver == "heuristic":
+                solver = "mrp"
+            if solver not in ("mrp", "fas", "distribution"):
+                raise ValueError("solver 必须为 mrp、fas 或 distribution")
+        else:
+            solver = Parameter.getValue("plan.solver", alias, "mrp").lower().strip()
+            if solver in ("cp", "ga"):
+                solver = Parameter.getValue(solver + ".baseline", alias, "mrp")
+            if solver == "heuristic":
+                solver = "mrp"
+            if solver not in ("mrp", "fas", "distribution"):
+                raise ValueError("plan.solver 必须配置为 mrp、fas 或 distribution")
         arguments += " --solver=" + solver
     if key == "schedule":
-        solver = Parameter.getValue("plan.scheduler", alias, "cp").lower().strip()
-        if solver not in ("cp", "ga"):
-            raise ValueError("plan.scheduler 必须配置为 cp 或 ga")
+        raw_solver = options.get("solver")
+        if raw_solver is not None and str(raw_solver).strip():
+            solver = str(raw_solver).lower().strip()
+            if solver not in ("cp", "ga"):
+                raise ValueError("solver 必须为 cp 或 ga")
+        else:
+            solver = Parameter.getValue("plan.scheduler", alias, "cp").lower().strip()
+            if solver not in ("cp", "ga"):
+                raise ValueError("plan.scheduler 必须配置为 cp 或 ga")
         arguments += " --solver=" + solver + " --schedule-only"
     with transaction.atomic(using=alias):
         from django.db import connections

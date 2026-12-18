@@ -1241,7 +1241,10 @@ class ResourceDetail(OperationPlanMixin):
         GridFieldLastModified("lastmodified", initially_hidden=True),
     )
 
-    if settings.ERP_CONNECTOR:
+    if settings.ERP_CONNECTOR and not settings.ERP_EXPORT_BUTTON:
+        # ERP is connected but its export action is hidden: show no action menu
+        actions = []
+    elif settings.ERP_CONNECTOR:
         actions = [
             {
                 "name": "erp_incr_export",

@@ -27,6 +27,24 @@
 
 namespace ccAPPS {
 
+// The requirement is raised from the minimum to the maximum. The supply
+// operation then rounds it up to its size multiple, which would overshoot the
+// maximum, so ask for the largest multiple within the maximum as long as it
+// still covers the deficit.
+static double upToMaximum(const Buffer* b, double delta, double minimum,
+                          double maximum) {
+  const double deficit = -delta;
+  delta -= maximum - minimum;
+  Operation* producer = b->getProducingOperation();
+  const double multiple = producer ? producer->getSizeMultiple() : 0.0;
+  if (multiple > ROUNDING_ERROR) {
+    const double down = floor(-delta / multiple + ROUNDING_ERROR) * multiple;
+    if (down + ROUNDING_ERROR >= max(deficit, producer->getSizeMinimum()))
+      return -down;
+  }
+  return delta;
+}
+
 /* @todo The flow quantity is handled at the wrong place. It needs to be
  * handled by the operation, since flows can exist on multiple suboperations
  * with different quantities. The buffer solve can't handle this, because
@@ -172,7 +190,7 @@ void SolverCreate::solve(const Buffer* b, void* v) {
 
       if (current_maximum > ROUNDING_ERROR && theDelta < -ROUNDING_ERROR &&
           current_maximum > current_minimum) {
-        theDelta -= current_maximum - current_minimum;
+        theDelta = upToMaximum(b, theDelta, current_minimum, current_maximum);
       }
 
       // Evaluate the situation at the last flowplan before the date change.
@@ -813,7 +831,7 @@ void SolverCreate::solveSafetyStock(const Buffer* b, void* v) {
       // Round up the requirement to the max level
       if (current_maximum > ROUNDING_ERROR && theDelta < -ROUNDING_ERROR &&
           current_maximum > current_minimum) {
-        theDelta -= current_maximum - current_minimum;
+        theDelta = upToMaximum(b, theDelta, current_minimum, current_maximum);
       }
 
       Duration repeat_early;

@@ -28,6 +28,7 @@ from .replenishment import (
     assignment_map,
     calendar_weekdays,
     review_gaps,
+    levels_on,
     review_interval_on,
 )
 from .models import InventoryResult, Segment, BusinessRule
@@ -432,6 +433,15 @@ def dashboard_data(database, results):
             requirements=requirements,
             use_forecast=use_forecast,
         )
+        target_days = result.details.get("mrp_target_days", 0)
+        if target_days > 0 or result.details.get("mean_profile"):
+            cache = {}
+            for offset, period in enumerate(balance["periods"]):
+                if target_days > 0:
+                    offset = min(offset, target_days - 1)
+                day = result.asof + timedelta(days=offset)
+                period["safety"] = levels_on(result, weekdays, day, cache)["ss"]
+                period["short"] = period["ending"] < period["safety"]
         cover = cover_days(
             onhand,
             forecast.get("forecast_plan") if use_forecast else [],

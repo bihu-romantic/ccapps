@@ -57,13 +57,13 @@ function undo() {
       <div class="col">
         <h1 class="d-inline" v-for="(model, index) in store.currentSequence" :key="model">
           <span v-if="index > 0">&nbsp;-&nbsp;</span>
-          <span v-if="model==='I'">{{ store.item.Name }}{{ store.item.Description ? " (" + store.item.Description + ")" : "" }}
+          <span v-if="model==='I'">{{ store.item.Name }}
           <a :href="'/' + database + '/detail/input/item/' + store.item.Name + '/'" onclick.stop=""><span class="fa fa-caret-right"></span></a>
         </span>
-          <span v-if="model==='L'">{{ store.location.Name }}{{ store.location.Description ? " (" + store.location.Description + ")" : ""}}
+          <span v-if="model==='L'">{{ store.location.Name }}
           <a :href="'/' + database + '/detail/input/location/' + store.location.Name + '/'" onclick.stop=""><span class="fa fa-caret-right"></span></a>
         </span>
-          <span v-if="model==='C'">{{ store.customer.Name }}{{ store.customer.Description ?  " (" + store.customer.Description + ")" : "" }}
+          <span v-if="model==='C'">{{ store.customer.Name }}
           <a :href="'/' + database + '/detail/input/customer/' + store.customer.Name + '/'" onclick.stop=""><span class="fa fa-caret-right"></span></a>
         </span>
         </h1>

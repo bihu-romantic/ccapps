@@ -5,6 +5,7 @@ GROUPS = {
     "quote": "智能报价",
     "forecast": "需求预测",
     "inventory": "库存管理",
+    "distribution": "供应链计划",
     "supply": "生产计划",
     "schedule": "排产调度",
 }
@@ -167,9 +168,11 @@ def parameter_group(name):
         return "schedule"
     if name == "plan.webservice":
         return "common"
+    if name.startswith("distribution."):
+        return "distribution"
     if (
         name.startswith(
-            ("plan.", "distribution.", "fas.", "mrp.", "WIP.", "COMPLETED.")
+            ("plan.", "fas.", "mrp.", "WIP.", "COMPLETED.")
         )
         or name == "allowsplits"
     ):
@@ -208,6 +211,11 @@ PARAMETER_SECTIONS = {
         ("计算日历与范围", ["inventoryplanning.plan_horizon_days", "inventoryplanning.calendar", "inventoryplanning.horizon_end", "inventoryplanning.horizon_start"]),
         ("订货与持有成本", ["inventoryplanning.fixed_order_cost", "inventoryplanning.holding_cost"]),
         ("诊断日志", ["inventoryplanning.loglevel"]),
+    ],
+    "distribution": [
+        ("短缺分配与供应路径", ["distribution.fair_share"]),
+        ("库存再平衡", ["distribution.rebalance", "distribution.rebalancing_part_cost_threshold", "distribution.rebalancing_total_cost_threshold"]),
+        ("已停用配置", ["distribution.rebalancing_burnout_threshold"]),
     ],
     "supply": [
         ("算法与计划日历", ["plan.solver", "plan.calendar"]),
@@ -249,7 +257,7 @@ def parameter_section_order(name):
         return "诊断与其他", 10900
     group = parameter_group(name)
     base = {"quote": 0, "forecast": 10000, "inventory": 20000,
-            "supply": 30000, "schedule": 40000, "common": 50000}[group]
+            "distribution": 25000, "supply": 30000, "schedule": 40000, "common": 50000}[group]
     for section_index, (section, keys) in enumerate(PARAMETER_SECTIONS.get(group, [])):
         if name in keys:
             return section, base + section_index * 100 + keys.index(name)

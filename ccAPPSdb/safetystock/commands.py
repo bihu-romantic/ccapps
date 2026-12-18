@@ -1,6 +1,6 @@
 """Safety stock from service level and historical demand variation.
 
-SS = Z * (daily demand standard deviation) * sqrt(lead time in days).
+SS = Z * (daily demand standard deviation) * sqrt(lead time + review interval).
 
 Days with no orders count as zero. The lead time is the shortest purchasing
 lead time of the item at that location, otherwise inventoryplanning.leadtime_days.
@@ -185,6 +185,9 @@ class CalculateSafetyStock(PlanTask):
             ccAPPS, "inventory_normal_quantile"
         ) else _z(service_level)
         current = getCurrentDate(database)
+        from .replenishment import review_intervals
+
+        intervals = review_intervals(database, current)
 
         with connections[database].cursor() as cursor:
             specific, generic = _lead_times(cursor)
@@ -210,9 +213,9 @@ class CalculateSafetyStock(PlanTask):
                       and coalesce(demand.status, 'open') not in ('canceled', 'quote')
                     group by demand.item_id, demand.location_id, demand.due::date
                 )
-                select buffer.item_id, buffer.location_id, coalesce(buffer.batch, ''),
+                select buffer.item_id, buffer.location_id,
                        avg(coalesce(sold.qty, 0)),
-                       stddev_samp(coalesce(sold.qty, 0))
+                       stddev_samp(coalesce(sold.qty, 0)), buffer.id
                 from buffer
                 cross join days
                 left join sold
@@ -220,14 +223,14 @@ class CalculateSafetyStock(PlanTask):
                  and sold.location_id = buffer.location_id
                  and sold.day = days.day
                 where coalesce(buffer.type, 'default') <> 'infinite'
-                group by buffer.item_id, buffer.location_id, coalesce(buffer.batch, '')
+                group by buffer.id, buffer.item_id, buffer.location_id
                 """,
                 [current, history_days],
             )
             rows = cursor.fetchall()
 
             updates = []
-            for item_id, location_id, batch, average, deviation in rows:
+            for item_id, location_id, average, deviation, buffer_id in rows:
                 average = float(average or 0)
                 deviation = float(deviation or 0)
                 leadtime = specific.get((item_id, location_id))
@@ -235,7 +238,8 @@ class CalculateSafetyStock(PlanTask):
                     leadtime = generic.get(item_id, default_leadtime)
                 if leadtime < 1:
                     leadtime = default_leadtime
-                safety = z * deviation * math.sqrt(leadtime)
+                review_days = intervals.get(buffer_id, (1,))[0]
+                safety = z * deviation * math.sqrt(leadtime + review_days)
                 floor = _cover(average, min_cover_days)
                 cap = _cover(average, max_cover_days)
                 if floor is not None:
@@ -247,15 +251,14 @@ class CalculateSafetyStock(PlanTask):
                 quantized = Decimal(str(safety)).quantize(
                     Decimal("0.0001"), rounding=ROUND_HALF_UP
                 )
-                updates.append((quantized, datetime.now(), item_id, location_id, batch))
+                updates.append((quantized, datetime.now(), buffer_id))
 
             if updates:
                 cursor.executemany(
                     """
                     update buffer
                     set minimum = %s, lastmodified = %s
-                    where item_id = %s and location_id = %s
-                      and coalesce(batch, '') = %s
+                    where id = %s
                     """,
                     updates,
                 )
@@ -270,7 +273,7 @@ class CalculateSafetyStock(PlanTask):
 
 @PlanTaskRegistry.register
 class ApplyReplenishmentCalendars(PlanTask):
-    description = "应用补货日历"
+    description = "应用补货日历和目标库存"
     # After buffers and routes are loaded, before the solver creates orders.
     sequence = 150
 
@@ -280,8 +283,9 @@ class ApplyReplenishmentCalendars(PlanTask):
 
     @classmethod
     def run(cls, database=DEFAULT_DB_ALIAS, **kwargs):
-        from .replenishment import apply_replenishment_calendars
+        from .replenishment import apply_inventory_targets, apply_replenishment_calendars
 
+        apply_inventory_targets(database)
         apply_replenishment_calendars(database)
 
 

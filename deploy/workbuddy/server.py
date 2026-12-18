@@ -31,6 +31,7 @@ _OPEN_BY_PROFILE = {
     "quote": "open_quote_workspace",
     "forecast": "open_forecast_workspace",
     "inventory": "open_inventory_workspace",
+    "distribution": "open_distribution_workspace",
     "supply": "open_supply_workspace",
     "schedule": "open_schedule_workspace",
 }
@@ -38,11 +39,12 @@ _AGENT_BY_PROFILE = {
     "quote": "quotation_agent",
     "forecast": "forecast_agent",
     "inventory": "inventory_agent",
+    "distribution": "distribution_agent",
     "supply": "supply_agent",
     "schedule": "schedule_agent",
 }
 
-_DOMAIN_LAYERED = ("forecast", "inventory", "supply", "schedule")
+_DOMAIN_LAYERED = ("forecast", "inventory", "distribution", "supply", "schedule")
 
 
 def _layered_instructions(profile: str) -> str:
@@ -88,8 +90,8 @@ def _instructions_for(profile: str | None) -> str:
         return _layered_instructions(profile)
     if profile == "overview":
         return (
-            "仅提供跨业务查询、任务进度和看板导航。不能提交任务、计价或确认报价。"
-            "用 open_business_dashboard 打开看板，未指定业务时默认打开总览。"
+            "仅提供跨业务查询、任务进度和业务总览导航。不能提交任务、计价或确认报价。"
+            "用 open_business_dashboard 只打开业务总览；各业务工作区由对应智能体打开。"
             "没有浏览器能力时展示 markdown_link，不声称已打开。"
         )
     if profile == "full":
@@ -200,7 +202,7 @@ def route(scenario, suffix=""):
 
 
 def feature(operation):
-    if operation not in ("forecast", "inventory", "supply", "schedule", "quote"):
+    if operation not in ("forecast", "inventory", "distribution", "supply", "schedule", "quote"):
         raise ValueError("未知业务功能")
     allowed_ops = profile_operations(os.environ.get("MCP_AGENT_PROFILE"))
     if allowed_ops is not None and operation not in allowed_ops:
@@ -215,16 +217,43 @@ def ensure_submit_allowed():
         )
 
 
+def overview_only() -> bool:
+    return _PROFILE == "overview"
+
+
+def strip_agent_links(result):
+    """Overview links only; each agent opens its own workspace."""
+    if isinstance(result, dict):
+        return {
+            key: strip_agent_links(value)
+            for key, value in result.items()
+            if key not in ("dashboard_url", "dashboards")
+        }
+    if isinstance(result, list):
+        return [strip_agent_links(value) for value in result]
+    return result
+
+
+def scoped_links(result):
+    result = public_links(result)
+    return strip_agent_links(result) if overview_only() else result
+
+
 @mcp.tool
 def list_business_operations(scenario: str = _DEFAULT_SCENARIO) -> dict:
-    """列出可访问的五类业务功能、上下游依赖和看板地址。"""
-    return public_links(client.request("GET", route(scenario)))
+    """列出可访问的五类业务功能和上下游依赖；总览只返回业务总览看板地址。"""
+    catalog = scoped_links(client.request("GET", route(scenario)))
+    if overview_only():
+        for row in catalog.get("operations", []):
+            row["open_tool"] = _OPEN_BY_PROFILE.get(row.get("key"))
+        catalog["dashboard_url"] = workspace_url(scenario, "overview")
+    return catalog
 
 
 @mcp.tool
 def get_operation_inputs(operation: str, scenario: str = _DEFAULT_SCENARIO) -> dict:
     """读取功能的当前输入及有权限访问的上游结果，不重算上游。"""
-    return public_links(
+    return scoped_links(
         client.request("GET", route(scenario, feature(operation) + "/inputs/"))
     )
 
@@ -248,9 +277,9 @@ def get_business_task(task_id: int, scenario: str = _DEFAULT_SCENARIO) -> dict:
 
 @mcp.tool
 def get_operation_results(operation: str, scenario: str = _DEFAULT_SCENARIO) -> dict:
-    """读取当前有效结果样本及看板相对地址；不是按任务保存的历史版本。"""
+    """读取当前有效结果样本；不是按任务保存的历史版本。"""
     result = client.request("GET", route(scenario, feature(operation) + "/results/"))
-    return public_links(result)
+    return scoped_links(result)
 
 
 def agent_overview(operation, scenario):
@@ -293,6 +322,15 @@ def inventory_agent(scenario: str = _DEFAULT_SCENARIO) -> dict:
     overview = agent_overview("inventory", scenario)
     overview["usage"] = _domain_usage("inventory")
     overview["url"] = workspace_url(scenario, "inventory", "inventory")
+    return overview
+
+
+@mcp.tool
+def distribution_agent(scenario: str = _DEFAULT_SCENARIO) -> dict:
+    """【供应链计划·概览】返回职责边界、推荐工具流和工作区入口。"""
+    overview = agent_overview("distribution", scenario)
+    overview["usage"] = _domain_usage("distribution")
+    overview["url"] = workspace_url(scenario, "distribution", "distribution")
     return overview
 
 
@@ -400,6 +438,43 @@ def get_inventory_task(task_id: int, scenario: str = _DEFAULT_SCENARIO) -> dict:
 
 
 @mcp.tool(annotations={"readOnlyHint": True})
+def open_distribution_workspace(page: str = "distribution", scenario: str = _DASHBOARD_SCENARIO) -> dict:
+    """【供应链计划·导航】打开供应链计划工作区（返回登录跳转链接）。默认进入配送订单页。"""
+    return domain_ops.open_workspace(scenario, "distribution", page)
+
+
+@mcp.tool
+def get_distribution_inputs(scenario: str = _DEFAULT_SCENARIO) -> dict:
+    """【供应链计划·查询】读取供应链计划输入与上游数据样本（只读，不执行计算）。"""
+    return public_links(domain_ops.get_inputs(client, scenario, "distribution"))
+
+
+@mcp.tool
+def get_distribution(scenario: str = _DEFAULT_SCENARIO) -> dict:
+    """【供应链计划·查询】读取当前有效供应链计划结果样本（只读，不执行计算）。"""
+    return public_links(domain_ops.get_results(client, scenario, "distribution"))
+
+
+@mcp.tool(annotations={"readOnlyHint": False, "destructiveHint": True})
+def submit_distribution(
+    scenario: str = _DEFAULT_SCENARIO,
+    confirmed: bool = False,
+    solver: str | None = None,
+) -> dict:
+    """【供应链计划·执行】生成/刷新供应链计划。须用户明确同意后传 confirmed=true。solver 可选：distribution、mrp、fas（不传默认 distribution）。"""
+    ensure_submit_allowed()
+    return public_links(
+        domain_ops.submit(client, scenario, "distribution", confirmed=confirmed, solver=solver)
+    )
+
+
+@mcp.tool
+def get_distribution_task(task_id: int, scenario: str = _DEFAULT_SCENARIO) -> dict:
+    """【供应链计划·进度】查询供应链计划相关后台任务状态。"""
+    return domain_ops.get_task(client, scenario, task_id)
+
+
+@mcp.tool(annotations={"readOnlyHint": True})
 def open_supply_workspace(page: str = "supply", scenario: str = _DASHBOARD_SCENARIO) -> dict:
     """【生产计划·导航】打开生产计划工作区。page 默认 supply。"""
     return domain_ops.open_workspace(scenario, "supply", page)
@@ -418,11 +493,15 @@ def get_supply(scenario: str = _DEFAULT_SCENARIO) -> dict:
 
 
 @mcp.tool(annotations={"readOnlyHint": False, "destructiveHint": True})
-def submit_supply(scenario: str = _DEFAULT_SCENARIO, confirmed: bool = False) -> dict:
-    """【生产计划·执行】生成/刷新生产计划。须用户明确同意后传 confirmed=true。"""
+def submit_supply(
+    scenario: str = _DEFAULT_SCENARIO,
+    confirmed: bool = False,
+    solver: str | None = None,
+) -> dict:
+    """【生产计划·执行】生成/刷新生产计划。须用户明确同意后传 confirmed=true。solver 可选：mrp、fas、distribution（不传则使用当前场景 plan.solver 配置）。"""
     ensure_submit_allowed()
     return public_links(
-        domain_ops.submit(client, scenario, "supply", confirmed=confirmed)
+        domain_ops.submit(client, scenario, "supply", confirmed=confirmed, solver=solver)
     )
 
 
@@ -453,11 +532,15 @@ def get_schedule(scenario: str = _DEFAULT_SCENARIO) -> dict:
 
 
 @mcp.tool(annotations={"readOnlyHint": False, "destructiveHint": True})
-def submit_schedule(scenario: str = _DEFAULT_SCENARIO, confirmed: bool = False) -> dict:
-    """【排产·执行】生成/刷新排产计划。须用户明确同意后传 confirmed=true。"""
+def submit_schedule(
+    scenario: str = _DEFAULT_SCENARIO,
+    confirmed: bool = False,
+    solver: str | None = None,
+) -> dict:
+    """【排产·执行】生成/刷新排产计划。须用户明确同意后传 confirmed=true。solver 可选：cp、ga（不传则使用当前场景 plan.scheduler 配置）。"""
     ensure_submit_allowed()
     return public_links(
-        domain_ops.submit(client, scenario, "schedule", confirmed=confirmed)
+        domain_ops.submit(client, scenario, "schedule", confirmed=confirmed, solver=solver)
     )
 
 
@@ -521,10 +604,13 @@ def get_quote_task(task_id: int, scenario: str = _DEFAULT_SCENARIO) -> dict:
 def open_business_dashboard(
     operation: str = "overview", dashboard: str = "", scenario: str = _DASHBOARD_SCENARIO
 ) -> dict:
-    """【总览·导航】默认打开业务总览，指定 operation 可打开对应业务工作区。"""
+    """【总览·导航】打开业务总览；综合业务可指定 operation 打开对应业务工作区。"""
     if operation == "overview":
         payload = open_workspace_payload(scenario, operation, dashboard)
         return {**payload, "operation": operation, "dashboard": "业务总览"}
+    if overview_only():
+        open_tool = _OPEN_BY_PROFILE.get(operation, "对应智能体的 open_*_workspace")
+        raise ValueError(f"总览只能打开业务总览；请由对应智能体调用 {open_tool} 打开")
     op = feature(operation)
     if op == "quote":
         return quote_tools.open_quote_workspace_payload(scenario, dashboard or "quotation")

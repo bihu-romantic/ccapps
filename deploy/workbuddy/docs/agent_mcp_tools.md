@@ -30,7 +30,7 @@
 | 智能报价 | `quote` / `quotation` |
 | 总览 | `overview` / `home` |
 
-`open_business_dashboard` 默认打开总览，指定 operation 时打开相应工作区。六个导航工具默认使用 `MCP_DASHBOARD_SCENARIO`（缺省为 `scenario2`），可传 scenario 覆盖。只有非默认子页面才附加 page 参数。查询和执行使用 `DEFAULT_SCENARIO`，需要与看板一致时请显式传入同一场景。
+总览（`overview`）只返回和打开业务总览：`list_business_operations`、`get_operation_*` 不含各业务看板地址，`open_business_dashboard` 只接受 `operation="overview"`；各业务工作区由对应智能体的 `open_*_workspace` 打开。综合业务（`full`）的 `open_business_dashboard` 仍可按 operation 打开相应工作区。六个导航工具默认使用 `MCP_DASHBOARD_SCENARIO`（缺省为 `scenario2`），可传 scenario 覆盖。只有非默认子页面才附加 page 参数。查询和执行使用 `DEFAULT_SCENARIO`，需要与看板一致时请显式传入同一场景。
 
 ---
 
