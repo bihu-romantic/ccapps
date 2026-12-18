@@ -556108,5 +556108,14 @@
       "value": "30",
       "description": "自动判断中每个检查区间的天数，范围1至3650。例如覆盖90天、每30天检查一次，则三个区间都需满足订单量比例。末尾不足一个区间时按实际天数计算。"
     }
+  },
+  {
+    "model": "common.parameter",
+    "pk": "assistant.workspace.enabled_features",
+    "fields": {
+      "source": null,
+      "value": "[\"forecast\", \"inventory\", \"distribution\"]",
+      "description": "分销案例启用需求预测、库存管理和供应链计划。"
+    }
   }
 ]
