@@ -26,7 +26,7 @@
 | 资源 | 最低（联调/演示） | 推荐（日常计划） |
 |---|---|---|
 | CPU | 4 vCPU | 8 vCPU |
-| 内存 | 8 GB | 16 GB |
+| 内存 | 4 GB | 6 GB |
 | 系统盘 | 40 GB SSD | 100 GB SSD |
 | 数据盘 | 20 GB（库与日志） | 100 GB+（视场景数据量） |
 | 网络 | 可访问镜像仓库与 HTTPS 反代 | 同左；MCP/Web 分端口或同域反代 |
@@ -44,7 +44,8 @@
 约束提示：
 
 - 数据库默认 `max_connections=40`；连接打满会出现 `sorry, too many clients already`，可用 MCP 工具 `cleanup_db_resources` 清理。
-- Worker 跑 MRP/FAS 时 CPU/内存会脉冲升高，推荐规格更稳妥。
+- Worker 跑 MRP/FAS 时 CPU/内存会脉冲升高，compose 中已为各服务设置 `mem_limit`（db 1g、app 1g、worker 2g、mcp 512m，合计约 4.5g）。
+- 实测 175 上 aidt 实例空闲时各容器占用约 80–120 MB，内存上限主要用于兜底求解器的峰值。
 - 不建议在无容器运行时的 Windows 本机直接跑全栈；可用 WSL2 + Docker，但生产请用 Linux 服务器。
 
 ---
