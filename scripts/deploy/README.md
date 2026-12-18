@@ -6,13 +6,13 @@
 |------|------|------------|-----------|
 | `build_app.sh` | `ccapps-schedule:slim` | ccapps-app(8010→8001) | 仓库根 / `deploy/docker/Dockerfile.slim` |
 | `build_mcp.sh` | `ccapps-mcp:latest` | ccapps-mcp(9001→9000) | `deploy/mcp/`(17 工具) |
-| `build_mcp_aidt.sh` | `ccapps-mcp-aidt:latest` | aidt_ccappss_mrp_mcp(9005→9000) | `deploy/mcp-aidt/`(12 工具) |
+| `build_mcp_ccbot.sh` | `ccapps-mcp-ccbot:latest` | ccbot_ccappss_mrp_mcp(9005→9000) | `deploy/mcp-ccbot/`(12 工具) |
 | `build_mcp_fjsp.sh` | `ccapps-mcp-fjsp:latest` | ccapps-mcp-fjsp(9006→9000) | `deploy/mcp-fjsp/`(6 工具,描述文件驱动) |
 
 ```bash
 ./scripts/deploy/build_app.sh          # ccapps-schedule:slim(ccapps-app/8010；本机无 docker 时自动到 175 构建)
 ./scripts/deploy/build_mcp.sh          # ccapps-mcp:latest(9001)
-./scripts/deploy/build_mcp_aidt.sh     # ccapps-mcp-aidt:latest(9005,独立 tag)
+./scripts/deploy/build_mcp_ccbot.sh     # ccapps-mcp-ccbot:latest(9005,独立 tag)
 ./scripts/deploy/build_mcp_fjsp.sh     # ccapps-mcp-fjsp:latest(9006,本机无 docker 时自动到 175 构建)
 ```
 
@@ -74,7 +74,7 @@ argv:
 
 
 ## 要点
-- **9005 独立镜像**:`ccapps-mcp-aidt:latest`,与 9001 的 `ccapps-mcp:latest` 分开,互不覆盖。
+- **9005 独立镜像**:`ccapps-mcp-ccbot:latest`,与 9001 的 `ccapps-mcp:latest` 分开,互不覆盖。
 - **只构建不上传**:需要上传到 mc 时手动执行:
   `docker save <镜像> | gzip | ssh mc 'gunzip | docker load'`
   (mc sshd 不稳,大镜像建议先 `docker save|gzip > x.tar.gz` 再 rsync 断点续传)

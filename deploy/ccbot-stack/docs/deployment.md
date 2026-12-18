@@ -1,21 +1,21 @@
-# AIDT 服务：硬件要求、依赖安装与部署
+# CCBOT 服务：硬件要求、依赖安装与部署
 
 ## 1. 汇总表
 
 | 项 | 内容 |
 |---|---|
-| 服务名称 | AIDT ccAPPS 全栈（Web + Worker + PostGIS + MRP MCP） |
+| 服务名称 | CCBOT ccAPPS 全栈（Web + Worker + PostGIS + MRP MCP） |
 | Git 地址 | https://github.com/bihu-romantic/ccapps |
 | SSH 克隆 | `git@github.com:bihu-romantic/ccapps.git` |
-| 稳定 Release 分支 | `release-aidt` |
-| 代码目录 | `deploy/aidt-stack/` |
+| 稳定 Release 分支 | `release` |
+| 代码目录 | `deploy/ccbot-stack/` |
 | 开发分支 | `fc_aps`（业务开发）/ `main` |
-| MCP 镜像 | `ghcr.io/bihu-romantic/ccapps-mcp-aidt` |
-| App / Worker 镜像 | `ghcr.io/bihu-romantic/ccapps-aidt-app` / `ccapps-aidt-worker`（需 Promote 工作流提升） |
+| MCP 镜像 | `ghcr.io/bihu-romantic/ccapps-mcp-ccbot` |
+| App / Worker 镜像 | `ghcr.io/bihu-romantic/ccapps-ccbot-app` / `ccapps-ccbot-worker`（需 Promote 工作流提升） |
 | 默认业务端口 | Web `8011`，MCP `9005` |
-| 对照环境 | 175：`aidt_ccapps_*` / `aidt_ccappss_mrp_mcp` |
+| 对照环境 | 175：`ccbot_ccapps_*` / `ccbot_ccappss_mrp_mcp` |
 
-发版与部署一律以 **`release-aidt`** 分支为准；编排与 MCP 位于 `deploy/aidt-stack/`。
+发版与部署一律以 **`release`** 分支为准；编排与 MCP 位于 `deploy/ccbot-stack/`。
 
 ---
 
@@ -36,8 +36,8 @@
 
 | 组件 | 约占用 |
 |---|---|
-| `ccapps-aidt:app` / worker | ~1.1 GB / 镜像 |
-| `ccapps-mcp-aidt` | ~225 MB |
+| `ccapps-ccbot:app` / worker | ~1.1 GB / 镜像 |
+| `ccapps-mcp-ccbot` | ~225 MB |
 | `postgis/postgis:18-3.6-alpine` | ~500 MB |
 | 运行中库数据（参考 175） | 约 1–数 GB 起 |
 
@@ -70,9 +70,9 @@ echo "$GHCR_TOKEN" | docker login ghcr.io -u <github-user> --password-stdin
 ```bash
 git clone git@github.com:bihu-romantic/ccapps.git
 cd ccapps
-git checkout release-aidt
-git pull --ff-only origin release-aidt
-# 编排与 MCP 在 deploy/aidt-stack/
+git checkout release
+git pull --ff-only origin release
+# 编排与 MCP 在 deploy/ccbot-stack/
 
 cp .env.example .env
 # 必填：POSTGRES_PASSWORD、DJANGO_SECRET_KEY、CCAPPS_API_TOKEN
@@ -84,19 +84,19 @@ cp .env.example .env
 | 镜像 | 来源 |
 |---|---|
 | `postgis/postgis:18-3.6-alpine` | Docker Hub |
-| `ccapps-mcp-aidt:latest` | 本仓 CI 构建，或 `compose` 本地 `build: ../mcp-aidt` |
-| `ccapps-aidt:app` / `worker` | 主仓/跳板机已有镜像，经 **Promote app image** 推到 GHCR 后拉取 |
+| `ccapps-mcp-ccbot:latest` | 本仓 CI 构建，或 `compose` 本地 `build: ../mcp-ccbot` |
+| `ccapps-ccbot:app` / `worker` | 主仓/跳板机已有镜像，经 **Promote app image** 推到 GHCR 后拉取 |
 
 `.env` 中可写：
 
 ```bash
-CCAPPS_IMAGE=ghcr.io/bihu-romantic/ccapps-aidt-app:latest
-CCAPPS_WORKER_IMAGE=ghcr.io/bihu-romantic/ccapps-aidt-worker:latest
+CCAPPS_IMAGE=ghcr.io/bihu-romantic/ccapps-ccbot-app:latest
+CCAPPS_WORKER_IMAGE=ghcr.io/bihu-romantic/ccapps-ccbot-worker:latest
 ```
 
 ### 3.4 MCP Python 依赖（仅本地调试 MCP 时）
 
-见 [`mcp-aidt/requirements.txt`](../mcp-aidt/requirements.txt)：`fastmcp[server]`、`httpx`。容器构建时自动安装，主机一般不必单独装。
+见 [`mcp-ccbot/requirements.txt`](../mcp-ccbot/requirements.txt)：`fastmcp[server]`、`httpx`。容器构建时自动安装，主机一般不必单独装。
 
 ---
 
@@ -114,10 +114,10 @@ docker compose --env-file ../.env ps
 
 | 服务 | 容器名 | 宿主机端口 |
 |---|---|---|
-| db | `aidt_ccapps_db` | 不映射（仅 `aidt-net`） |
-| app | `aidt_ccapps_app` | `8011→8001` |
-| worker | `aidt_ccapps_worker_scenario1` | 无 |
-| mrp_mcp | `aidt_ccappss_mrp_mcp` | `9005→9000` |
+| db | `ccbot_ccapps_db` | 不映射（仅 `ccbot-net`） |
+| app | `ccbot_ccapps_app` | `8011→8001` |
+| worker | `ccbot_ccapps_worker_scenario1` | 无 |
+| mrp_mcp | `ccbot_ccappss_mrp_mcp` | `9005→9000` |
 
 ### 4.2 HTTPS 反代（可选）
 
@@ -131,7 +131,7 @@ curl -sS -o /dev/null -w "mcp %{http_code}\n" \
   -H "Authorization: Bearer $MCP_AUTH_TOKEN" \
   -H "Accept: application/json, text/event-stream" \
   http://127.0.0.1:9005/mcp
-docker logs aidt_ccapps_worker_scenario1 --tail 80
+docker logs ccbot_ccapps_worker_scenario1 --tail 80
 ```
 
 客户端 MCP 配置：
@@ -148,16 +148,16 @@ docker logs aidt_ccapps_worker_scenario1 --tail 80
 ### 4.4 升级（跟 `release`）
 
 ```bash
-cd /path/to/ccapps-aidt
+cd /path/to/ccapps-ccbot
 git fetch origin
-git checkout release-aidt
-git pull --ff-only origin release-aidt
+git checkout release
+git pull --ff-only origin release
 cd compose
 docker compose --env-file ../.env pull
 docker compose --env-file ../.env up -d --build
 ```
 
-GitHub Actions 中 **Deploy (placeholder)** 在配置 `DEPLOY_*` secrets 且 `enable_deploy=true` 后，会检出 `release-aidt` 再执行同等 compose 升级；当前阶段默认不开启。
+GitHub Actions 中 **Deploy (placeholder)** 在配置 `DEPLOY_*` secrets 且 `enable_deploy=true` 后，会检出 `release` 再执行同等 compose 升级；当前阶段默认不开启。
 
 ### 4.5 回滚
 
@@ -165,7 +165,7 @@ GitHub Actions 中 **Deploy (placeholder)** 在配置 `DEPLOY_*` secrets 且 `en
 git checkout <previous-release-sha>
 cd compose && docker compose --env-file ../.env up -d
 # 或指定旧镜像 tag：
-# CCAPPS_IMAGE=ghcr.io/.../ccapps-aidt-app:<old> docker compose up -d
+# CCAPPS_IMAGE=ghcr.io/.../ccapps-ccbot-app:<old> docker compose up -d
 ```
 
 ---
@@ -174,8 +174,8 @@ cd compose && docker compose --env-file ../.env up -d
 
 | Workflow | 触发 | 说明 |
 |---|---|---|
-| Build MCP image | `push`/`PR`（`mcp-aidt/**`）或手动 | 推送 `ghcr.io/.../ccapps-mcp-aidt` |
+| Build MCP image | `push`/`PR`（`mcp-ccbot/**`）或手动 | 推送 `ghcr.io/.../ccapps-mcp-ccbot` |
 | Promote app image | 手动 | 将已有 app/worker 镜像提升到 GHCR（不编引擎） |
 | Deploy (placeholder) | 手动 | 默认不部署；需显式 `enable_deploy=true` |
 
-稳定产物以 **`release-aidt` 分支** 构建的镜像与编排为准。
+稳定产物以 **`release` 分支** 构建的镜像与编排为准。

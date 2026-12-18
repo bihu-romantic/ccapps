@@ -1,5 +1,5 @@
-# AIDT 全栈：DB + ccAPPS Web + scenario1 worker + MRP MCP
-# 对照 175：aidt_ccapps_db / aidt_ccapps_app / aidt_ccapps_worker_scenario1 / aidt_ccappss_mrp_mcp
+# CCBOT 全栈：DB + ccAPPS Web + scenario1 worker + MRP MCP
+# 对照 175：ccbot_ccapps_db / ccbot_ccapps_app / ccbot_ccapps_worker_scenario1 / ccbot_ccappss_mrp_mcp
 #
 # 用法（在仓库根目录）：
 #   git checkout release
@@ -7,12 +7,12 @@
 #   cd compose && docker compose --env-file ../.env up -d --build
 # 详见 docs/deployment.md
 
-name: aidt-ccapps
+name: ccbot-ccapps
 
 services:
   db:
     image: postgis/postgis:18-3.6-alpine
-    container_name: aidt_ccapps_db
+    container_name: ccbot_ccapps_db
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-ccapps}
@@ -27,8 +27,8 @@ services:
       - -c
       - work_mem=2MB
     volumes:
-      - ${AIDT_PGDATA:-../data/pgdata}:/var/lib/postgresql/data
-    networks: [aidt-net]
+      - ${CCBOT_PGDATA:-../data/pgdata}:/var/lib/postgresql/data
+    networks: [ccbot-net]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ccapps} -d ${POSTGRES_DB:-ccapps}"]
       interval: 5s
@@ -36,8 +36,8 @@ services:
       retries: 30
 
   app:
-    image: ${CCAPPS_IMAGE:-ccapps-aidt:app}
-    container_name: aidt_ccapps_app
+    image: ${CCAPPS_IMAGE:-ccapps-ccbot:app}
+    container_name: ccbot_ccapps_app
     restart: unless-stopped
     depends_on:
       db:
@@ -64,14 +64,14 @@ services:
     volumes:
       # 175 实际把宿主 ccAPPSdb 覆盖进容器；需要热更新 Python 业务代码时再挂
       # - ./overlays/ccAPPSdb:/app/ccAPPSdb
-      - aidt_logs:/var/lib/ccapps/logs
-      - aidt_static:/var/lib/ccapps/static
-      - aidt_config:/app/config
-    networks: [aidt-net]
+      - ccbot_logs:/var/lib/ccapps/logs
+      - ccbot_static:/var/lib/ccapps/static
+      - ccbot_config:/app/config
+    networks: [ccbot-net]
 
   worker_scenario1:
-    image: ${CCAPPS_WORKER_IMAGE:-${CCAPPS_IMAGE:-ccapps-aidt:app}}
-    container_name: aidt_ccapps_worker_scenario1
+    image: ${CCAPPS_WORKER_IMAGE:-${CCAPPS_IMAGE:-ccapps-ccbot:app}}
+    container_name: ccbot_ccapps_worker_scenario1
     restart: unless-stopped
     depends_on:
       db:
@@ -96,14 +96,14 @@ services:
       CCAPPS_APP: /app
     volumes:
       # - ./overlays/ccAPPSdb:/app/ccAPPSdb
-      - aidt_logs:/var/lib/ccapps/logs
-      - aidt_config:/app/config
-    networks: [aidt-net]
+      - ccbot_logs:/var/lib/ccapps/logs
+      - ccbot_config:/app/config
+    networks: [ccbot-net]
 
   mrp_mcp:
-    build: ../mcp-aidt
-    image: ccapps-mcp-aidt:latest
-    container_name: aidt_ccappss_mrp_mcp
+    build: ../mcp-ccbot
+    image: ccapps-mcp-ccbot:latest
+    container_name: ccbot_ccappss_mrp_mcp
     restart: unless-stopped
     depends_on:
       - app
@@ -116,13 +116,13 @@ services:
       MCP_AUTH_TOKEN: ${MCP_AUTH_TOKEN:-}
       MCP_HOST: 0.0.0.0
       MCP_PORT: 9000
-    networks: [aidt-net]
+    networks: [ccbot-net]
 
 networks:
-  aidt-net:
-    name: aidt-net
+  ccbot-net:
+    name: ccbot-net
 
 volumes:
-  aidt_logs:
-  aidt_static:
-  aidt_config:
+  ccbot_logs:
+  ccbot_static:
+  ccbot_config:

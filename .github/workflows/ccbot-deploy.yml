@@ -62,12 +62,12 @@ jobs:
           script: |
             set -euo pipefail
             DEPLOY_PATH='${{ secrets.DEPLOY_PATH }}'
-            if [ -z "$DEPLOY_PATH" ]; then DEPLOY_PATH="$HOME/ccapps-aidt"; fi
+            if [ -z "$DEPLOY_PATH" ]; then DEPLOY_PATH="$HOME/ccapps-ccbot"; fi
             cd "$DEPLOY_PATH"
             git fetch origin
-            git checkout release-aidt
-            git pull --ff-only origin release-aidt
-            cd deploy/aidt-stack/compose
+            git checkout release
+            git pull --ff-only origin release
+            cd deploy/ccbot-stack/compose
             docker compose --env-file ../.env pull || true
             docker compose --env-file ../.env up -d --build
             docker compose --env-file ../.env ps

@@ -1,18 +1,18 @@
 name: Promote app image
 
-# 不从零编译引擎。把本机/跳板机上已有的 ccapps-aidt:app|worker
+# 不从零编译引擎。把本机/跳板机上已有的 ccapps-ccbot:app|worker
 # （或任意源镜像）提升到 GHCR，供 compose 拉取。
 on:
   workflow_dispatch:
     inputs:
       app_source:
-        description: "Source image for app (e.g. ccapps-aidt:app)"
+        description: "Source image for app (e.g. ccapps-ccbot:app)"
         required: true
-        default: "ccapps-aidt:app"
+        default: "ccapps-ccbot:app"
       worker_source:
-        description: "Source image for worker (e.g. ccapps-aidt:worker)"
+        description: "Source image for worker (e.g. ccapps-ccbot:worker)"
         required: true
-        default: "ccapps-aidt:worker"
+        default: "ccapps-ccbot:worker"
       tag:
         description: "Destination tag on GHCR"
         required: true
@@ -43,10 +43,10 @@ jobs:
         run: |
           OWNER="${{ steps.owner.outputs.name }}"
           TAG="${{ inputs.tag }}"
-          echo "app_dest=ghcr.io/${OWNER}/ccapps-aidt-app:${TAG}" >> "$GITHUB_OUTPUT"
-          echo "worker_dest=ghcr.io/${OWNER}/ccapps-aidt-worker:${TAG}" >> "$GITHUB_OUTPUT"
-          echo "Promote ${{ inputs.app_source }} -> ghcr.io/${OWNER}/ccapps-aidt-app:${TAG}"
-          echo "Promote ${{ inputs.worker_source }} -> ghcr.io/${OWNER}/ccapps-aidt-worker:${TAG}"
+          echo "app_dest=ghcr.io/${OWNER}/ccapps-ccbot-app:${TAG}" >> "$GITHUB_OUTPUT"
+          echo "worker_dest=ghcr.io/${OWNER}/ccapps-ccbot-worker:${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Promote ${{ inputs.app_source }} -> ghcr.io/${OWNER}/ccapps-ccbot-app:${TAG}"
+          echo "Promote ${{ inputs.worker_source }} -> ghcr.io/${OWNER}/ccapps-ccbot-worker:${TAG}"
           echo "dry_run=${{ inputs.dry_run }}"
 
       - name: Skip push on dry_run
