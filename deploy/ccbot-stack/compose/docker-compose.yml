@@ -35,7 +35,7 @@ services:
       retries: 30
 
   app:
-    image: ${CCAPPS_IMAGE:-ccapps-aidt:app}
+    image: ${CCAPPS_IMAGE:-ccapps-ccbot:latest}
     container_name: ccbot_ccapps_app
     restart: unless-stopped
     mem_limit: 1g
@@ -74,7 +74,7 @@ services:
     networks: [ccbot-net]
 
   app_admin:
-    image: ${CCAPPS_IMAGE:-ccapps-aidt:app}
+    image: ${CCAPPS_IMAGE:-ccapps-ccbot:latest}
     container_name: ccbot_ccapps_admin
     restart: unless-stopped
     mem_limit: 1g
@@ -115,7 +115,7 @@ services:
     networks: [ccbot-net]
 
   worker_scenario2:
-    image: ${CCAPPS_WORKER_IMAGE:-${CCAPPS_IMAGE:-ccapps-aidt:app}}
+    image: ${CCAPPS_WORKER_IMAGE:-${CCAPPS_IMAGE:-ccapps-ccbot:latest}}
     container_name: ccbot_ccapps_worker_scenario2
     restart: unless-stopped
     mem_limit: 2g
@@ -149,7 +149,7 @@ services:
     networks: [ccbot-net]
 
   worker_scenario3:
-    image: ${CCAPPS_WORKER_IMAGE:-${CCAPPS_IMAGE:-ccapps-aidt:app}}
+    image: ${CCAPPS_WORKER_IMAGE:-${CCAPPS_IMAGE:-ccapps-ccbot:latest}}
     container_name: ccbot_ccapps_worker_scenario3
     restart: unless-stopped
     mem_limit: 2g
@@ -183,7 +183,7 @@ services:
     networks: [ccbot-net]
 
   worker_scenario4:
-    image: ${CCAPPS_WORKER_IMAGE:-${CCAPPS_IMAGE:-ccapps-aidt:app}}
+    image: ${CCAPPS_WORKER_IMAGE:-${CCAPPS_IMAGE:-ccapps-ccbot:latest}}
     container_name: ccbot_ccapps_worker_scenario4
     restart: unless-stopped
     mem_limit: 2g
@@ -217,7 +217,7 @@ services:
     networks: [ccbot-net]
 
   worker_scenario5:
-    image: ${CCAPPS_WORKER_IMAGE:-${CCAPPS_IMAGE:-ccapps-aidt:app}}
+    image: ${CCAPPS_WORKER_IMAGE:-${CCAPPS_IMAGE:-ccapps-ccbot:latest}}
     container_name: ccbot_ccapps_worker_scenario5
     restart: unless-stopped
     mem_limit: 2g

@@ -9,12 +9,12 @@ name: ccbot-mcp
 
 services:
   mcp_overview:
-    image: ${CCBOT_MCP_IMAGE:-ccapps-mcp:latest}
+    image: ${CCBOT_MCP_IMAGE:-ccapps-ccbot:latest}
     container_name: ccbot_mcp_9011
     entrypoint: ["bash", "/srv/deploy/workbuddy/run.sh", "--port", "9011", "--profile", "overview"]
     environment:
       CCAPPS_MCP_ENV_FILE: /srv/mcp.env
-      MCP_PYTHON: python
+      MCP_PYTHON: /opt/mcp-venv/bin/python
     volumes:
       - ${CCBOT_REPO_DIR:-../../..}/deploy/workbuddy:/srv/deploy/workbuddy:ro
       - ${CCBOT_REPO_DIR:-../../..}/deploy/mcp:/srv/deploy/mcp:ro
@@ -26,12 +26,12 @@ services:
     networks: [ccbot]
 
   mcp_quote:
-    image: ${CCBOT_MCP_IMAGE:-ccapps-mcp:latest}
+    image: ${CCBOT_MCP_IMAGE:-ccapps-ccbot:latest}
     container_name: ccbot_mcp_9012
     entrypoint: ["bash", "/srv/deploy/workbuddy/run.sh", "--port", "9012", "--profile", "quote"]
     environment:
       CCAPPS_MCP_ENV_FILE: /srv/mcp.env
-      MCP_PYTHON: python
+      MCP_PYTHON: /opt/mcp-venv/bin/python
     volumes:
       - ${CCBOT_REPO_DIR:-../../..}/deploy/workbuddy:/srv/deploy/workbuddy:ro
       - ${CCBOT_REPO_DIR:-../../..}/deploy/mcp:/srv/deploy/mcp:ro
@@ -43,12 +43,12 @@ services:
     networks: [ccbot]
 
   mcp_forecast:
-    image: ${CCBOT_MCP_IMAGE:-ccapps-mcp:latest}
+    image: ${CCBOT_MCP_IMAGE:-ccapps-ccbot:latest}
     container_name: ccbot_mcp_9013
     entrypoint: ["bash", "/srv/deploy/workbuddy/run.sh", "--port", "9013", "--profile", "forecast"]
     environment:
       CCAPPS_MCP_ENV_FILE: /srv/mcp.env
-      MCP_PYTHON: python
+      MCP_PYTHON: /opt/mcp-venv/bin/python
     volumes:
       - ${CCBOT_REPO_DIR:-../../..}/deploy/workbuddy:/srv/deploy/workbuddy:ro
       - ${CCBOT_REPO_DIR:-../../..}/deploy/mcp:/srv/deploy/mcp:ro
@@ -60,12 +60,12 @@ services:
     networks: [ccbot]
 
   mcp_inventory:
-    image: ${CCBOT_MCP_IMAGE:-ccapps-mcp:latest}
+    image: ${CCBOT_MCP_IMAGE:-ccapps-ccbot:latest}
     container_name: ccbot_mcp_9014
     entrypoint: ["bash", "/srv/deploy/workbuddy/run.sh", "--port", "9014", "--profile", "inventory"]
     environment:
       CCAPPS_MCP_ENV_FILE: /srv/mcp.env
-      MCP_PYTHON: python
+      MCP_PYTHON: /opt/mcp-venv/bin/python
     volumes:
       - ${CCBOT_REPO_DIR:-../../..}/deploy/workbuddy:/srv/deploy/workbuddy:ro
       - ${CCBOT_REPO_DIR:-../../..}/deploy/mcp:/srv/deploy/mcp:ro
@@ -77,12 +77,12 @@ services:
     networks: [ccbot]
 
   mcp_supply:
-    image: ${CCBOT_MCP_IMAGE:-ccapps-mcp:latest}
+    image: ${CCBOT_MCP_IMAGE:-ccapps-ccbot:latest}
     container_name: ccbot_mcp_9015
     entrypoint: ["bash", "/srv/deploy/workbuddy/run.sh", "--port", "9015", "--profile", "supply"]
     environment:
       CCAPPS_MCP_ENV_FILE: /srv/mcp.env
-      MCP_PYTHON: python
+      MCP_PYTHON: /opt/mcp-venv/bin/python
     volumes:
       - ${CCBOT_REPO_DIR:-../../..}/deploy/workbuddy:/srv/deploy/workbuddy:ro
       - ${CCBOT_REPO_DIR:-../../..}/deploy/mcp:/srv/deploy/mcp:ro
@@ -94,12 +94,12 @@ services:
     networks: [ccbot]
 
   mcp_schedule:
-    image: ${CCBOT_MCP_IMAGE:-ccapps-mcp:latest}
+    image: ${CCBOT_MCP_IMAGE:-ccapps-ccbot:latest}
     container_name: ccbot_mcp_9016
     entrypoint: ["bash", "/srv/deploy/workbuddy/run.sh", "--port", "9016", "--profile", "schedule"]
     environment:
       CCAPPS_MCP_ENV_FILE: /srv/mcp.env
-      MCP_PYTHON: python
+      MCP_PYTHON: /opt/mcp-venv/bin/python
     volumes:
       - ${CCBOT_REPO_DIR:-../../..}/deploy/workbuddy:/srv/deploy/workbuddy:ro
       - ${CCBOT_REPO_DIR:-../../..}/deploy/mcp:/srv/deploy/mcp:ro
@@ -111,12 +111,12 @@ services:
     networks: [ccbot]
 
   mcp_full:
-    image: ${CCBOT_MCP_IMAGE:-ccapps-mcp:latest}
+    image: ${CCBOT_MCP_IMAGE:-ccapps-ccbot:latest}
     container_name: ccbot_mcp_9017
     entrypoint: ["bash", "/srv/deploy/workbuddy/run.sh", "--port", "9017", "--profile", "full"]
     environment:
       CCAPPS_MCP_ENV_FILE: /srv/mcp.env
-      MCP_PYTHON: python
+      MCP_PYTHON: /opt/mcp-venv/bin/python
     volumes:
       - ${CCBOT_REPO_DIR:-../../..}/deploy/workbuddy:/srv/deploy/workbuddy:ro
       - ${CCBOT_REPO_DIR:-../../..}/deploy/mcp:/srv/deploy/mcp:ro
@@ -128,12 +128,12 @@ services:
     networks: [ccbot]
 
   mcp_distribution:
-    image: ${CCBOT_MCP_IMAGE:-ccapps-mcp:latest}
+    image: ${CCBOT_MCP_IMAGE:-ccapps-ccbot:latest}
     container_name: ccbot_mcp_9018
     entrypoint: ["bash", "/srv/deploy/workbuddy/run.sh", "--port", "9018", "--profile", "distribution"]
     environment:
       CCAPPS_MCP_ENV_FILE: /srv/mcp.env
-      MCP_PYTHON: python
+      MCP_PYTHON: /opt/mcp-venv/bin/python
     volumes:
       - ${CCBOT_REPO_DIR:-../../..}/deploy/workbuddy:/srv/deploy/workbuddy:ro
       - ${CCBOT_REPO_DIR:-../../..}/deploy/mcp:/srv/deploy/mcp:ro

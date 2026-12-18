@@ -12,9 +12,9 @@ ccbot 是独立的一套 ccAPPS：数据库、网页工作台（8013）、后台
    git clone git@github.com:bihu-romantic/ccapps.git
    cd ccapps && git checkout release
    ```
-3. 准备两个镜像：`ccapps-aidt:app`（ccAPPS 应用）和 `ccapps-mcp:latest`（MCP）。
-   - 已有的机器上导出：`docker save ccapps-aidt:app ccapps-mcp:latest | gzip > ccbot-images.tar.gz`
-   - 新机器上导入：`gunzip -c ccbot-images.tar.gz | docker load`
+3. 准备统一镜像 `ccapps-ccbot:latest`（包含 ccAPPS 应用和 MCP 运行环境）：
+   - 已有的机器上导出：`docker save ccapps-ccbot:latest | gzip > ccapps-ccbot.tar.gz`
+   - 新机器上导入：`gunzip -c ccapps-ccbot.tar.gz | docker load`
    - 数据库镜像 `postgis` 会自动从 Docker Hub 拉取。
 
 ## 二、配置（只需两个文件）
