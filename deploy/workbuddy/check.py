@@ -25,9 +25,10 @@ async def main():
                 raise RuntimeError("工具列表超出当前智能体范围")
         arguments = {"scenario": os.environ.get("DEFAULT_SCENARIO", "scenario2")}
         tool = "list_business_operations"
-        if profile and profile not in ("overview", "full"):
-            tool = "get_operation_results"
-            arguments["operation"] = next(iter(profile_operations(profile)))
+        if profile == "quote":
+            tool = "list_quote_orders"
+        elif profile and profile not in ("overview", "full"):
+            tool = f"get_{profile}_inputs"
         result = await client.call_tool(tool, arguments)
         if result.is_error:
             raise RuntimeError("ccAPPS 功能列表读取失败，请检查后台账号权限和 API 地址")

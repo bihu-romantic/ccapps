@@ -1,11 +1,9 @@
-# CCBOT 全栈：DB + ccAPPS Web + scenario1 worker + MRP MCP
-# 对照 175：ccbot_ccapps_db / ccbot_ccapps_app / ccbot_ccapps_worker_scenario1 / ccbot_ccappss_mrp_mcp
+# CCBOT 核心栈：DB + 业务工作台 (8013) + 后台管理 (8014) + 场景 2～5 worker
+# WorkBuddy MCP (9011～9018) 见同目录 docker-compose.mcp.yml
 #
-# 用法（在仓库根目录）：
-#   git checkout release
-#   cp .env.example .env
-#   cd compose && docker compose --env-file ../.env up -d --build
-# 详见 docs/deployment.md
+# 用法：
+#   cd deploy/ccbot-stack/compose
+#   docker-compose --env-file ../.env up -d
 
 name: ccbot-ccapps
 
@@ -24,11 +22,11 @@ services:
       - -c
       - shared_buffers=128MB
       - -c
-      - max_connections=${POSTGRES_MAX_CONNECTIONS:-40}
+      - max_connections=${POSTGRES_MAX_CONNECTIONS:-100}
       - -c
       - work_mem=2MB
     volumes:
-      - ${CCBOT_PGDATA:-../data/pgdata}:/var/lib/postgresql/data
+      - ${CCBOT_PGDATA:-/data/ccbot-pgdata}:/var/lib/postgresql
     networks: [ccbot-net]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ccapps} -d ${POSTGRES_DB:-ccapps}"]
@@ -37,7 +35,7 @@ services:
       retries: 30
 
   app:
-    image: ${CCAPPS_IMAGE:-ccapps-ccbot:app}
+    image: ${CCAPPS_IMAGE:-ccapps-aidt:app}
     container_name: ccbot_ccapps_app
     restart: unless-stopped
     mem_limit: 1g
@@ -45,7 +43,7 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "${CCAPPS_HOST_PORT:-8011}:8001"
+      - "${CCAPPS_HOST_PORT:-8013}:8001"
     environment:
       PORT: 8001
       POSTGRES_HOST: db
@@ -54,26 +52,71 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-ccapps}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY}
-      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-*}
       DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-}
       DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-ccAPPSdb.settings}
       GUNICORN_WORKERS: ${GUNICORN_WORKERS:-2}
       CCAPPS_BOOTSTRAP: ${CCAPPS_BOOTSTRAP:-true}
+      CCAPPS_AGENT_WORKSPACE: "1"
+      CCAPPS_WEBSERVICE: "false"
       CCAPPS_LOGDIR: /var/lib/ccapps/logs
       CCAPPS_STATIC: /var/lib/ccapps/static
       CCAPPS_CONFIGDIR: /app/config
       CCAPPS_APP: /app
     volumes:
-      # 175 实际把宿主 ccAPPSdb 覆盖进容器；需要热更新 Python 业务代码时再挂
-      # - ./overlays/ccAPPSdb:/app/ccAPPSdb
+      - ${CCBOT_REPO_DIR:-../../..}/ccAPPSdb:/app/ccAPPSdb
+      - ${CCBOT_REPO_DIR:-../../..}/bin/libccAPPS.so:/app/bin/libccAPPS.so
+      - ${CCBOT_REPO_DIR:-../../..}/deploy/workbuddy:/app/deploy/workbuddy
+      - ${CCBOT_REPO_DIR:-../../..}/demo_data:/app/demo_data:ro
       - ccbot_logs:/var/lib/ccapps/logs
       - ccbot_static:/var/lib/ccapps/static
       - ccbot_config:/app/config
     networks: [ccbot-net]
 
-  worker_scenario1:
-    image: ${CCAPPS_WORKER_IMAGE:-${CCAPPS_IMAGE:-ccapps-ccbot:app}}
-    container_name: ccbot_ccapps_worker_scenario1
+  app_admin:
+    image: ${CCAPPS_IMAGE:-ccapps-aidt:app}
+    container_name: ccbot_ccapps_admin
+    restart: unless-stopped
+    mem_limit: 1g
+    depends_on:
+      db:
+        condition: service_healthy
+      app:
+        condition: service_started
+    ports:
+      - "${CCAPPS_ADMIN_PORT:-8014}:8001"
+    environment:
+      PORT: 8001
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DBNAME: ${POSTGRES_DB:-ccapps}
+      POSTGRES_USER: ${POSTGRES_USER:-ccapps}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-*}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-}
+      DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-ccAPPSdb.settings}
+      GUNICORN_WORKERS: 1
+      CCAPPS_BOOTSTRAP: "false"
+      CCAPPS_AGENT_WORKSPACE: "0"
+      CCAPPS_WEBSERVICE: "false"
+      CCAPPS_LOGDIR: /var/lib/ccapps/logs
+      CCAPPS_STATIC: /var/lib/ccapps/static
+      CCAPPS_CONFIGDIR: /app/config
+      CCAPPS_APP: /app
+    volumes:
+      - ${CCBOT_REPO_DIR:-../../..}/ccAPPSdb:/app/ccAPPSdb
+      - ${CCBOT_REPO_DIR:-../../..}/bin/libccAPPS.so:/app/bin/libccAPPS.so
+      - ${CCBOT_REPO_DIR:-../../..}/deploy/workbuddy:/app/deploy/workbuddy
+      - ${CCBOT_REPO_DIR:-../../..}/demo_data:/app/demo_data:ro
+      - ccbot_logs:/var/lib/ccapps/logs
+      - ccbot_static:/var/lib/ccapps/static
+      - ccbot_config:/app/config
+    networks: [ccbot-net]
+
+  worker_scenario2:
+    image: ${CCAPPS_WORKER_IMAGE:-${CCAPPS_IMAGE:-ccapps-aidt:app}}
+    container_name: ccbot_ccapps_worker_scenario2
     restart: unless-stopped
     mem_limit: 2g
     depends_on:
@@ -82,7 +125,7 @@ services:
       app:
         condition: service_started
     entrypoint: ["python"]
-    command: ["/app/ccAPPSctl.py", "runworker", "--database=scenario1", "--continuous"]
+    command: ["/app/ccAPPSctl.py", "runworker", "--database=scenario2", "--continuous"]
     environment:
       POSTGRES_HOST: db
       POSTGRES_PORT: 5432
@@ -90,36 +133,121 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-ccapps}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY}
-      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-*}
       DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-ccAPPSdb.settings}
       CCAPPS_BOOTSTRAP: "false"
       CCAPPS_LOGDIR: /var/lib/ccapps/logs
-      CCAPPS_STATIC: /var/lib/ccapps/static
       CCAPPS_CONFIGDIR: /app/config
       CCAPPS_APP: /app
     volumes:
-      # - ./overlays/ccAPPSdb:/app/ccAPPSdb
+      - ${CCBOT_REPO_DIR:-../../..}/ccAPPSdb:/app/ccAPPSdb
+      - ${CCBOT_REPO_DIR:-../../..}/bin/libccAPPS.so:/app/bin/libccAPPS.so
+      - ${CCBOT_REPO_DIR:-../../..}/deploy/workbuddy:/app/deploy/workbuddy
+      - ${CCBOT_REPO_DIR:-../../..}/demo_data:/app/demo_data:ro
       - ccbot_logs:/var/lib/ccapps/logs
       - ccbot_config:/app/config
     networks: [ccbot-net]
 
-  mrp_mcp:
-    build: ../mcp-ccbot
-    image: ccapps-mcp-ccbot:latest
-    container_name: ccbot_ccappss_mrp_mcp
+  worker_scenario3:
+    image: ${CCAPPS_WORKER_IMAGE:-${CCAPPS_IMAGE:-ccapps-aidt:app}}
+    container_name: ccbot_ccapps_worker_scenario3
     restart: unless-stopped
-    mem_limit: 512m
+    mem_limit: 2g
     depends_on:
-      - app
-    ports:
-      - "${MCP_HOST_PORT:-9005}:9000"
+      db:
+        condition: service_healthy
+      app:
+        condition: service_started
+    entrypoint: ["python"]
+    command: ["/app/ccAPPSctl.py", "runworker", "--database=scenario3", "--continuous"]
     environment:
-      CCAPPS_BASE_URL: ${CCAPPS_BASE_URL:-http://app:8001}
-      CCAPPS_API_TOKEN: ${CCAPPS_API_TOKEN:?set CCAPPS_API_TOKEN}
-      DEFAULT_SCENARIO: ${DEFAULT_SCENARIO:-scenario1}
-      MCP_AUTH_TOKEN: ${MCP_AUTH_TOKEN:-}
-      MCP_HOST: 0.0.0.0
-      MCP_PORT: 9000
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DBNAME: ${POSTGRES_DB:-ccapps}
+      POSTGRES_USER: ${POSTGRES_USER:-ccapps}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-*}
+      DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-ccAPPSdb.settings}
+      CCAPPS_BOOTSTRAP: "false"
+      CCAPPS_LOGDIR: /var/lib/ccapps/logs
+      CCAPPS_CONFIGDIR: /app/config
+      CCAPPS_APP: /app
+    volumes:
+      - ${CCBOT_REPO_DIR:-../../..}/ccAPPSdb:/app/ccAPPSdb
+      - ${CCBOT_REPO_DIR:-../../..}/bin/libccAPPS.so:/app/bin/libccAPPS.so
+      - ${CCBOT_REPO_DIR:-../../..}/deploy/workbuddy:/app/deploy/workbuddy
+      - ${CCBOT_REPO_DIR:-../../..}/demo_data:/app/demo_data:ro
+      - ccbot_logs:/var/lib/ccapps/logs
+      - ccbot_config:/app/config
+    networks: [ccbot-net]
+
+  worker_scenario4:
+    image: ${CCAPPS_WORKER_IMAGE:-${CCAPPS_IMAGE:-ccapps-aidt:app}}
+    container_name: ccbot_ccapps_worker_scenario4
+    restart: unless-stopped
+    mem_limit: 2g
+    depends_on:
+      db:
+        condition: service_healthy
+      app:
+        condition: service_started
+    entrypoint: ["python"]
+    command: ["/app/ccAPPSctl.py", "runworker", "--database=scenario4", "--continuous"]
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DBNAME: ${POSTGRES_DB:-ccapps}
+      POSTGRES_USER: ${POSTGRES_USER:-ccapps}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-*}
+      DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-ccAPPSdb.settings}
+      CCAPPS_BOOTSTRAP: "false"
+      CCAPPS_LOGDIR: /var/lib/ccapps/logs
+      CCAPPS_CONFIGDIR: /app/config
+      CCAPPS_APP: /app
+    volumes:
+      - ${CCBOT_REPO_DIR:-../../..}/ccAPPSdb:/app/ccAPPSdb
+      - ${CCBOT_REPO_DIR:-../../..}/bin/libccAPPS.so:/app/bin/libccAPPS.so
+      - ${CCBOT_REPO_DIR:-../../..}/deploy/workbuddy:/app/deploy/workbuddy
+      - ${CCBOT_REPO_DIR:-../../..}/demo_data:/app/demo_data:ro
+      - ccbot_logs:/var/lib/ccapps/logs
+      - ccbot_config:/app/config
+    networks: [ccbot-net]
+
+  worker_scenario5:
+    image: ${CCAPPS_WORKER_IMAGE:-${CCAPPS_IMAGE:-ccapps-aidt:app}}
+    container_name: ccbot_ccapps_worker_scenario5
+    restart: unless-stopped
+    mem_limit: 2g
+    depends_on:
+      db:
+        condition: service_healthy
+      app:
+        condition: service_started
+    entrypoint: ["python"]
+    command: ["/app/ccAPPSctl.py", "runworker", "--database=scenario5", "--continuous"]
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DBNAME: ${POSTGRES_DB:-ccapps}
+      POSTGRES_USER: ${POSTGRES_USER:-ccapps}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-*}
+      DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-ccAPPSdb.settings}
+      CCAPPS_BOOTSTRAP: "false"
+      CCAPPS_LOGDIR: /var/lib/ccapps/logs
+      CCAPPS_CONFIGDIR: /app/config
+      CCAPPS_APP: /app
+    volumes:
+      - ${CCBOT_REPO_DIR:-../../..}/ccAPPSdb:/app/ccAPPSdb
+      - ${CCBOT_REPO_DIR:-../../..}/bin/libccAPPS.so:/app/bin/libccAPPS.so
+      - ${CCBOT_REPO_DIR:-../../..}/deploy/workbuddy:/app/deploy/workbuddy
+      - ${CCBOT_REPO_DIR:-../../..}/demo_data:/app/demo_data:ro
+      - ccbot_logs:/var/lib/ccapps/logs
+      - ccbot_config:/app/config
     networks: [ccbot-net]
 
 networks:
