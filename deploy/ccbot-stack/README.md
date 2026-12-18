@@ -12,10 +12,19 @@ ccbot 是独立的一套 ccAPPS：数据库、网页工作台（8013）、后台
    git clone git@github.com:bihu-romantic/ccapps.git
    cd ccapps && git checkout release
    ```
-3. 准备统一镜像 `ccapps-ccbot:latest`（包含 ccAPPS 应用和 MCP 运行环境）：
-   - 已有的机器上导出：`docker save ccapps-ccbot:latest | gzip > ccapps-ccbot.tar.gz`
-   - 新机器上导入：`gunzip -c ccapps-ccbot.tar.gz | docker load`
-   - 数据库镜像 `postgis` 会自动从 Docker Hub 拉取。
+3. 准备统一镜像 `ccapps-ccbot:latest`（任选一种方式，数据库镜像 `postgis` 会自动拉取）：
+   - **方式 A：直接从代码仓库构建**（在仓库根目录执行，不依赖其他服务器）
+     ```bash
+     docker build -f deploy/docker/Dockerfile.slim -t ccapps-base:latest .
+     docker build -f deploy/ccbot-stack/Dockerfile --build-arg BASE_IMAGE=ccapps-base:latest -t ccapps-ccbot:latest .
+     ```
+   - **方式 B：从已有服务器导入**
+     ```bash
+     # 已有机器上导出
+     docker save ccapps-ccbot:latest | gzip > ccapps-ccbot.tar.gz
+     # 新机器上导入
+     gunzip -c ccapps-ccbot.tar.gz | docker load
+     ```
 
 ## 二、配置（只需两个文件）
 
@@ -40,10 +49,23 @@ docker-compose -f docker-compose.mcp.yml up -d   # 第二步：9011～9018 MCP�
 
 ## 四、数据
 
-- **全新空库**：`.env` 里 `CCAPPS_BOOTSTRAP=true`，首次启动自动建库和迁移。
-- **已有数据**：把 dump 恢复到对应的库（场景 N 对应库 `ccapps<N>`，例如场景 2 → `ccapps2`），然后把 `CCAPPS_BOOTSTRAP` 改为 `false`，再执行一次 `docker-compose --env-file ../.env up -d`。
-- 在默认库 `ccapps0` 的 `common_scenario` 表里，把需要使用的场景设为 `In use`。
-- `demo_data/` 随代码一起在仓库里，容器通过挂载读取，不需要单独拷贝。
+- **方式 A：全新初始化（不迁移旧库）**
+  - `.env` 保持 `CCAPPS_BOOTSTRAP=true`，首次启动自动建库（`ccapps0`～`ccapps10`）和迁移。
+  - `demo_data/` 随仓库挂进容器，按需给场景导入案例数据：
+    ```bash
+    docker exec ccbot_ccapps_app python /app/ccAPPSctl.py loaddata --database=scenario2 distribution_demo
+    ```
+    （可用数据集：`demo`、`manufacturing_demo`、`distribution_demo`、`jobshop`、`job_schedule`、`flow_line`、`fc_factory`、`battery_factory`；也可留空由业务人员直接录入。）
+- **方式 B：从已有服务器迁移数据**
+  - 在源服务器导出 `ccapps0`、`ccapps2`～`ccapps5`：
+    ```bash
+    mkdir -p /tmp/ccbot-data
+    for db in ccapps0 ccapps2 ccapps3 ccapps4 ccapps5; do
+      docker exec ccbot_ccapps_db pg_dump -U ccapps -Fc --no-owner --no-privileges -d $db > /tmp/ccbot-data/$db.dump
+    done
+    ```
+  - 在新服务器先只启 `db`，逐库 `pg_restore` 后，把 `CCAPPS_BOOTSTRAP` 改为 `false` 再拉起全部服务（`ccapps0` 里的账号和 API 密钥会一并迁过去）。
+- **启用场景**：在默认库 `ccapps0` 的 `common_scenario` 表把需要使用的场景设为 `In use`（或在后台 `8014` 启用）。
 
 ## 五、首次启动后必须做的一步
 
