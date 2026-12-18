@@ -51,9 +51,10 @@ docker-compose -f docker-compose.mcp.yml up -d   # 第二步：9011～9018 MCP�
 
 - **方式 A：全新初始化（不迁移旧库）**
   - `.env` 保持 `CCAPPS_BOOTSTRAP=true`，首次启动自动建库（`ccapps0`～`ccapps10`）和迁移。
-  - `demo_data/` 随仓库挂进容器，按需给场景导入案例数据：
+  - `demo_data/` 随仓库挂进容器，按需给场景导入案例数据（统一用 `import.sh`，机加工 `jobshop` 会自动补充报价样例）：
     ```bash
-    docker exec ccbot_ccapps_app python /app/ccAPPSctl.py loaddata --database=scenario2 distribution_demo
+    docker exec -e CCAPPS_PYTHON=python ccbot_ccapps_app bash /app/demo_data/import.sh distribution_demo scenario2
+    docker exec -e CCAPPS_PYTHON=python ccbot_ccapps_app bash /app/demo_data/import.sh jobshop scenario3
     ```
     （可用数据集：`demo`、`manufacturing_demo`、`distribution_demo`、`jobshop`、`job_schedule`、`flow_line`、`fc_factory`、`battery_factory`；也可留空由业务人员直接录入。）
 - **方式 B：从已有服务器迁移数据**
