@@ -165,7 +165,8 @@ class SolverFAS : public Solver {
   bool isMovable(const OperationPlan* op) const;
   /* Python-style relocate local search over the job decision sequence.
    * Re-runs the forward pass (calendar + material) under trial bookmarks;
-   * keeps a neighbour only when it shortens forwardCompletion. */
+   * compares day-1, day-2 and day-3 on-time full orders first, then delay
+   * and overall completion. Later-day gains never sacrifice earlier days. */
   void improveJobOrder(
       const std::vector<OperationPlan*>& roots,
       const std::unordered_set<OperationPlan*>& fixed,

@@ -9552,9 +9552,8 @@ class CommandCreateOperationPlan : public Command {
   OperationPlan* opplan;
 };
 
-/* This command is used to delete an operationplan.
- * The implementation assumes there is only a single level of child
- * sub operationplans.
+/* This command temporarily detaches an operationplan tree. Rollback restores
+ * every level and its demand associations; commit finally deletes the tree.
  */
 class CommandDeleteOperationPlan : public Command {
  public:
@@ -9568,17 +9567,17 @@ class CommandDeleteOperationPlan : public Command {
 
   void rollback() override {
     if (opplan) {
-      opplan->createFlowLoads();
-      opplan->insertInOperationplanList();
-      if (opplan->getDemand()) opplan->getDemand()->addDelivery(opplan);
-      OperationPlan::iterator x(opplan);
-      while (OperationPlan* i = x.next()) {
-        // TODO the recreation of the flows and loads can recreate them on a
-        // different resource from the pool. This results in a different
-        // resource loading, setup time and duration.
-        i->createFlowLoads();
-        i->insertInOperationplanList();
+      std::vector<OperationPlan*> pending{opplan};
+      while (!pending.empty()) {
+        auto* node = pending.back();
+        pending.pop_back();
+        node->createFlowLoads();
+        node->insertInOperationplanList();
+        OperationPlan::iterator child(node);
+        while (OperationPlan* i = child.next()) pending.push_back(i);
       }
+      for (const auto& delivery : deliveries)
+        delivery.first->setDemand(delivery.second);
     }
     opplan = nullptr;
   }
@@ -9593,6 +9592,7 @@ class CommandDeleteOperationPlan : public Command {
    * operationplan, but only remove all pointers to it from various places.
    */
   OperationPlan* opplan;
+  std::vector<std::pair<OperationPlan*, Demand*>> deliveries;
 };
 
 /* This class represents the command of moving an operationplan to a

@@ -1,0 +1,234 @@
+=== STAGE2 retry CP-only 2026-10-23 14:37:39 ===
+warm-continue: loading tasks with seq<200 from scenario8
+  load seq=75 Checking Measures
+  load seq=76 Sanity check on the database
+INFO Analyzed database
+  load seq=78 Check broken supply paths
+INFO skipping search of broken supply
+  load seq=79 Checking Buckets
+  load seq=90 Importing parameters
+INFO Current date: 2026-10-16 08:00:00
+  load seq=90 Load measures
+INFO Loaded 12 measures in 0.00 seconds
+INFO Successfully compiled expressions
+  load seq=90 Setting database connection and cache
+  load seq=91 Importing locations
+INFO Loaded 2 locations in 0.00 seconds
+  load seq=92 Importing calendars
+INFO Loaded 425 calendars in 0.00 seconds
+  load seq=93 Importing calendar buckets
+INFO Loaded 14115 calendar buckets in 0.13 seconds
+  load seq=94 Importing customers
+INFO Loaded 1 customers in 0.00 seconds
+  load seq=94 Importing resources
+INFO Loaded 1042 resources in 0.53 seconds
+  load seq=95 Importing suppliers
+INFO Loaded 0 suppliers in 0.00 seconds
+  load seq=96 Importing operations
+INFO Loaded 4133 operations in 0.04 seconds
+  load seq=97 Importing suboperations
+INFO Loaded 2360 suboperations in 0.01 seconds
+  load seq=97 Importing operation dependencies
+INFO Loaded 0 operation dependencies in 0.00 seconds
+  load seq=98 Importing items
+INFO Loaded 11931 items in 0.11 seconds
+  load seq=99 Importing item suppliers
+INFO Loaded 0 item suppliers in 0.00 seconds
+  load seq=100 Importing item distributions
+INFO Loaded 0 item distributions in 0.00 seconds
+  load seq=101 Importing buffers
+INFO Loaded 11930 buffers in 0.08 seconds
+  load seq=102 Importing setup matrix rules
+INFO Loaded 0 setup matrices in 0.00 seconds
+INFO Loaded 0 setup matrix rules in 0.00 seconds
+  load seq=104 Importing resources skills
+INFO Loaded 0 resource skills in 0.00 seconds
+  load seq=105 Importing operation materials
+INFO Loaded 17059 operation materials in 0.08 seconds
+INFO Auto-update operation items...
+INFO Auto-update of 0 operation items in 0.00 seconds
+  load seq=105 Associate calendars to the buffers
+  load seq=106 Importing operation resources
+INFO Loaded 8199 resource loads in 0.03 seconds
+  load seq=107 Importing demands
+INFO Loaded 84 demands in 0.00 seconds
+WARNING Warning: parameter forecast.calendar not set. No forecast will be calculated.
+  load seq=108 Importing operationplans
+ERROR **** Can't create operationplan ****
+ERROR **** Can't create operationplan ****
+ERROR **** Can't create operationplan ****
+ERROR **** Can't create operationplan ****
+INFO Loaded 169 manufacturing orders, 0 purchase orders, 0 distribution orders and 70 deliveries in 0.22 seconds
+  load seq=109 Importing operationplanmaterials
+ERROR **** Missing operation field ****
+ERROR **** Missing operation field ****
+ERROR **** Missing operation field ****
+ERROR **** Missing operation field ****
+ERROR **** Missing operation field ****
+ERROR **** Missing operation field ****
+ERROR **** Missing operation field ****
+ERROR **** Missing operation field ****
+INFO Loaded 580 operationplanmaterials in 0.01 seconds
+  load seq=112 Loading constraints
+INFO Loaded 0 constraints in 0.00 seconds
+  load seq=120 Plan Size
+INFO Computing model size...
+INFO Model size computed
+  load seq=169 Validate aggregated forecast data
+INFO Aggregating measures...
+INFO Measures aggregated
+warm-continue: operationplans=2639; run_cp...
+
+Size information of ccAPPS 9.16.0 (Oct 18 2026)
+
+Clusters: 1023
+
+Memory usage:
+Model                 	Count	Memory
+-----                 	-----	------
+Plan                  	1	819
+Location              	2	412
+Customer              	1	193
+Supplier              	0	0
+Buffer                	11930	4653456
+Setup matrix          	0	0
+Setup matrix rules    	0	0
+Resource              	1042	724471
+Skill                 	0	0
+Resource skill        	0	0
+Operation             	6896	3150243
+Operation material    	19497	3403504
+operation resource    	8199	1347637
+Calendar              	425	136847
+Calendar buckets      	14115	1761588
+Item                  	11931	23851414
+Item suppliers        	0	0
+Item distributions    	0	0
+Demand                	84	41292
+Constraints           	0	0
+OperationPlan         	2639	1066124
+OperationPlan material	3046	389888
+OperationPlan resource	544	73984
+Problem               	9017	1226120
+String pool           	11606	742784
+Memory cache          	0	0
+Total                 		42570776
+
+Corrected 0 parent forecast buckets
+CP XOR split: off (cp.lot_split=0)
+CP-SAT input: 92 jobs, 92 operations, 13 machines, 0 fixed intervals
+CP demand dues: 80 demands from 83/92 lots
+CP planning mode: throughput, window=2026-10-16T08:00:00 to 2026-10-19T08:00:00, candidate lots=92
+CP tardiness window=3d demands=80/80 missPenalty=80
+CP personnel bound resource='PERSON_制造部3工段' available=2160.01h terms=45
+CP personnel bound resource='PERSON_制造部4工段' available=648.104h terms=373
+CP model calendar=3 changeover=0 personnelBounds=2 transfer=0 material=55 inventory=0 producerOnlySkipped=14 lockedMaterial=70
+CP throughput objective=personnel utilization, choices=418
+CP seeded 77 lots from the MRP baseline
+CP window-select seed: complete-tree lots=77/77
+CP preflight model check: status=3 wall=0.00546508s seed_feasible=0 conflicts=1
+CP preflight: window seed not feasible; continuing with advisory subset search (not aborting)
+CP progress trace: csv=fc_data/20261016/cp_progress_warm2_stage2_20261023.csv
+CP progress: n=1 wall=0.122s obj=190468537.000000 tardiness=66373366 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=2 wall=0.140s obj=198101978.000000 tardiness=66373366 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=3 wall=0.160s obj=201847740.000000 tardiness=66368899 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=4 wall=0.164s obj=202789179.000000 tardiness=66372841 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=5 wall=0.353s obj=203095428.000000 tardiness=66373127 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=6 wall=0.362s obj=206171218.000000 tardiness=66370935 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=7 wall=0.368s obj=206171404.000000 tardiness=66370935 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=8 wall=0.374s obj=206171590.000000 tardiness=66370935 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=9 wall=0.380s obj=206171683.000000 tardiness=66370935 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=10 wall=0.393s obj=206171962.000000 tardiness=66370935 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=11 wall=0.456s obj=206172148.000000 tardiness=66370935 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=12 wall=0.551s obj=206822217.000000 tardiness=66370327 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=13 wall=0.559s obj=207058529.000000 tardiness=66372519 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=14 wall=0.578s obj=207350921.000000 tardiness=66372519 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=15 wall=0.610s obj=207708787.000000 tardiness=66372841 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=16 wall=0.706s obj=210092842.000000 tardiness=66372973 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=17 wall=0.740s obj=210427083.000000 tardiness=66370327 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=18 wall=0.750s obj=210473956.000000 tardiness=66370649 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=19 wall=0.757s obj=210784949.000000 tardiness=67984817 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=20 wall=0.786s obj=210893572.000000 tardiness=67986689 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=21 wall=0.798s obj=212039052.000000 tardiness=67989203 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=22 wall=0.806s obj=212331444.000000 tardiness=67989203 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=23 wall=0.983s obj=212430397.000000 tardiness=67988595 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=24 wall=2.685s obj=213024389.000000 tardiness=68559918 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=25 wall=3.236s obj=213103995.000000 tardiness=68011053 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=26 wall=3.247s obj=213414988.000000 tardiness=68011053 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=27 wall=3.270s obj=213568438.000000 tardiness=68009859 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=28 wall=6.118s obj=214823287.000000 tardiness=68014030 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=29 wall=6.196s obj=216053678.000000 tardiness=68014030 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=30 wall=6.652s obj=216053957.000000 tardiness=71877190 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=31 wall=21.278s obj=216544996.000000 tardiness=71878943 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=32 wall=25.008s obj=216701236.000000 tardiness=71872977 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=33 wall=63.935s obj=217392785.000000 tardiness=72214062 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=34 wall=65.878s obj=217392971.000000 tardiness=72221740 earlyPersonnel=0 earlyFill=0.00%
+CP progress: n=35 wall=92.800s obj=217393157.000000 tardiness=71136732 earlyPersonnel=0 earlyFill=0.00%
+CP progress trace: solutions=35 csv=fc_data/20261016/cp_progress_warm2_stage2_20261023.csv
+warm-continue: exporting plan...
+INFO Start export at 14:39:42
+INFO Start step 107.11 'Export static data'
+CP-SAT status=2 wall=120.06s goal=throughput
+CP tardy detail: demand='FC_ALARM_QY_01.04.00789_20261016_R00450' due_sec=57599 completion_sec=133977 need_late=76378 var_late=76378 weight=72
+CP tardy detail: demand='FC_ALARM_QY_01.04.00791_20261021_R00465' due_sec=489599 completion_sec=0 need_late=0 var_late=1 weight=608
+CP tardy detail: demand='FC_ALARM_QY_01.04.00791_20261022_R00466' due_sec=575999 completion_sec=0 need_late=0 var_late=1 weight=763
+CP tardy detail: demand='FC_ALARM_QYJG_01.04.00110B_20261016_R00217' due_sec=57599 completion_sec=85613 need_late=28014 var_late=28014 weight=11
+CP tardy detail: demand='FC_ALARM_QYJG_01.04.00368_20261022_R00274' due_sec=575999 completion_sec=0 need_late=0 var_late=1 weight=675
+CP tardy detail: demand='FC_ALARM_QYJG_01.04.00605_20261017_R00323' due_sec=143999 completion_sec=115905 need_late=0 var_late=115201 weight=132
+CP tardy detail: demand='FC_ALARM_QYJG_01.04.00644_20261016_R00342' due_sec=57599 completion_sec=4321 need_late=0 var_late=201601 weight=24
+CP tardy detail: demand='FC_ALARM_QYJG_01.04.00646_20261017_R00350' due_sec=143999 completion_sec=258162 need_late=114163 var_late=115201 weight=133
+CP tardy detail: demand='FC_UNIN_QY_01.04.00792_SCQY2610000136_R00071' due_sec=16992000 completion_sec=0 need_late=0 var_late=1 weight=2303
+CP tardy detail: demand='FC_UNIN_QY_01.04.00776_SCQY2610000136_R00196' due_sec=16992000 completion_sec=0 need_late=0 var_late=1 weight=2194
+CP tardy detail: demand='FC_ALARM_QYJG_01.04.00652_20261019_R00369' due_sec=316799 completion_sec=0 need_late=0 var_late=1 weight=285
+CP tardy detail: demand='FC_ALARM_QYJG_01.04.00652_20261020_R00370' due_sec=403199 completion_sec=0 need_late=0 var_late=1 weight=392
+CP tardy detail: demand='FC_ALARM_QYJG_01.04.00652_20261021_R00371' due_sec=489599 completion_sec=0 need_late=0 var_late=1 weight=526
+CP tardy detail: demand='FC_ALARM_QYJG_01.04.00652_20261017_R00368' due_sec=143999 completion_sec=0 need_late=0 var_late=115201 weight=135
+CP tardy detail: demand='FC_ALARM_QYJG_01.04.00652_20261022_R00372' due_sec=575999 completion_sec=0 need_late=0 var_late=1 weight=680
+CP tardy detail: demand='FC_UNIN_QYJG_01.04.00652_WWDDQYJG2610106592_R00268' due_sec=16992000 completion_sec=0 need_late=0 var_late=1 weight=2257
+CP tardy detail: demand='FC_UNIN_QYJG_01.04.00608_WWDDQYJG2610106638_R00286' due_sec=16992000 completion_sec=0 need_late=0 var_late=1 weight=2227
+CP tardy detail: demand='FC_UNIN_QYJG_01.04.00605_WWDDQYJG2610106592_R00287' due_sec=16992000 completion_sec=0 need_late=0 var_late=1 weight=2258
+CP tardy detail: demand='FC_ALARM_QYJG_01.04.00648_20261017_R00362' due_sec=143999 completion_sec=163582 need_late=19583 var_late=115201 weight=134
+CP tardy detail: demand='FC_ALARM_QY_01.04.00790_20261020_R00458' due_sec=403199 completion_sec=0 need_late=0 var_late=1 weight=461
+CP tardy audit: objective=72181399 schedule_implied=23615171 positive_rows=22/80
+CP tardy audit: replacing objective tardiness=72181399 with schedule_implied=23615171
+CP-SAT point makespan=259187 maxLoad=207862 tardiness=23615171
+CP throughput selected=77/92 lots, operations=77/92
+CP partial omitted unsupported/empty trees=0
+CP partial deferred=15 production trees
+CP partial deliveries reduced=15; unmet demand remains open
+CP-SAT placed 77 operation plans on calendars
+CP post-check material=0 inventory=0 capacity=0 resource=0 mo_missing_result=0/77
+Traceback (most recent call last):
+  File "/home/c/ccapps/fc_data/20261016/warm_continue_cp_only.py", line 97, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/home/c/ccapps/fc_data/20261016/warm_continue_cp_only.py", line 91, in main
+    PlanTaskRegistry.run(database=database, export=True)
+  File "/home/c/ccapps/ccAPPSdb/common/commands.py", line 518, in run
+    cls.reg.run(**cls.arguments)
+  File "/home/c/ccapps/ccAPPSdb/common/commands.py", line 234, in run
+    step.run(**PlanTaskRegistry.getArguments())
+  File "/home/c/ccapps/ccAPPSdb/common/commands.py", line 352, in run
+    if g.weight is not None and g.weight >= 0:
+       ^^^^^^^^
+AttributeError: 'PlanTaskSequence' object has no attribute 'weight'
+EXIT:1
+ENGINE=logs/CCAPPS_scenario8-20261023143457.log
+298:CP XOR split: off (cp.lot_split=0)
+302:CP lex baseline (FAS/MRP) tardiness=6459270 earlyPersonnel=1749
+364:CP progress trace: solutions=51 csv=fc_data/20261016/cp_progress_warm2_stage1_20261023.csv
+366:CP-SAT point makespan=603974 maxLoad=383305 tardiness=0 earlyPersonnel=2209372
+367:CP lexicographic export tardiness=0 earlyPersonnel=2209372 makespan=603974 maxLoad=383305
+     d      | util | load_h 
+------------+------+--------
+ 2026-10-16 | 95.2 |  137.1
+ 2026-10-17 | 97.2 |  210.0
+ 2026-10-18 | 99.7 |  215.3
+(3 rows)
+
+ util_3d | load_h 
+---------+--------
+    97.6 |  562.4
+(1 row)
+
+=== DONE 2026-10-23 14:39:43 ===

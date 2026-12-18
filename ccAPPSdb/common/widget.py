@@ -158,10 +158,18 @@ class SupplyChainGraphWidget(Widget):
     javascript = r"""
 var dropdown = document.getElementById('supplychaingraph-item');
 var iframe = document.getElementById('supplychaingraph');
+var status = document.getElementById('supplychaingraph-status');
 if (!dropdown || !iframe) return;
 
+function setStatus(text) {
+  if (status) status.textContent = text || '';
+}
+
 function loadPath(itemName) {
+    if (!itemName) return;
     var prefix = dropdown.getAttribute('data-prefix') || '';
+    setStatus('加载中…');
+    iframe.onload = function() { setStatus(''); };
     iframe.src = prefix + '/supplypath/embed/' + encodeURIComponent(itemName) + '/';
 }
 
@@ -174,25 +182,65 @@ dropdown.addEventListener('change', function() {
 
     @classmethod
     def render(cls, request):
+        from html import escape
+        from urllib.parse import quote
+
         from django.db import connections
 
         with connections[request.database].cursor() as cursor:
-            cursor.execute("SELECT name FROM item ORDER BY name")
-            items = [row[0] for row in cursor.fetchall()]
+            # Prefer leaf items that actually have a purchase/distribution path.
+            # Parent folders like "All items" produce an empty graph.
+            cursor.execute(
+                """
+                select name from item
+                where not exists (select 1 from item child where child.owner_id=item.name)
+                  and name in (
+                  select distinct item_id from itemdistribution
+                  union
+                  select distinct item_id from itemsupplier
+                  union
+                  select distinct item_id from buffer
+                    where coalesce(type, 'default') <> 'infinite'
+                )
+                order by name
+                """
+            )
+            path_items = [row[0] for row in cursor.fetchall()]
+            cursor.execute("select name from item order by case when owner_id is null then 0 else 1 end, lft nulls last, name")
+            all_items = [row[0] for row in cursor.fetchall()]
 
+        items = path_items or all_items
+        path_item_names = set(path_items)
+        first_item = next((item for item in all_items if item in path_item_names), items[0] if items else "")
+        # Keep every item selectable, but default to one with a real path.
         options = []
-        first_item = items[0] if items else ""
-        for item in items:
-            selected = 'selected' if item == first_item else ''
-            options.append(f'<option value="{item}" {selected}>{item}</option>')
+        for item in all_items or items:
+            selected = " selected" if item == first_item else ""
+            options.append(
+                '<option value="%s"%s>%s</option>'
+                % (escape(item, quote=True), selected, escape(item))
+            )
 
-        prefix = request.prefix
+        prefix = request.prefix or ""
+        embed = ""
+        if first_item:
+            embed = '%s/supplypath/embed/%s/' % (prefix, quote(first_item, safe=""))
         html = [
-            '<select id="supplychaingraph-item" data-prefix="%s" style="margin-bottom:8px;padding:4px 8px;font-size:14px;border:1px solid #ccc;border-radius:4px;min-width:200px">' % prefix,
+            '<select id="supplychaingraph-item" data-prefix="%s" style="margin-bottom:8px;padding:4px 8px;font-size:14px;border:1px solid #ccc;border-radius:4px;min-width:200px">'
+            % escape(prefix, quote=True),
         ]
         html.extend(options)
-        html.append('</select>')
-        html.append('<iframe id="supplychaingraph" src="%s/supplypath/embed/%s/" style="width:100%%;height:800px;border:1px solid #dee2e6;border-radius:4px"></iframe>' % (prefix, first_item))
+        html.append("</select>")
+        html.append(
+            '<div id="supplychaingraph-status" style="font-size:12px;color:#64748b;min-height:18px;margin:0 0 6px">加载中…</div>'
+        )
+        if embed:
+            html.append(
+                '<iframe id="supplychaingraph" src="%s" loading="eager" referrerpolicy="same-origin" style="width:100%%;height:720px;border:1px solid #dee2e6;border-radius:4px;background:#fff"></iframe>'
+                % escape(embed, quote=True)
+            )
+        else:
+            html.append('<div class="text-muted">没有可显示供应路径的物料</div>')
         return HttpResponse("\n".join(html))
 
 

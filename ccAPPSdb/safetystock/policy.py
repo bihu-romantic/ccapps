@@ -1,11 +1,20 @@
-"""Transparent first-version inventory policy math, independent of Django."""
+"""Inventory policy helpers.
+
+Core SS / ROQ / demand-stat math lives in the C++ extension
+(`ccAPPS.inventory_policy_calculate`, `ccAPPS.inventory_demand_stats`).
+This module keeps segment DSL validation and a thin Python facade.
+"""
 
 import math
 import operator
 import re
-from statistics import NormalDist
 
 DEFAULTS = {
+    "replenishment_mode": 0.0,
+    "distribution_source": 0.0,
+    "order_minimum": 0.0,
+    "order_multiple": 0.0,
+    "storage_capacity": 0.0,
     "service_level": 95.0,
     "leadtime_days": None,
     "leadtime_deviation": 0.0,
@@ -107,63 +116,66 @@ def validate_parameters(values):
             raise ValueError(f"{key}必须是非负有限数")
         if key == "service_level" and not 50 <= value < 100:
             raise ValueError("周期服务水平必须在50（含）至100（不含）之间")
+        if key == "replenishment_mode" and value not in (0, 1, 2):
+            raise ValueError("replenishment_mode必须为0自动、1 MRP或2分销")
+        if key == "distribution_source" and value not in (0, 1, 2, 3):
+            raise ValueError("分销需求来源必须为0自动、1历史、2订单或3预测")
         if key == "do_not_stock" and value not in (0, 1):
             raise ValueError("do_not_stock必须为0或1")
 
 
-def bounded(value, mean, params, prefix):
-    # Match the published frePPLe combination rule, including zero bounds.
-    lows = [
-        params[f"{prefix}_min_qty"],
-        (
-            None
-            if params[f"{prefix}_min_poc"] is None
-            else mean * params[f"{prefix}_min_poc"]
-        ),
-    ]
-    highs = [
-        params[f"{prefix}_max_qty"],
-        (
-            None
-            if params[f"{prefix}_max_poc"] is None
-            else mean * params[f"{prefix}_max_poc"]
-        ),
-    ]
-    lows, highs = [v for v in lows if v is not None], [
-        v for v in highs if v is not None
-    ]
-    if lows:
-        value = max(value, min(lows))
-    if highs:
-        value = min(value, max(highs))
-    return value
+def _engine():
+    import ccAPPS
+
+    if not hasattr(ccAPPS, "inventory_policy_calculate"):
+        raise RuntimeError("ccAPPS C++ inventory policy bindings are missing")
+    return ccAPPS
 
 
-def calculate(mean, deviation, leadtime, cost, params):
+def demand_stats(quantities, first_day, window_start, window_end):
+    """Mean and sample deviation for the days that actually have history."""
+    mean, deviation, days = _engine().inventory_demand_stats(
+        dict(quantities), first_day, window_start, window_end
+    )
+    return float(mean), float(deviation), int(days)
+
+
+def calculate(mean, deviation, leadtime, cost, params, review_days=0):
     validate_parameters(params)
+    if (
+        isinstance(review_days, bool)
+        or not isinstance(review_days, (int, float))
+        or not math.isfinite(review_days)
+        or review_days < 0
+    ):
+        raise ValueError("审查期必须为非负有限数")
     if any(not math.isfinite(v) or v < 0 for v in (mean, deviation, leadtime, cost)):
         raise ValueError("需求、波动、提前期和成本必须为非负有限数")
-    p = {**DEFAULTS, **{k: float(v) for k, v in params.items() if v is not None}}
-    if p["do_not_stock"]:
-        return {"ss": 0.0, "roq": 1.0, "warnings": []}
-    leadtime = p["leadtime_days"] if p["leadtime_days"] is not None else leadtime
-    deviation = (
-        p["demand_deviation"] if p["demand_deviation"] is not None else deviation
-    )
-    z = NormalDist().inv_cdf(p["service_level"] / 100)
-    ss = z * math.sqrt(leadtime * deviation**2 + mean**2 * p["leadtime_deviation"] ** 2)
-    warnings = []
-    holding = cost * p["holding_cost"]
-    if mean <= 0:
-        roq = 0.0
-        warnings.append("历史窗口无需求，统计计算不产生补货目标")
-    elif holding <= 0:
-        roq = 0.0
-        warnings.append("物料价值或持有成本率为0，EOQ不可计算，请设置ROQ下限")
-    else:
-        roq = math.sqrt(2 * mean * 365 * p["fixed_order_cost"] / holding)
-    return {
-        "ss": round(bounded(ss, mean, p, "ss"), 6),
-        "roq": round(bounded(roq, mean, p, "roq"), 6),
-        "warnings": warnings,
+    review_days = float(review_days)
+    shown_review = int(review_days) if review_days == int(review_days) else review_days
+    cleaned = {
+        key: float(value)
+        for key, value in {**DEFAULTS, **params}.items()
+        if value is not None
     }
+    engine = _engine()
+    try:
+        result = engine.inventory_policy_calculate(
+            float(mean),
+            float(deviation),
+            float(leadtime),
+            float(cost),
+            cleaned,
+            review_days,
+        )
+    except engine.DataException as exc:
+        # The page handles input errors as ValueError; native validation must
+        # follow the same path rather than becoming an HTTP 500 response.
+        raise ValueError(str(exc)) from exc
+    result["review_days"] = shown_review
+    result["ss"] = float(result["ss"])
+    result["roq"] = float(result["roq"])
+    result["little_s"] = float(result["little_s"])
+    result["big_s"] = float(result["big_s"])
+    result["warnings"] = list(result.get("warnings") or [])
+    return result

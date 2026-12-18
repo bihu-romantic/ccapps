@@ -4,7 +4,7 @@ import ipaddress
 import jwt
 import re
 import threading
-from urllib.parse import urlencode
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from warnings import warn
 
 from django.conf import settings
@@ -384,6 +384,35 @@ class MultiDBMiddleware:
 
         # Request processing
         response = self.get_response(request)
+        if (
+            request.prefix
+            and response.status_code in (301, 302)
+            and "Location" in response
+        ):
+            parts = urlsplit(response["Location"])
+            if parts.path == "/data/login/" and parts.query:
+                params = parse_qsl(parts.query, keep_blank_values=True)
+                updated = False
+                for idx, (k, v) in enumerate(params):
+                    if (
+                        k == "next"
+                        and v.startswith("/")
+                        and not v.startswith("//")
+                        and v != request.prefix
+                        and not v.startswith(f"{request.prefix}/")
+                    ):
+                        params[idx] = (k, f"{request.prefix}{v}")
+                        updated = True
+                if updated:
+                    response["Location"] = urlunsplit(
+                        (
+                            parts.scheme,
+                            parts.netloc,
+                            parts.path,
+                            urlencode(params),
+                            parts.fragment,
+                        )
+                    )
         if not response.streaming:
             # Note: Streaming response get the request field cleared in the
             # request_finished signal handler

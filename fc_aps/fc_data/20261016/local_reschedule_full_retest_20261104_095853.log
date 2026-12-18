@@ -1,0 +1,119 @@
+
+######## test_local_order_insert_s9.py 2026-11-04 09:58:53 ########
+
+===== INSERT + L1 =====
+exit=0 4.5s dem=TEST_LOCAL_ORDER_INSERT_20261016|qty=40|planned=0|due=2026-10-16|delay=
+  WARNING CP soft preflight: engine problems before CP: {'overload': 4} (advisory; hard gate is model preflight)
+  INFO CP local insert: locking historical proposed plan; generating candidates only for 1 of 1 named demand(s)
+  INFO CP local insert: fenced 84 non-insert open/quote demand(s) during candidate MRP
+  INFO CP local insert demands: TEST_LOCAL_ORDER_INSERT_20261016
+  INFO CP candidate expansion added 3 operation plans for 1 incomplete demands
+  INFO CP local insert: tagged 1 manufacturing root(s)
+  INFO CP candidate detail: ref=251 op=FC_OP_SYNC_G_FCM-QY-003_11 demand= owner= owner_demand=
+  INFO CP candidate detail: ref=252 op=FC_OP_SYNC_G_FCM-QY-003_11__H01__P1 demand= owner=251 owner_demand=
+  INFO CP candidate detail: ref=253 op=Ship 01.04.00094B @ FC_FACTORY demand=TEST_LOCAL_ORDER_INSERT_20261016 owner= owner_demand=
+  INFO Running CP-SAT after FAS (throughput, horizon 3 days, objective lexicographic, throughput=personnel, lot_split=0)
+  INFO CP local fixed level=1 trigger unresolved; restoring snapshot
+  INFO CP result validation: applied=0 local_ok=False stage=cascade_restored schedule_problems={'overload': 4}
+  INFO Rolled back CP candidate expansion (applied=0 local_ok=False)
+  INFO CP local trigger unresolved (applied=0); skipping plan export (noexport=1)
+  EXIT:0
+
+===== INSERT + L2 =====
+exit=0 16.0s dem=TEST_LOCAL_ORDER_INSERT_20261016|qty=40|planned=40|due=2026-10-16|delay=00:00:00
+  WARNING CP soft preflight: engine problems before CP: {'overload': 4} (advisory; hard gate is model preflight)
+  INFO CP local insert: locking historical proposed plan; generating candidates only for 1 of 1 named demand(s)
+  INFO CP local insert: fenced 84 non-insert open/quote demand(s) during candidate MRP
+  INFO CP local insert demands: TEST_LOCAL_ORDER_INSERT_20261016
+  INFO CP candidate expansion added 3 operation plans for 1 incomplete demands
+  INFO CP local insert: tagged 1 manufacturing root(s)
+  INFO CP candidate detail: ref=251 op=FC_OP_SYNC_G_FCM-QY-003_11 demand= owner= owner_demand=
+  INFO CP candidate detail: ref=252 op=FC_OP_SYNC_G_FCM-QY-003_11__H01__P1 demand= owner=251 owner_demand=
+  INFO CP candidate detail: ref=253 op=Ship 01.04.00094B @ FC_FACTORY demand=TEST_LOCAL_ORDER_INSERT_20261016 owner= owner_demand=
+  INFO Running CP-SAT after FAS (throughput, horizon 3 days, objective lexicographic, throughput=personnel, lot_split=0)
+  INFO CP result validation: applied=86 local_ok=True stage=solution_applied schedule_problems={}
+  INFO Kept CP candidate expansion (86 assignments applied)
+  EXIT:0
+
+===== INSERT + L3 =====
+exit=0 6.7s dem=TEST_LOCAL_ORDER_INSERT_20261016|qty=40|planned=40|due=2026-10-16|delay=00:58:35
+  WARNING CP soft preflight: engine problems before CP: {'overload': 4} (advisory; hard gate is model preflight)
+  INFO CP local insert: locking historical proposed plan; generating candidates only for 1 of 1 named demand(s)
+  INFO CP local insert: fenced 84 non-insert open/quote demand(s) during candidate MRP
+  INFO CP local insert demands: TEST_LOCAL_ORDER_INSERT_20261016
+  INFO CP candidate expansion added 3 operation plans for 1 incomplete demands
+  INFO CP local insert: tagged 1 manufacturing root(s)
+  INFO CP candidate detail: ref=251 op=FC_OP_SYNC_G_FCM-QY-003_11 demand= owner= owner_demand=
+  INFO CP candidate detail: ref=252 op=FC_OP_SYNC_G_FCM-QY-003_11__H01__P1 demand= owner=251 owner_demand=
+  INFO CP candidate detail: ref=253 op=Ship 01.04.00094B @ FC_FACTORY demand=TEST_LOCAL_ORDER_INSERT_20261016 owner= owner_demand=
+  INFO Running CP-SAT after FAS (throughput, horizon 3 days, objective lexicographic, throughput=personnel, lot_split=0)
+  INFO CP result validation: applied=88 local_ok=True stage=solution_applied schedule_problems={}
+  INFO Kept CP candidate expansion (88 assignments applied)
+  EXIT:0
+
+Summary: /home/c/ccapps/fc_data/20261016/local_order_insert_20261104_095854.md
+
+SCRIPT_EXIT:0 elapsed=36.6s
+
+######## test_local_order_delete_s9.py 2026-11-04 09:59:30 ########
+
+===== PURE DELETE + L1 =====
+freed: 'H01@2026-10-17 qty=1200\nMOLD_FC-W-03105@2026-10-17 qty=1200\nPERSON_制造部4工段@2026-10-17 qty=1200'
+exit=0 6.0s
+  WARNING CP soft preflight: engine problems before CP: {'material shortage': 2, 'overload': 4} (advisory; hard gate is model preflight)
+  INFO Running CP-SAT after FAS (throughput, horizon 3 days, objective lexicographic, throughput=personnel, lot_split=0)
+  INFO CP result validation: applied=0 local_ok=True stage=local_delete_complete schedule_problems={'material shortage': 2, 'overload': 4}
+  EXIT:0
+
+===== PURE DELETE + L2 =====
+freed: 'H01@2026-10-17 qty=1200\nMOLD_FC-W-03105@2026-10-17 qty=1200\nPERSON_制造部4工段@2026-10-17 qty=1200'
+exit=0 6.0s
+  WARNING CP soft preflight: engine problems before CP: {'material shortage': 2, 'overload': 4} (advisory; hard gate is model preflight)
+  INFO Running CP-SAT after FAS (throughput, horizon 3 days, objective lexicographic, throughput=personnel, lot_split=0)
+  INFO CP result validation: applied=0 local_ok=True stage=local_delete_complete schedule_problems={'material shortage': 2, 'overload': 4}
+  EXIT:0
+
+===== PURE DELETE + L3 =====
+freed: 'H01@2026-10-17 qty=1200\nMOLD_FC-W-03105@2026-10-17 qty=1200\nPERSON_制造部4工段@2026-10-17 qty=1200'
+exit=0 5.5s
+  WARNING CP soft preflight: engine problems before CP: {'material shortage': 2, 'overload': 4} (advisory; hard gate is model preflight)
+  INFO Running CP-SAT after FAS (throughput, horizon 3 days, objective lexicographic, throughput=personnel, lot_split=0)
+  INFO CP result validation: applied=0 local_ok=True stage=local_delete_complete schedule_problems={'material shortage': 2, 'overload': 4}
+  EXIT:0
+
+Summary: /home/c/ccapps/fc_data/20261016/local_order_delete_pure_20261104_095930.md
+
+SCRIPT_EXIT:0 elapsed=27.3s
+
+######## test_local_order_delete_insert_s9.py 2026-11-04 09:59:57 ########
+
+===== DELETE+INSERT L1 =====
+freed: 'H01@2026-10-17 qty=1200\nMOLD_FC-W-03105@2026-10-17 qty=1200\nPERSON_制造部4工段@2026-10-17 qty=1200'
+exit=0 4.6s insert=TEST_LOCAL_ORDER_INSERT_20261016|qty=40|planned=0|due=2026-10-16|delay= alarm_ontime=0 late=17
+  WARNING CP soft preflight: engine problems before CP: {'material shortage': 2, 'overload': 4} (advisory; hard gate is model preflight)
+  INFO CP local insert: locking historical proposed plan; generating candidates only for 1 of 1 named demand(s)
+  INFO CP local insert: fenced 83 non-insert open/quote demand(s) during candidate MRP
+  INFO CP local insert demands: TEST_LOCAL_ORDER_INSERT_20261016
+  INFO CP candidate expansion added 13 operation plans for 1 incomplete demands
+  INFO CP local insert: tagged 1 manufacturing root(s)
+  INFO CP candidate detail: ref=251 op=FC_OP_SYNC_G_FC-W-03105_4 demand= owner= owner_demand=
+  INFO CP candidate detail: ref=252 op=FC_OP_SYNC_G_FC-W-03105_4 demand= owner= owner_demand=
+  INFO CP candidate detail: ref=253 op=FC_OP_SYNC_G_FC-W-03105_4 demand= owner= owner_demand=
+  INFO CP candidate detail: ref=254 op=FC_OP_SYNC_G_FC-W-03105_4__H01__P6 demand= owner=251 owner_demand=
+  INFO CP candidate detail: ref=255 op=FC_OP_SYNC_G_FC-W-03105_4__H01__P6 demand= owner=252 owner_demand=
+  INFO CP candidate detail: ref=256 op=FC_OP_SYNC_G_FC-W-03105_4__H01__P6 demand= owner=253 owner_demand=
+  INFO CP candidate detail: ref=257 op=FC_OP_SYNC_G_FC-W-03112_1 demand= owner= owner_demand=
+  INFO CP candidate detail: ref=258 op=FC_OP_SYNC_G_FC-W-03112_1__E11 demand= owner=257 owner_demand=
+  INFO CP candidate detail: ref=259 op=FC_OP_SYNC_G_FCM-QY-003_11 demand= owner= owner_demand=
+  INFO CP candidate detail: ref=260 op=FC_OP_SYNC_G_FCM-QY-003_11__H01__P1 demand= owner=259 owner_demand=
+  INFO CP candidate detail: ref=261 op=FC_UNIN_OP_R00374_01.04.00978_1P1 demand= owner=262 owner_demand=
+  INFO CP candidate detail: ref=262 op=Replenish 01.04.00978 @ FC_FACTORY demand= owner= owner_demand=
+  INFO CP candidate detail: ref=263 op=Ship 01.04.00094B @ FC_FACTORY demand=TEST_LOCAL_ORDER_INSERT_20261016 owner= owner_demand=
+  INFO CP local fixed level=1 trigger unresolved; restoring snapshot
+  INFO CP result validation: applied=0 local_ok=False stage=cascade_restored schedule_problems={'overload': 4}
+  INFO Rolled back CP candidate expansion (applied=0 local_ok=False)
+  INFO CP local trigger unresolved (applied=0); skipping plan export (noexport=1)
+  EXIT:0
+
+===== DELETE+INSERT L2 =====
+freed: 'H01@2026-10-17 qty=1200\nMOLD_FC-W-03105@2026-10-17 qty=1200\nPERSON_制造部4工段@2026-10-17 qty=1200'

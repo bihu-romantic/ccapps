@@ -116,24 +116,24 @@ class DeliveryPerformanceWidget(Widget):
 
         $("#deliveryPerformanceDropdown a").on("click", function(event) {
             event.preventDefault();
-            var selection = $(this).text().toLowerCase();
-            $("#deliveryPerformanceChoice span").text(selection);
-            include_fcst = (selection == "orders") ? false: true;
+            var mode = $(this).data("mode");
+            $("#deliveryPerformanceChoice span").text($(this).text());
+            include_fcst = (mode !== "orders");
             draw();
         });
 
         function draw() {
             var delivery_data = include_fcst ? [
-                { category: "ontime_so", label: "on-time orders", value: 0, count: 0, quantity: 0, cost: 0, color: "#8bba00" },
-                { category: "ontime_fcst", label: "on-time forecast", value: 0, count: 0, quantity: 0, cost: 0, color: "#c4dc7d" },
-                { category: "late_so", label: "late orders", value: 0, count: 0, quantity: 0, cost: 0, color: "#FFA500" },
-                { category: "late_fcst", label: "late forecast", value: 0, count: 0, quantity: 0, cost: 0, color: "#FFD17D" },
-                { category: "unplanned_so", label: "unplanned orders", value: 0, count: 0, quantity: 0, cost: 0, color: "#FF0000" },
-                { category: "unplanned_fcst", label: "unplanned forecast", value: 0, count: 0, quantity: 0, cost: 0, color: "#FF9797" }
+                { category: "ontime_so", label: "按期订单", value: 0, count: 0, quantity: 0, cost: 0, color: "#8bba00" },
+                { category: "ontime_fcst", label: "按期预测", value: 0, count: 0, quantity: 0, cost: 0, color: "#c4dc7d" },
+                { category: "late_so", label: "延迟订单", value: 0, count: 0, quantity: 0, cost: 0, color: "#FFA500" },
+                { category: "late_fcst", label: "延迟预测", value: 0, count: 0, quantity: 0, cost: 0, color: "#FFD17D" },
+                { category: "unplanned_so", label: "未计划订单", value: 0, count: 0, quantity: 0, cost: 0, color: "#FF0000" },
+                { category: "unplanned_fcst", label: "未计划预测", value: 0, count: 0, quantity: 0, cost: 0, color: "#FF9797" }
             ] : [
-                { category: "ontime_so", label: "on-time orders", value: 0, count: 0, quantity: 0, cost: 0, color: "#8bba00" },
-                { category: "late_so", label: "late orders", value: 0, count: 0, quantity: 0, cost: 0, color: "#FFA500" },
-                { category: "unplanned_so", label: "unplanned orders", value: 0, count: 0, quantity: 0, cost: 0, color: "#FF0000" }
+                { category: "ontime_so", label: "按期订单", value: 0, count: 0, quantity: 0, cost: 0, color: "#8bba00" },
+                { category: "late_so", label: "延迟订单", value: 0, count: 0, quantity: 0, cost: 0, color: "#FFA500" },
+                { category: "unplanned_so", label: "未计划订单", value: 0, count: 0, quantity: 0, cost: 0, color: "#FF0000" }
             ] ;
 
             // Collect data
@@ -244,11 +244,11 @@ class DeliveryPerformanceWidget(Widget):
             '<svg id="deliveryPerformanceChart"></svg>'
             '<div class="dropdown position-absolute top-0 end-0 m-3">',
             '<button id="deliveryPerformanceChoice" class="form-select form-select-sm d-inline-block w-auto text-capitalize" type="button" data-bs-toggle="dropdown" aria-expanded="false">',
-            "<span>orders</span>",
+            "<span>仅订单</span>",
             "</button>",
             '<ul id="deliveryPerformanceDropdown" class="dropdown-menu w-auto" style="min-width: unset" aria-labelledby="fcst_selectButton">',
-            '<li><a class="dropdown-item text-capitalize">orders</a></li>',
-            '<li><a class="dropdown-item text-capitalize">orders and forecast</a></li>',
+            '<li><a class="dropdown-item" data-mode="orders">仅订单</a></li>',
+            '<li><a class="dropdown-item" data-mode="orders_and_forecast">订单和预测</a></li>',
             "</ul>",
             "</div>",
             '<div id="deliveryPerformanceData"class="d-none"><table>',

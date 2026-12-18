@@ -171,6 +171,8 @@ def _sync_demand_bucket(demand):
     category = demand.get("category") or ""
     if category == "预警" or name.startswith("FC_ALARM_"):
         return ("预警", demand.get("due"))
+    if category == "期初补欠":
+        return ("期初补欠", demand.get("due"))
     if category == "未入库" or name.startswith("FC_UNIN_"):
         match = re.search(r"_((?:SC|WWDD)[A-Z0-9]+)_R\d+$", name)
         return ("未入库", match.group(1) if match else name)
@@ -451,7 +453,7 @@ def op_resource(operation, resource, quantity, name, priority):
     }
 
 
-def build(include_alarm_demands=False, planning_start=None):
+def build(include_alarm_demands=False, planning_start=None, *, cover_opening_shortages=False):
     planning_start = planning_start or datetime(2026, 9, 10, 8)
     item_name = {}
     item_category = {}
@@ -598,7 +600,7 @@ def build(include_alarm_demands=False, planning_start=None):
     # Preserve finished-goods ATP for the optional alarm experiment.  Open
     # 未入库 orders below deliberately zero their own buffers because they are
     # mandatory production, whereas alarm orders are netted against ATP first.
-    alarm_atp = {key: max(quantity, 0.0) for key, quantity in stock_by_org.items()}
+    alarm_atp = {key: quantity if cover_opening_shortages else max(quantity, 0.0) for key, quantity in stock_by_org.items()}
     for row in rows("未入库.xlsx"):
         code, name, qty, org, plan_qty, start, end, workshop, machine, order, *_ = list(row) + [None] * 10
         code = text(code)
@@ -742,15 +744,28 @@ def build(include_alarm_demands=False, planning_start=None):
             elif child not in produce:
                 external.add(child)
 
-    for code, org in alarm_produce:
+    # Demand classes share a unit BOM. Expand each item/organization root
+    # once; the planner applies their independent demand quantities later.
+    # Converging skipped branches still add their physical component usage.
+    for code, org in sorted(alarm_produce | stock_produce):
         expanded[(code, org)] = True
         expand_alarm_node(code, code, org)
-    # 备库 follows the same organization-specific make/purchase and BOM
-    # expansion rules as 预警. The generated component flows consume the
-    # remaining real buffer inventory before dependent supply is created.
-    for code, org in stock_produce:
-        expanded[(code, org)] = True
-        expand_alarm_node(code, code, org)
+
+    # This legacy schema shares one route and buffer per item. Refuse to
+    # silently merge different organizations' unit BOMs into that route.
+    bom_orgs = defaultdict(set)
+    for parent, _child, org in selected_bom_quantity:
+        bom_orgs[parent].add(org)
+    ambiguous = sorted(code for code, orgs in bom_orgs.items() if len(orgs) > 1)
+    if ambiguous:
+        detail = "; ".join(
+            "%s (%s)" % (code, ", ".join(sorted(bom_orgs[code])))
+            for code in ambiguous[:10]
+        )
+        raise ValueError(
+            "同一物料多个组织的BOM将合并到同一生产路径：%s。"
+            "请先按组织拆分工艺和库存点，不能直接累加单位用量。" % detail
+        )
 
     produce |= bom_make
     external -= produce
@@ -1286,8 +1301,11 @@ def build(include_alarm_demands=False, planning_start=None):
             continue
         stock_key = (code, text(org))
         used = min(requested, max(0.0, alarm_available[stock_key])) if include_alarm_demands else 0.0
-        remaining = requested - used if include_alarm_demands else requested
-        alarm_available[stock_key] -= used
+        # The first dated demand also needs to replenish prior reservations.
+        # Keep the physical buffer nonnegative and consume this debt exactly once.
+        debt = max(0.0, -alarm_available[stock_key]) if include_alarm_demands else 0.0
+        remaining = requested - used + debt
+        alarm_available[stock_key] += debt - used
         alarm_stock_used += used
         alarm_production_required += remaining if include_alarm_demands else 0.0
         alarm_demands.append(
@@ -1296,6 +1314,7 @@ def build(include_alarm_demands=False, planning_start=None):
                 "category": "预警",
                 "description": (
                     "报警需求 原始%s 库存抵扣%s 待生产%s" % (requested, used, remaining)
+                    + (" 含期初欠量%s" % debt if debt else "")
                     if include_alarm_demands else None
                 ),
                 "customer": "FC_CUSTOMER",

@@ -501,6 +501,11 @@ if os.access(os.path.join(CCAPPS_CONFIGDIR, "localsettings.py"), os.R_OK):
     with open(os.path.join(CCAPPS_CONFIGDIR, "localsettings.py")) as mysettingfile:
         exec(mysettingfile.read(), globals())
 
+# Threaded development servers must release connections after each request.
+if "CCAPPS_DB_CONN_MAX_AGE" in os.environ:
+    for database_config in DATABASES.values():
+        database_config["CONN_MAX_AGE"] = int(os.environ["CCAPPS_DB_CONN_MAX_AGE"])
+
 # duplicate the entries in the DATABASES dict to create the SQL roles entries.
 for i in DATABASES.copy():
     if DATABASES[i].get("SQL_ROLE", "report_role"):
@@ -696,17 +701,9 @@ else:
         "%y.%m.%d %H:%M",
     ]
 
-# Change the default dashboard if the wizard is active
-if "ccAPPSdb.wizard" in INSTALLED_APPS:
-    DEFAULT_DASHBOARD.insert(
-        0,
-        {
-            "rowname": _("Welcome"),
-            "cols": [
-                {"width": 12, "widgets": [("wizard", {})]},
-            ],
-        },
-    )
+# Dashboard defaults contain business indicators, without legacy onboarding or task widgets.
+from ccAPPSdb.common.business_dashboards import clean_dashboard_layout
+DEFAULT_DASHBOARD = clean_dashboard_layout(DEFAULT_DASHBOARD)
 
 # If a entry in INSTALLABLE_APPS points to a folder, we add this folder to the python path
 try:
@@ -715,6 +712,9 @@ try:
             sys.path.append(str(x.resolve()))
 except NameError:
     pass
+
+# Show the "export to <ERP>" action on business grids. Off for now; enable later.
+ERP_EXPORT_BUTTON = False
 
 # Find the ERP connector module
 ERP_CONNECTOR = None

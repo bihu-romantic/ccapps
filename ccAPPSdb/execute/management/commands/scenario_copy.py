@@ -772,6 +772,10 @@ class Command(BaseCommand):
                     hasattr(settings, "MIN_NUMBER_OF_SCENARIOS")
                     and hasattr(settings, "MAX_NUMBER_OF_SCENARIOS")
                 ),
+                "scenario_limit_reached": len([
+                    scenario for scenario in scenarios
+                    if scenario.name != DEFAULT_DB_ALIAS
+                ]) >= getattr(settings, "MAX_NUMBER_OF_SCENARIOS", 30),
             },
             request=request,
         )

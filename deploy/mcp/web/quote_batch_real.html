@@ -41,7 +41,6 @@
   .top-bar-label { color: #ff6b35; font-size: 16px; font-weight: bold; }
   .badge { padding: 4px 18px; border-radius: 20px; font-size: 13px; background: transparent; }
   .badge-draft { border: 1.5px solid #ff9800; color: #ff9800; }
-  .badge-hist { border: 1.5px solid #4caf50; color: #4caf50; }
   .mode-info { color: #888; font-size: 12px; margin-bottom: 20px; }
 
   .kpi-area { display: flex; align-items: flex-start; gap: 40px; margin-bottom: 12px; flex-wrap: wrap; }
@@ -127,8 +126,6 @@
   .delay-text { color: #ef5350; font-weight: bold; }
   .delay-none { color: #666; }
   .complete-no { color: #ef5350; }
-  .hist-val { color: #4caf50; }
-  .hist-none { color: #666; }
   .expand-btn {
     background: transparent; border: 1px solid #555; color: #aaa; padding: 4px 14px;
     border-radius: 15px; font-size: 12px; cursor: pointer; transition: all 0.2s; text-decoration: none; display: inline-block;
@@ -170,7 +167,6 @@
 <div class="top-bar">
   <span class="top-bar-label" id="topLabel">询价订单 · —</span>
   <span class="badge badge-draft" id="badgeDraft">草稿 draft</span>
-  <span class="badge badge-hist" id="badgeHist">历史校准 —</span>
 </div>
 <div class="mode-info" id="modeInfo">计算方式 —</div>
 
@@ -196,12 +192,7 @@
 </div>
 <div class="cost-summary-line" id="costSummaryLine">材料 — · 资源 — · 管理费 — · 利润 — · 税 —</div>
 
-<div class="alert-row">
-  <div class="alert-card yellow">
-    <div class="alert-title"><span class="alert-dot yellow"></span><span id="alertHistTitle">历史校准</span></div>
-    <div class="alert-desc" id="alertHistDesc">加载中…</div>
-  </div>
-</div>
+
 
 <div class="main-content">
   <div>
@@ -237,7 +228,7 @@
     <thead>
       <tr>
         <th>订单</th><th>产品</th><th>数量</th><th>交期</th><th>含税报价</th>
-        <th>历史样本</th><th></th>
+        <th></th>
       </tr>
     </thead>
     <tbody id="orderBody"></tbody>
@@ -439,8 +430,6 @@ function render() {
   const tax = sum("tax_amount");
   const totalCost = sum("total_cost");
   const taxed = sum("total_with_tax");
-  const histMax = orders.reduce(function (m, o) { return Math.max(m, num(o.history_sample_count)); }, 0);
-  const histOn = orders.some(function (o) { return o.history_calibration_enabled; });
   const drafts = orders.filter(function (o) { return (o.quote_status || "draft") === "draft"; }).length;
   const method = (orders[0] && orders[0].calculation_method) || "bom_routing";
   const generated = orders.map(function (o) { return o.quote_generated_at; }).filter(Boolean).sort().pop() || "—";
@@ -450,7 +439,6 @@ function render() {
     n + " 张询价单 · 数量 " + qty(qtySum) + " 件 ｜ 含税合计 ¥" + money(taxed);
   document.getElementById("topLabel").textContent = "询价订单 · " + n + " 张";
   document.getElementById("badgeDraft").textContent = drafts + " 张草稿 draft";
-  document.getElementById("badgeHist").textContent = histOn ? ("历史校准已启用 · 样本最多 " + histMax) : "历史校准未启用";
   document.getElementById("modeInfo").textContent = "计算方式 " + method;
 
   document.getElementById("kpiTotal").textContent = "¥" + money(taxed);
@@ -460,11 +448,6 @@ function render() {
   document.getElementById("costSummaryLine").textContent =
     "材料 ¥" + money(material) + " · 资源 ¥" + money(resource)
     + " · 管理费 ¥" + money(overhead) + " · 利润 ¥" + money(profit) + " · 税 ¥" + money(tax);
-
-  document.getElementById("alertHistTitle").textContent = histOn ? ("历史校准 · 样本最多 " + histMax) : "历史校准未启用";
-  document.getElementById("alertHistDesc").textContent = histOn
-    ? "部分订单已匹配历史报价样本，展开单卡可看建议"
-    : "参数 quote.history_calibration 未打开或无样本";
 
   const costBase = totalCost || (material + resource + overhead);
   document.getElementById("costBars").innerHTML =
@@ -486,8 +469,6 @@ function render() {
 
   document.getElementById("tableTitle").textContent = "询价订单明细 · " + n + " 张";
   document.getElementById("orderBody").innerHTML = orders.map(function (o) {
-    const hist = num(o.history_sample_count);
-    const histHtml = hist ? '<span class="hist-val">' + hist + '</span>' : '<span class="hist-none">0</span>';
     const st = o.quote_status === "confirmed" ? "green" : "orange";
     return "<tr>"
       + '<td><span class="dot ' + st + '"></span>' + (o.order_number || "") + "</td>"
@@ -495,7 +476,6 @@ function render() {
       + "<td>" + qty(o.quantity) + "</td>"
       + "<td>" + dueShort(o.due) + "</td>"
       + "<td>¥" + money(o.total_with_tax) + "</td>"
-      + "<td>" + histHtml + "</td>"
       + '<td><button type="button" class="expand-btn" data-order="' + (o.order_number || "") + '">展开成本</button></td>'
       + "</tr>";
   }).join("");

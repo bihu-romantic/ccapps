@@ -646,9 +646,59 @@ GAStandardInput buildGAStandardInput(
       input.jobs[static_cast<size_t>(input.operations[opIdx].jobIndex)]
           .operationIndices.push_back(opIdx);
 
+  // Standalone BOM operations have no routing ordinal. Sorting them by gene
+  // (usually resource/name order) can put inspection before machining and
+  // make every chromosome look short of WIP. Preserve the actual pegged
+  // supply dependencies, including links across jobs, in a stable DAG order.
+  vector<size_t> materialOrder(input.operations.size());
+  iota(materialOrder.begin(), materialOrder.end(), 0);
+  if (!ccplLine) {
+    vector<vector<size_t>> successors(input.operations.size());
+    vector<size_t> indegree(input.operations.size(), 0);
+    set<pair<size_t, size_t>> edges;
+    const auto addEdge = [&](size_t producer, size_t consumer) {
+      if (producer != consumer && edges.emplace(producer, consumer).second) {
+        successors[producer].push_back(consumer);
+        ++indegree[consumer];
+      }
+    };
+    unordered_map<OperationPlan*, vector<size_t>> routings;
+    for (size_t consumer = 0; consumer < input.operations.size(); ++consumer) {
+      OperationPlan* plan = input.operations[consumer].op;
+      if (!plan) continue;
+      if (plan->getOwner()) routings[plan->getTopOwner()].push_back(consumer);
+      for (PeggingIterator peg(plan, false, 1); peg; --peg) {
+        auto producer = operationIndex.find(peg.getOperationPlan());
+        if (producer != operationIndex.end()) addEdge(producer->second, consumer);
+      }
+    }
+    for (auto& routing : routings) {
+      auto& members = routing.second;
+      stable_sort(members.begin(), members.end(), [&](size_t a, size_t b) {
+        return computeOperationOrderWithinJob(input.operations[a].op, routing.first) <
+               computeOperationOrderWithinJob(input.operations[b].op, routing.first);
+      });
+      for (size_t i = 1; i < members.size(); ++i) addEdge(members[i - 1], members[i]);
+    }
+    priority_queue<size_t, vector<size_t>, greater<size_t>> ready;
+    for (size_t i = 0; i < indegree.size(); ++i)
+      if (!indegree[i]) ready.push(i);
+    size_t rank = 0;
+    while (!ready.empty()) {
+      const size_t index = ready.top();
+      ready.pop();
+      materialOrder[index] = rank++;
+      for (size_t next : successors[index])
+        if (!--indegree[next]) ready.push(next);
+    }
+    if (rank != input.operations.size())
+      throw DataException("GA制造任务的物料或工艺前置关系存在循环，未应用排程");
+  }
+
   for (auto& job : input.jobs) {
     stable_sort(job.operationIndices.begin(), job.operationIndices.end(),
                 [&](size_t lhs, size_t rhs) {
+                  if (!ccplLine) return materialOrder[lhs] < materialOrder[rhs];
                   const auto& left = input.operations[lhs];
                   const auto& right = input.operations[rhs];
                   const int leftStage = parseCCPLStage(left.op);
@@ -837,6 +887,8 @@ struct GAData {
   // but the calendar decoder must reserve all of its loads.
   vector<vector<vector<vector<pair<const Resource*, double>>>>>
       candidateResourceRequirements;
+  vector<vector<vector<vector<pair<const Load*, const Resource*>>>>>
+      candidateLoadAssignments;
   vector<vector<bool>> lockedOperation;
   int lockedOSPrefixLength = 0;
 
@@ -1084,6 +1136,11 @@ GAData buildGAData(
           maxOps,
           vector<vector<pair<const Resource*, double>>>(
               data.maxMachinePerOperation)));
+  data.candidateLoadAssignments.assign(
+      data.jobsNum,
+      vector<vector<vector<pair<const Load*, const Resource*>>>>(
+          maxOps, vector<vector<pair<const Load*, const Resource*>>>(
+              data.maxMachinePerOperation)));
   data.transferTime.assign(
       data.jobsNum, vector<int>(maxOps, 0));
 
@@ -1104,6 +1161,7 @@ GAData buildGAData(
               input.operations[operationIndex].options[idx].selectedOperation;
           const auto& inputOption =
               input.operations[operationIndex].options[idx];
+          data.candidateLoadAssignments[job][op][idx] = inputOption.loadAssignments;
           auto& requirements =
               data.candidateResourceRequirements[job][op][idx];
           for (const auto& assignment : inputOption.loadAssignments) {
@@ -1187,7 +1245,18 @@ GAData buildGAData(
         parseCCPLStage(inOp.op);
     auto& flows = data.operationFlows[inOp.jobIndex][inOp.operationIndex];
     unordered_map<const Flow*, size_t> flowIndex;
-    for (auto fp = inOp.op->beginFlowPlans(); fp != inOp.op->endFlowPlans(); ++fp) {
+    // An alternate's material belongs to its one executable child. Keeping
+    // only leaf flows silently drops raw-material issues declared on ALT,
+    // and leaves the parent's old dates in the fixed-material ledger.
+    vector<OperationPlan*> materialPlans{inOp.op};
+    for (OperationPlan* parent = inOp.op->getOwner(); parent &&
+         parent->getOperation()->hasType<OperationAlternate>();
+         parent = parent->getOwner()) {
+      materialPlans.push_back(parent);
+      gaOperations.insert(parent);
+    }
+    for (OperationPlan* materialPlan : materialPlans) {
+    for (auto fp = materialPlan->beginFlowPlans(); fp != materialPlan->endFlowPlans(); ++fp) {
       if (!fp->getBuffer() || fabs(fp->getQuantity()) <= ROUNDING_ERROR) continue;
       const Flow* flow = fp->getFlow();
       double transferBatch = 0.0;
@@ -1207,6 +1276,7 @@ GAData buildGAData(
         if (fp->getBuffer()->getItem())
           data.internalMaterialItems.insert(fp->getBuffer()->getItem()->getName());
       }
+    }
     }
     if (getEnvBool("GA_WIP_TRACE") && parseCCPLStage(inOp.op) > 0) {
       logger << "GA WIP input " << inOp.op->getReference()
@@ -1289,8 +1359,22 @@ GAData buildGAData(
             buffers.insert(flow.buffer);
     for (const Buffer* buffer : buffers) {
       data.initialOnhand[buffer] = buffer->getOnHand(anchor, false);
+      // MRP has already planned the minimum inventory boundary. Scheduling
+      // may consume only the stock above that reserve; otherwise a physically
+      // nonnegative chromosome can invalidate the material-repair outcome by
+      // using its safety stock before the next fixed receipt.
+      double minimum = max(0.0, buffer->getFlowPlans().getMin(anchor));
+      data.initialOnhand[buffer] -= minimum;
       for (auto it = buffer->getFlowPlans().begin();
            it != buffer->getFlowPlans().end(); ++it) {
+        if (it->getDate() >= anchor && it->getEventType() == 3) {
+          const double nextMinimum = max(0.0, it->getMin());
+          if (fabs(minimum - nextMinimum) > ROUNDING_ERROR)
+            data.fixedMaterialEvents.push_back(
+                {buffer, static_cast<long long>((it->getDate() - anchor).getSeconds()),
+                 minimum - nextMinimum});
+          minimum = nextMinimum;
+        }
         OperationPlan* owner = it->getOperationPlan();
         // A CCPL flow line is rescheduled as one coupled network.  Some
         // plans can be absent from the resource candidate iterator after an
@@ -1299,7 +1383,18 @@ GAData buildGAData(
         // receipts itself.  Counting both made a later OP-03 batch appear
         // feasible in the chromosome, then short after GA writeback removed
         // the stale MRP timing.
-        if (owner && (gaOperations.count(owner) || parseCCPLStage(owner) > 0))
+        if (owner && (gaOperations.count(owner) || parseCCPLStage(owner) > 0)) {
+          // Opening balance includes old movable issues/receipts before
+          // the anchor. They will be generated at their new dates below.
+          if (it->getDate() < anchor)
+            data.initialOnhand[buffer] -= it->getQuantity();
+          continue;
+        }
+        // Proposed shipments follow the newly scheduled manufacturing
+        // receipts; alignDeliveryCommitments recalculates them after apply.
+        // Firm shipments remain timed reservations in this ledger.
+        if (owner && owner->getProposed() && owner->getOperation() &&
+            owner->getOperation()->hasType<OperationDelivery>())
           continue;
         // Proposed distribution orders are reconstructed by the forward
         // decoder from source production. Their old source/receipt events
@@ -1307,7 +1402,7 @@ GAData buildGAData(
         if (owner && owner->getProposed() && owner->getOperation() &&
             owner->getOperation()->hasType<OperationItemDistribution>())
           continue;
-        if (it->getDate() <= anchor ||
+        if (it->getDate() < anchor ||
             it->getDate() == Date::infiniteFuture ||
             fabs(it->getQuantity()) <= ROUNDING_ERROR)
           continue;
@@ -1326,7 +1421,8 @@ GAData buildGAData(
       for (const auto* plan : byJob)
         if (plan) gaPlans.insert(plan);
     for (auto plan = OperationPlan::begin(); plan != OperationPlan::end(); ++plan) {
-      if (!plan->getOperation() || gaPlans.count(&*plan) ||
+      if (!plan->getOperation() ||
+          (gaPlans.count(&*plan) && !isGALockedOperationPlan(&*plan)) ||
           plan->getEnd() == Date::infiniteFuture)
         continue;
       unordered_set<const Resource*> seenResources;
@@ -1742,6 +1838,39 @@ long long gaEarliestTransferStart(
   return numeric_limits<long long>::max() / 4;
 }
 
+// Reserve a new issue without taking stock already promised to a later issue.
+// The earliest valid start must leave every future cumulative balance >= 0,
+// not only the balance at the requested instant. Group equal timestamps so
+// receipts and issues at an operation boundary are evaluated together.
+template <class Time>
+Time gaFifoIssueReady(double initial, vector<pair<Time, double>> events,
+                      double required, Time requested, Time unavailable) {
+  sort(events.begin(), events.end(), [](const auto& a, const auto& b) {
+    return a.first < b.first;
+  });
+  vector<pair<Time, double>> levels;
+  double balance = initial;
+  for (size_t i = 0; i < events.size();) {
+    const Time at = events[i].first;
+    do { balance += events[i++].second; }
+    while (i < events.size() && events[i].first == at);
+    levels.emplace_back(at, balance);
+  }
+  vector<double> suffix(levels.size() + 1, numeric_limits<double>::infinity());
+  for (size_t i = levels.size(); i > 0; --i)
+    suffix[i - 1] = min(levels[i - 1].second, suffix[i]);
+  size_t future = 0;
+  double available = initial;
+  while (future < levels.size() && levels[future].first <= requested)
+    available = levels[future++].second;
+  if (min(available, suffix[future]) + ROUNDING_ERROR >= required)
+    return requested;
+  for (size_t i = future; i < levels.size(); ++i)
+    if (min(levels[i].second, suffix[i + 1]) + ROUNDING_ERROR >= required)
+      return levels[i].first;
+  return unavailable;
+}
+
 long long gaMaterialReadyTime(
     const vector<GAData::FixedMaterialEvent>& events,
     const unordered_map<const Buffer*, double>& initialOnhand,
@@ -1773,30 +1902,13 @@ long long gaMaterialReadyTime(
       ready = max(ready, start);
       continue;
     }
-    size_t idx = 0;
-    // Apply all receipts and reservations up to the requested start first.
-    while (idx < timeline.size() && timeline[idx].time <= ready) {
-      const auto timestamp = timeline[idx].time;
-      while (idx < timeline.size() && timeline[idx].time == timestamp)
-        balance += timeline[idx++].quantity;
-    }
-    if (balance + ROUNDING_ERROR < required) {
-      bool found = false;
-      // If quantity becomes sufficient only at a future production event,
-      // that event time is the material-ready time. The old code detected
-      // sufficient future quantity but incorrectly returned 'requested'.
-      while (idx < timeline.size()) {
-        const auto timestamp = timeline[idx].time;
-        while (idx < timeline.size() && timeline[idx].time == timestamp)
-          balance += timeline[idx++].quantity;
-        if (balance + ROUNDING_ERROR >= required) {
-          ready = max(ready, timestamp);
-          found = true;
-          break;
-        }
-      }
-      if (!found) return numeric_limits<long long>::max() / 4;
-    }
+    vector<pair<long long, double>> supply;
+    supply.reserve(timeline.size());
+    for (const auto& event : timeline) supply.emplace_back(event.time, event.quantity);
+    ready = gaFifoIssueReady(balance, std::move(supply), required, ready,
+                            numeric_limits<long long>::max() / 4);
+    if (ready >= numeric_limits<long long>::max() / 8)
+      return numeric_limits<long long>::max() / 4;
   }
   return ready;
 }
@@ -1866,6 +1978,60 @@ GADecodedSchedule gaDecodeOne(
         continue;
       originalOperations.emplace(plan, plan->getOperation());
       plan->setOperation(selected);
+    }
+
+  // Calendar mapping must use the chromosome's chosen machine, not the
+  // MRP baseline machine. A different maintenance day otherwise shortens a
+  // batch during writeback (eg 20 pieces become 12). Reuse the model's
+  // calendar implementation, then restore the complete preview state.
+  struct AssignmentPreview {
+    struct Row {
+      OperationPlan* plan;
+      OperationPlanState state;
+      vector<pair<const Load*, Resource*>> resources;
+    };
+    vector<Row> rows;
+    bool restored = false;
+    void restore() {
+      if (restored) return;
+      restored = true;
+      for (auto& row : rows) {
+        for (const auto& assignment : row.resources)
+          for (auto lp = row.plan->beginLoadPlans(); lp != row.plan->endLoadPlans(); ++lp)
+            if (lp->isStart() && lp->getLoad() == assignment.first &&
+                lp->getResource() != assignment.second) {
+              lp->setResource(assignment.second, false, false);
+              break;
+            }
+        row.plan->restore(row.state);
+      }
+    }
+    ~AssignmentPreview() { restore(); }
+  } assignmentPreview;
+  for (int job = 0; job < data.jobsNum; ++job)
+    for (int op = 0; op < data.jobsOperations[job]; ++op) {
+      auto* plan = const_cast<OperationPlan*>(data.operationPlans[job][op]);
+      if (!plan || data.lockedOperation[job][op] || parseCCPLStage(plan) > 0) continue;
+      const int option = schedule.selectedOption[job][op];
+      if (option < 0 || option >= static_cast<int>(data.candidateLoadAssignments[job][op].size())) continue;
+      const auto& assignments = data.candidateLoadAssignments[job][op][option];
+      vector<pair<const Load*, Resource*>> previous;
+      for (const auto& assignment : assignments)
+        for (auto lp = plan->beginLoadPlans(); lp != plan->endLoadPlans(); ++lp)
+          if (lp->isStart() && lp->getLoad() == assignment.first &&
+              lp->getResource() != assignment.second) {
+            previous.emplace_back(assignment.first, lp->getResource());
+            break;
+          }
+      if (previous.empty()) continue;
+      assignmentPreview.rows.push_back({plan, OperationPlanState(plan), std::move(previous)});
+      for (const auto& assignment : assignments)
+        for (auto lp = plan->beginLoadPlans(); lp != plan->endLoadPlans(); ++lp)
+          if (lp->isStart() && lp->getLoad() == assignment.first &&
+              lp->getResource() != assignment.second) {
+            lp->setResource(const_cast<Resource*>(assignment.second), false, false);
+            break;
+          }
     }
 
   vector<GAData::FixedMaterialEvent> materialEvents = data.fixedMaterialEvents;
@@ -1949,8 +2115,14 @@ GADecodedSchedule gaDecodeOne(
         Date candidate = earliest;
         Calendar* calendar = resource->getMaximumCalendar();
         const double staticMaximum = resource->getMaximum();
+        // A free resource still can't host a load larger than its capacity.
+        // With a maximum calendar, let the general timeline check find a
+        // later capacity increase instead of rejecting the option outright.
+        if (!calendar && required > staticMaximum + ROUNDING_ERROR)
+          return Date::infiniteFuture;
         const bool unitCapacity =
             staticMaximum <= 1.0 + ROUNDING_ERROR &&
+            required <= staticMaximum + ROUNDING_ERROR &&
             required + ROUNDING_ERROR >= staticMaximum;
         auto& reserved = reservations[resource];
         for (unsigned short attempt = 0; attempt < 1000; ++attempt) {
@@ -2232,27 +2404,20 @@ GADecodedSchedule gaDecodeOne(
         }
         continue;
       }
-      size_t position = 0;
-      while (position < timeline.size() && timeline[position].date <= ready)
-        balance += timeline[position++].quantity;
-      while (balance + ROUNDING_ERROR < -flow.quantity &&
-             position < timeline.size()) {
-        const Date eventDate = timeline[position].date;
-        while (position < timeline.size() &&
-               timeline[position].date == eventDate)
-          balance += timeline[position++].quantity;
-        if (balance + ROUNDING_ERROR >= -flow.quantity)
-          ready = max(ready, eventDate);
-      }
-      if (balance + ROUNDING_ERROR < -flow.quantity)
-        return Date::infiniteFuture;
+      vector<pair<Date, double>> supply;
+      supply.reserve(timeline.size());
+      for (const auto& event : timeline) supply.emplace_back(event.date, event.quantity);
+      const Date found = gaFifoIssueReady(balance, std::move(supply), -flow.quantity,
+                                         ready, Date::infiniteFuture);
+      if (found == Date::infiniteFuture) return Date::infiniteFuture;
+      ready = max(ready, found);
       // Opt-in trace for diagnosing a decoded WIP release. This remains in
       // the C++ decoder and is intentionally disabled in normal planning.
       if (getEnvBool("GA_WIP_TRACE"))
         logger << "GA WIP FIFO " << flow.buffer->getName()
                << " requested=" << requested << " release=" << ready
                << " qty=" << -flow.quantity
-               << " balance=" << balance
+               << " opening_balance=" << balance
                << " events=" << timeline.size() << "\n";
     }
     return ready;
@@ -2374,6 +2539,15 @@ GADecodedSchedule gaDecodeOne(
       if (candidateJob < 0 || candidateJob >= data.jobsNum ||
           candidateOp != nextJobOperation[candidateJob])
         continue;
+      // OS ranks ready operations; a consumer must wait while another job
+      // still has to produce its required quantity. Do not permanently mark
+      // a chromosome infeasible just because its producer has a later gene.
+      if (enforceInventory && !data.lockedOperation[candidateJob][candidateOp] &&
+          calendarMaterialReady(
+              data.operationFlows[candidateJob][candidateOp],
+              data.schedulingAnchor, data.operationPlans[candidateJob][candidateOp],
+              schedule.selectedMachineTime[candidateJob][candidateOp]) == Date::infiniteFuture)
+        continue;
       if (data.fastDecode) {
         selected = candidate;
         break;
@@ -2461,21 +2635,9 @@ GADecodedSchedule gaDecodeOne(
         // WIP batch must never be exported. The real-calendar loop below
         // normally resolves it; retain infeasibility here only as a guard for
         // a broken internal event chain.
-        bool hasInternalWip = false;
-        for (const auto& flow : constrainedFlows)
-          if (flow.buffer && flow.quantity < -ROUNDING_ERROR &&
-              isInternalMaterial(flow.buffer)) {
-            hasInternalWip = true;
-            break;
-          }
-        if (data.materialPrecheck || hasInternalWip) {
-          schedule.materialFeasible = false;
-          ++schedule.materialShortageCount;
-          ++failInteger;
-          const OperationPlan* integerPlan = data.operationPlans[job][op];
-          if (failSample.empty() && integerPlan)
-            failSample = string("integer ") + integerPlan->getReference();
-        }
+        // This integer shadow timeline is only a machine-search estimate.
+        // The calendar ledger below is authoritative (including transfers)
+        // and rejects the chromosome if the real quantity is unavailable.
       } else {
         operationBeginTime = max(operationBeginTime,
                                  static_cast<int>(min<long long>(
@@ -2568,14 +2730,12 @@ GADecodedSchedule gaDecodeOne(
       continue;
     }
     if (data.lockedOperation[job][op]) {
-      // Locked OS prefix: preserve the dispatched operation verbatim.  It
-      // still contributes its actual completion, resource reservation and
-      // material events to the decoded suffix.
+      // Fixed resource reservations are preloaded before any mutable gene:
+      // a locked operation can be in the middle of a material-connected job.
+      // Its job-id OS prefix is not necessarily its actual operation gene.
       schedule.calendarBegin[job][op] = modelOp->getStart();
       schedule.calendarEnd[job][op] = modelOp->getEnd();
       calendarCompletion[modelOp] = modelOp->getEnd();
-      insertReservation(modelRes, modelOp->getStart(), modelOp->getEnd(), 1.0,
-                        gaLoadSetup(modelOp->getOperation(), modelRes));
       const long long lockedEnd =
           (modelOp->getEnd() - data.schedulingAnchor).getSeconds();
       schedule.makespan = max(schedule.makespan, lockedEnd);
@@ -2838,6 +2998,7 @@ GADecodedSchedule gaDecodeOne(
       logger << "\n";
     }
   }
+  assignmentPreview.restore();
   for (const auto& entry : originalOperations)
     if (entry.first && entry.first->getOperation() != entry.second)
       entry.first->setOperation(entry.second);
@@ -2892,7 +3053,24 @@ int gaJitRightShift(GADecodedSchedule& schedule, const GAData& data) {
   // selectedMachine and job neighbors; shifting a decoded operation can
   // therefore invalidate secondary resources and the material ledger.
   // Keep the decoder's verified timeline intact for local repairs.
-  if (localRescheduleEnabled()) return 0;
+  if (localRescheduleEnabled() || data.materialPrecheck ||
+      !data.internalMaterialItems.empty() || data.changeoverEnabled) return 0;
+  for (const Resource* resource : data.resources)
+    if (resource && (resource->getAvailable() || resource->getMaximumCalendar() ||
+        (resource->getLocation() && resource->getLocation()->getAvailable())))
+      return 0;
+  for (const auto& job : data.operationPlans)
+    for (const OperationPlan* plan : job) {
+      if (!plan || !plan->getOperation()) continue;
+      const Operation* operation = plan->getOperation();
+      if (operation->getAvailable() ||
+          (operation->getLocation() && operation->getLocation()->getAvailable()))
+        return 0;
+      size_t loads = 0;
+      for (const Load& load : operation->getLoads())
+        if (load.getResource() && load.getResource()->getConstrained() && ++loads > 1)
+          return 0;
+    }
   int moved = 0;
   for (int pass = 0; pass < 4; ++pass) {
     int passMoved = 0;
@@ -4069,7 +4247,7 @@ struct GAPopulation {
       return finalRaw[left] < finalRaw[right];
     });
     const int stage2Count = min(
-        getEnvInt("GA_STAGE2_SOLUTIONS", 1),
+        getEnvInt("GA_STAGE2_SOLUTIONS", 1, 0),
         static_cast<int>(ranked.size()));
     GADecodedSchedule finalSchedule;
     int keptCandidate = 0;
@@ -4519,7 +4697,33 @@ static PyObject* solverGA_getPurchaseMaterialMode(PyObject* self, PyObject*) {
   return PyLong_FromLong(solver->getPurchaseMaterialMode());
 }
 
-PyObject* run_ga(PyObject*, PyObject*) {
+static PyObject* run_ga_impl(PyObject*, PyObject*) {
+  // Independent scheduling owns manufacturing dates/resources only. Pin
+  // proposed procurement and transport so post-processing cannot merge or
+  // rebuild the supply orders produced by the first planning stage.
+  struct SupplyOrderGuard {
+    vector<OperationPlan*> pinned;
+    SupplyOrderGuard() {
+      if (!getEnvBool("CCAPPS_SCHEDULE_ONLY", false) &&
+          !getenv("CCAPPS_SCHEDULER")) return;
+      unordered_set<OperationPlan*> seen;
+      for (auto plan = OperationPlan::begin(); plan != OperationPlan::end(); ++plan)
+        if (plan->getProposed() && plan->getOperation() &&
+            plan->getOperation()->hasType<OperationItemSupplier,
+                                         OperationItemDistribution>()) {
+          // setApproved on a PO also approves its replenishment parent.
+          // Snapshot the whole affected owner chain before changing flags,
+          // otherwise that structural parent stays approved after GA.
+          for (OperationPlan* node = &*plan; node && node->getProposed();
+               node = node->getOwner())
+            if (seen.insert(node).second) pinned.push_back(node);
+        }
+      for (auto* plan : pinned) plan->setStatus("approved", false, false);
+    }
+    ~SupplyOrderGuard() {
+      for (auto* plan : pinned) plan->setStatus("proposed", false, false);
+    }
+  } supplyOrders;
   // Shared local scope (hot/freeze). When local.reschedule is on, GA only
   // repairs the movable set; confirmed / frozen trees stay pinned.
   LocalScopeGuard localScope;
@@ -4661,6 +4865,49 @@ PyObject* run_ga(PyObject*, PyObject*) {
   // deliveries for both CCPL and FJSP GA paths.
   ga.alignDeliveryCommitments();
   if (cmdMgr) cmdMgr->commit();
+  if (ga.getMaterialCheckMode() == GAConfig::PRECHECK) {
+    // Check the actual committed event timeline, including the realigned
+    // deliveries, rather than trusting only the chromosome's shadow ledger.
+    for (auto buffer = Buffer::begin(); buffer != Buffer::end(); ++buffer) {
+      if (buffer->hasType<BufferInfinite>()) continue;
+      for (auto flow = buffer->getFlowPlans().begin();
+           flow != buffer->getFlowPlans().end(); ++flow)
+        if (flow->getDate() >= Plan::instance().getCurrent() &&
+            flow->getOnhand() < -ROUNDING_ERROR)
+          throw DataException("GA排程后的实际物料流水出现缺料，未导出结果：" +
+                              buffer->getName()+"，时间："+flow->getDate().toString("%Y-%m-%d %H:%M:%S")+
+                              "，结存："+std::to_string(flow->getOnhand())+
+                              "，单据："+(flow->getOperationPlan()
+                                  ? flow->getOperationPlan()->getReference()
+                                  : std::string("库存边界")));
+    }
+  }
+  // Protect the actual constant-capacity machine ledger too. Chromosome
+  // feasibility alone must not hide an overlap with a dispatched order.
+  std::map<const Resource*, std::map<Date, double>> capacityEvents;
+  for (auto plan = OperationPlan::begin(); plan != OperationPlan::end(); ++plan) {
+    if (plan->getEnd() <= plan->getStart()) continue;
+    for (auto lp = plan->beginLoadPlans(); lp != plan->endLoadPlans(); ++lp) {
+      const Resource* resource = lp->getResource();
+      if (!lp->isStart() || !resource || resource->isGroup() ||
+          !resource->getConstrained() || resource->getMaximumCalendar() ||
+          !resource->hasType<ResourceDefault>()) continue;
+      const double quantity = std::fabs(lp->getQuantity());
+      capacityEvents[resource][plan->getStart()] += quantity;
+      capacityEvents[resource][plan->getEnd()] -= quantity;
+    }
+  }
+  for (const auto& entry : capacityEvents) {
+    double load = 0;
+    for (const auto& event : entry.second) {
+      load += event.second;
+      if (event.first >= Plan::instance().getCurrent() &&
+          load > entry.first->getMaximum() + ROUNDING_ERROR)
+        throw DataException("GA排程后的实际设备占用超出产能，未导出结果：" +
+                            entry.first->getName()+"，时间："+
+                            event.first.toString("%Y-%m-%d %H:%M:%S"));
+    }
+  }
   // Moving plans through CommandManager can recreate the original MRP
   // capacity trace after applyBestSolution has cleaned it.  The joint CCPL
   // decoder has already verified the final calendar, so remove only those
@@ -4695,6 +4942,15 @@ PyObject* run_ga(PyObject*, PyObject*) {
   if (localRescheduleEnabled())
     localSetStage("local_ga_complete");
   Py_RETURN_NONE;
+}
+
+PyObject* run_ga(PyObject* self, PyObject* args) {
+  try {
+    return run_ga_impl(self, args);
+  } catch (...) {
+    PythonType::evalException();
+    return nullptr;
+  }
 }
 
 int SolverGA::initialize() {
@@ -5084,6 +5340,9 @@ bool SolverGA::hasMaterialShortage(const AntSolution& sol) const {
          fp != buf->getFlowPlans().end(); ++fp) {
       OperationPlan* fpOp = fp->getOperationPlan();
       if (fpOp && seen.count(fpOp)) continue;
+      if (fpOp && fpOp->getProposed() && fpOp->getOperation() &&
+          fpOp->getOperation()->hasType<OperationDelivery>())
+        continue;
       if (fp->getDate() <= current || fp->getDate() == Date::infiniteFuture)
         continue;
       if (fabs(fp->getQuantity()) <= ROUNDING_ERROR) continue;
@@ -6615,12 +6874,8 @@ void SolverGA::solve(const Resource* res, void* v) {
   if (!lastKeptBaseline_ && best.unscheduledCount == 0 && materialFeasible &&
       precedenceFeasible)
     applyBestSolution(best);
-  else if ((!materialFeasible || !precedenceFeasible) && getLogLevel() >= 0)
-    logger << indentlevel
-           << "GA schedule was not applied: "
-           << (!materialFeasible ? "insufficient fixed material supply"
-                                 : "precedence validation failed")
-           << "\n";
+  else if (!materialFeasible || !precedenceFeasible || best.unscheduledCount)
+    throw DataException("GA排程未通过物料、工艺前置或完整性校验，未应用结果");
 
   if (getLogLevel() > 0)
     logger << indentlevel << "GA on '" << res->getName()
@@ -6731,12 +6986,8 @@ void SolverGA::solveJoint(const vector<const Resource*>& resources) {
   if (!lastKeptBaseline_ && best.unscheduledCount == 0 && materialFeasible &&
       precedenceFeasible)
     applyBestSolution(best);
-  else if ((!materialFeasible || !precedenceFeasible) && getLogLevel() >= 0)
-    logger << indentlevel
-           << "GA schedule was not applied: "
-           << (!materialFeasible ? "insufficient fixed material supply"
-                                 : "precedence validation failed")
-           << "\n";
+  else if (!materialFeasible || !precedenceFeasible || best.unscheduledCount)
+    throw DataException("GA排程未通过物料、工艺前置或完整性校验，未应用结果");
 
   if (getLogLevel() > 0)
     logger << indentlevel << "GA joint: " << gaResources.size()

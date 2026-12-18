@@ -31,6 +31,19 @@ def planning_success_status(message):
     return ("Done" if success else "Failed"), message
 
 
+def planning_failure_message(message, error):
+    """Keep this task's rejected outcome through outer process failures."""
+    if message and message.startswith("local_outcome="):
+        try:
+            outcome = json.loads(message[len("local_outcome=") :])
+            outcome["status"] = False
+            outcome.setdefault("error", str(error))
+            return "local_outcome=" + json.dumps(outcome, ensure_ascii=False)
+        except (ValueError, TypeError):
+            pass
+    return str(error)
+
+
 if __name__ == "__main__":
     # Autodetect Python virtual enviroment
     venv = os.environ.get("VIRTUAL_ENV", None)
@@ -84,6 +97,14 @@ from ccAPPSdb.execute.models import Task
 from ccAPPSdb.common.utils import get_databases
 
 logger = logging.getLogger(__name__)
+
+
+def close_unrelated_database_connections(database):
+    """Release schema-discovery connections before a scenario planner runs."""
+    for alias in connections:
+        connection = connections[alias]
+        if alias != database and not connection.in_atomic_block:
+            connection.close()
 
 
 def clean_value(value):
@@ -230,8 +251,19 @@ class PlanTaskSequence(PlanTask):
                 # Update status and message
                 if self.task:
                     self.task.status = "%d%%" % int(progress * 100.0 / task_weight)
-                    self.task.message = step.description
-                    self.task.save(using=database)
+                    # The solver writes its outcome directly to this row.
+                    # Later export/progress steps must not overwrite it with
+                    # their descriptions or a stale in-memory task object.
+                    from django.db.models import Case, When, F, Value, TextField
+
+                    Task.objects.using(database).filter(pk=self.task.pk).update(
+                        status=self.task.status,
+                        message=Case(
+                            When(message__startswith="local_outcome=", then=F("message")),
+                            default=Value(str(step.description)),
+                            output_field=TextField(),
+                        ),
+                    )
 
                 # Run the step
                 stepstart = datetime.now()
@@ -266,6 +298,11 @@ class PlanTaskSequence(PlanTask):
 
             # Final task status
             if self.task:
+                if self.task.name == "runplan":
+                    from ccAPPSdb.execute.management.commands.runplan import (
+                        clear_one_shot_local_reschedule,
+                    )
+                    clear_one_shot_local_reschedule(database, self.task.id)
                 # The CP step writes its result directly to the task row, so
                 # refresh the stale registry object before finalizing it.
                 self.task.refresh_from_db(using=database)
@@ -277,9 +314,10 @@ class PlanTaskSequence(PlanTask):
                 self.task.save(using=database)
         except Exception as e:
             if self.task:
+                self.task.refresh_from_db(using=database)
                 self.task.finished = datetime.now()
                 self.task.status = "Failed"
-                self.task.message = str(e)
+                self.task.message = planning_failure_message(self.task.message, e)
                 self.task.save(using=database)
             raise
 
@@ -573,6 +611,7 @@ if __name__ == "__main__":
     # and data accesses scoped to the requested scenario.
     from ccAPPSdb.common.middleware import _thread_locals
     setattr(_thread_locals, "database", database)
+    close_unrelated_database_connections(database)
 
     # Use the test database if we are running the test suite
     if "CCAPPS_TEST" in os.environ:

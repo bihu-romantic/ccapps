@@ -1,0 +1,331 @@
+=== XOR diag: demand=null, maxAlts=20 2026-10-22 19:49:50 ===
+UPDATE 1
+UPDATE 1
+         name          | value 
+-----------------------+-------
+ cp.time_limit_seconds | 120
+ cp.lot_split          | 1
+(2 rows)
+
+UPDATE 84
+UPDATE 0
+ open_n 
+--------
+     84
+(1 row)
+
+TRUNCATE TABLE
+WARNING Warning: parameter forecast.calendar not set. No forecast will be calculated.
+INFO Start step 75 'Checking Measures'
+INFO Finished 'Checking Measures' in 0:00:00 
+
+INFO Start step 76 'Sanity check on the database'
+INFO Analyzed database
+INFO Finished 'Sanity check on the database' in 0:00:00 
+
+INFO Start step 78 'Check broken supply paths'
+INFO skipping search of broken supply
+INFO Finished 'Check broken supply paths' in 0:00:00 
+
+INFO Start step 79 'Checking Buckets'
+INFO Finished 'Checking Buckets' in 0:00:00 
+
+INFO Start step 90 'Importing parameters'
+INFO Current date: 2026-10-16 08:00:00
+INFO Finished 'Importing parameters' in 0:00:00 
+
+INFO Start step 90.25 'Load measures'
+INFO Loaded 12 measures in 0.00 seconds
+INFO Successfully compiled expressions
+INFO Finished 'Load measures' in 0:00:00 
+
+INFO Start step 90.5 'Setting database connection and cache'
+INFO Finished 'Setting database connection and cache' in 0:00:00 
+
+INFO Start step 91 'Importing locations'
+INFO Loaded 2 locations in 0.00 seconds
+INFO Finished 'Importing locations' in 0:00:00 
+
+INFO Start step 92 'Importing calendars'
+INFO Loaded 425 calendars in 0.00 seconds
+INFO Finished 'Importing calendars' in 0:00:00 
+
+INFO Start step 93 'Importing calendar buckets'
+INFO Loaded 14115 calendar buckets in 0.13 seconds
+INFO Finished 'Importing calendar buckets' in 0:00:00 
+
+INFO Start step 94 'Importing customers'
+INFO Loaded 1 customers in 0.00 seconds
+INFO Finished 'Importing customers' in 0:00:00 
+
+INFO Start step 94.5 'Importing resources'
+INFO Loaded 1042 resources in 0.53 seconds
+INFO Finished 'Importing resources' in 0:00:00 
+
+INFO Start step 95 'Importing suppliers'
+INFO Loaded 0 suppliers in 0.00 seconds
+INFO Finished 'Importing suppliers' in 0:00:00 
+
+INFO Start step 96 'Importing operations'
+INFO Loaded 4133 operations in 0.04 seconds
+INFO Finished 'Importing operations' in 0:00:00 
+
+INFO Start step 97 'Importing suboperations'
+INFO Loaded 2360 suboperations in 0.01 seconds
+INFO Finished 'Importing suboperations' in 0:00:00 
+
+INFO Start step 97.5 'Importing operation dependencies'
+INFO Loaded 0 operation dependencies in 0.00 seconds
+INFO Finished 'Importing operation dependencies' in 0:00:00 
+
+INFO Start step 98 'Importing items'
+INFO Loaded 11931 items in 0.11 seconds
+INFO Finished 'Importing items' in 0:00:00 
+
+INFO Start step 99 'Importing item suppliers'
+INFO Loaded 0 item suppliers in 0.00 seconds
+INFO Finished 'Importing item suppliers' in 0:00:00 
+
+INFO Start step 100 'Importing item distributions'
+INFO Loaded 0 item distributions in 0.00 seconds
+INFO Finished 'Importing item distributions' in 0:00:00 
+
+INFO Start step 101 'Importing buffers'
+INFO Loaded 11930 buffers in 0.08 seconds
+INFO Finished 'Importing buffers' in 0:00:00 
+
+INFO Start step 102 'Importing setup matrix rules'
+INFO Loaded 0 setup matrices in 0.00 seconds
+INFO Loaded 0 setup matrix rules in 0.00 seconds
+INFO Finished 'Importing setup matrix rules' in 0:00:00 
+
+INFO Start step 104 'Importing resources skills'
+INFO Loaded 0 resource skills in 0.00 seconds
+INFO Finished 'Importing resources skills' in 0:00:00 
+
+INFO Start step 105 'Importing operation materials'
+INFO Loaded 17059 operation materials in 0.07 seconds
+INFO Auto-update operation items...
+INFO Auto-update of 0 operation items in 0.00 seconds
+INFO Finished 'Importing operation materials' in 0:00:00 
+
+INFO Start step 105.5 'Associate calendars to the buffers'
+INFO Finished 'Associate calendars to the buffers' in 0:00:00 
+
+INFO Start step 106 'Importing operation resources'
+INFO Loaded 8199 resource loads in 0.03 seconds
+INFO Finished 'Importing operation resources' in 0:00:00 
+
+INFO Start step 107 'Importing demands'
+INFO Loaded 84 demands in 0.00 seconds
+INFO Finished 'Importing demands' in 0:00:00 
+
+INFO Start step 107.46 'Aggregate demand'
+INFO Aggregate - creating temp tables in 0.05 seconds
+INFO Aggregate - deleted 0 obsolete forecast buckets in 0.00 seconds
+INFO Aggregate - deleted 0 invalid combinations in 0.00 seconds
+INFO Aggregate - updating orders open/total in 0.02 seconds
+INFO Aggregate - pruned 0 empty records in 0.00 seconds
+INFO Aggregate - wrapping up in 0.01 seconds
+INFO Finished 'Aggregate demand' in 0:00:00 
+
+INFO Start step 199 'Initial plan problems'
+INFO Propagating work-in-progress status information
+Initial problems:
+     invalid data: 9013
+INFO Finished 'Initial plan problems' in 0:00:00 
+
+INFO Start step 200 '生成供应计划'
+INFO Applied FC SNP/lifecycle policy to 3301 operations (economic batch enabled)
+INFO Supply planning window ends at 2027-05-01 00:00:00
+INFO Complete-order priority window ends at 2026-10-19 08:00:00; later bottleneck-scope orders may split (61 pulled into window as fillers); near-term capped split on bottleneck scope (max 2 parts, 0 demands, 260 items / prefixes 01.52); economic batch on; demand rank 预警>未入库>备库
+INFO Loaded generic SNP partial-shipment policy for 11930 materials (84 due-date searches)
+INFO Preserving imported demand priority; complete orders are attempted first
+INFO FAS baseline for CP: expanding demand supply and scheduling forward
+INFO Plan type: 1
+INFO Constraints: capa,mfg_lt,po_lt
+INFO Supply solve timeout: hard=930s (loglimit=20000)
+INFO FAS SNP mop-up: 0 bottleneck tails after first pass (delivery map 71 demands)
+INFO Solver completed
+INFO Lifecycle production limits verified for 456 materials
+INFO FAS (CP baseline) plan committed
+INFO All open demands fully planned after FAS; entering CP
+INFO Starting CP-SAT on the FAS manufacturing plan
+INFO Running CP-SAT after FAS (all, horizon 3 days, objective lexicographic, throughput=personnel, lot_split=1)
+INFO CP entry: run_cp (no partition)
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+E0000 00:00:1792669808.455957  733896 cp_model_solver.cc:1618] Infeasible LNS solution! scheduling_intervals_lns (d=2.93e-01 s=151 t=0.10 p=0.00 stall=0 h=base) solved with params goo.gle/debugproto   
+max_time_in_seconds: 120
+log_search_progress: false
+max_deterministic_time: 0.1
+search_branching: AUTOMATIC_SEARCH
+cp_model_presolve: true
+linearization_level: 0
+stop_after_first_solution: false
+cp_model_probing_level: 0
+hint_conflict_limit: 1000000
+use_sat_inprocessing: false
+repair_hint: false
+name: "lns_base"
+expand_reservoir_constraints: false
+symmetry_level: 0
+fix_variables_to_their_hinted_value: false
+solution_pool_size: 1
+debug_crash_on_bad_hint: false
+num_workers: 8
+find_big_linear_overlap: false
+alternative_pool_size: 0
+find_clauses_that_are_exactly_one: false
+
+Fatal Python error: Segmentation fault
+
+Current thread 0x00006ffd6a5ac740 (most recent call first):
+  File "/home/c/ccapps/ccAPPSdb/execute/commands.py", line 1812 in run
+  File "/home/c/ccapps/ccAPPSdb/common/commands.py", line 234 in run
+  File "/home/c/ccapps/ccAPPSdb/common/commands.py", line 518 in run
+  File "/home/c/ccapps/ccAPPSdb/common/commands.py", line 585 in <module>
+
+Extension modules: psycopg2._psycopg, markupsafe._speedups, lxml._elementpath, lxml.etree, PIL._imaging, _brotli, charset_normalizer.md, charset_normalizer.cd, requests.packages.charset_normalizer.md, requests.packages.chardet.md, requests.packages.charset_normalizer.cd, requests.packages.chardet.cd, _cffi_backend, psutil._psutil_linux, psutil._psutil_posix, zope.interface._zope_interface_coptimizations (total: 16)
+Traceback (most recent call last):
+  File "/home/c/ccapps/ccAPPSctl.py", line 69, in <module>
+    execute_from_command_line(sys.argv)
+  File "/home/c/ccapps/venv/lib/python3.12/site-packages/django/core/management/__init__.py", line 442, in execute_from_command_line
+    utility.execute()
+  File "/home/c/ccapps/venv/lib/python3.12/site-packages/django/core/management/__init__.py", line 436, in execute
+    self.fetch_command(subcommand).run_from_argv(self.argv)
+  File "/home/c/ccapps/venv/lib/python3.12/site-packages/django/core/management/base.py", line 412, in run_from_argv
+    self.execute(*args, **cmd_options)
+  File "/home/c/ccapps/venv/lib/python3.12/site-packages/django/core/management/base.py", line 458, in execute
+    output = self.handle(*args, **options)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/c/ccapps/ccAPPSdb/execute/management/commands/runplan.py", line 517, in handle
+    raise e
+  File "/home/c/ccapps/ccAPPSdb/execute/management/commands/runplan.py", line 437, in handle
+    raise Exception("Failed with exit code %d" % ret)
+Exception: Failed with exit code -11
+EXIT:1
+ENGINE=logs/CCAPPS_scenario8-20261022194951.log
+274:CP XOR split prepare: begin (cp.lot_split=1)
+275:CP XOR split prepare: candidates=255 group=0
+276:CP XOR split prepare: eligible=49 capped_to=20 (longest first)
+277:CP XOR split prepare: creating 1/20 ref=32 op=FC_UNIN_OP_R00373_01.04.00978_1P1 qty=1200 chunk=600 proc=91200
+278:CP XOR split prepare: 1 head ok
+279:CP XOR split prepare: 1 head children ok
+280:CP XOR split prepare: 1 tail ok
+281:CP XOR split prepare: 1 tail children ok
+282:CP XOR split prepare: 1 marked (1 total)
+283:CP XOR split prepare: creating 2/20 ref=19 op=FC_UNIN_OP_R00302_01.04.00646_1P1 qty=800 chunk=400 proc=51200
+284:CP XOR split prepare: 2 head ok
+285:CP XOR split prepare: 2 head children ok
+286:CP XOR split prepare: 2 tail ok
+287:CP XOR split prepare: 2 tail children ok
+288:CP XOR split prepare: 2 marked (2 total)
+289:CP XOR split prepare: creating 3/20 ref=23 op=FC_UNIN_OP_R00071_01.04.00792_1P1 qty=600 chunk=300 proc=45600
+290:CP XOR split prepare: 3 head ok
+291:CP XOR split prepare: 3 head children ok
+292:CP XOR split prepare: 3 tail ok
+293:CP XOR split prepare: 3 tail children ok
+294:CP XOR split prepare: 3 marked (3 total)
+295:CP XOR split prepare: creating 4/20 ref=33 op=FC_UNIN_OP_R00374_01.04.00978_1P1 qty=600 chunk=300 proc=45600
+296:CP XOR split prepare: 4 head ok
+297:CP XOR split prepare: 4 head children ok
+298:CP XOR split prepare: 4 tail ok
+299:CP XOR split prepare: 4 tail children ok
+300:CP XOR split prepare: 4 marked (4 total)
+301:CP XOR split prepare: creating 5/20 ref=50 op=FC_UNIN_OP_R00366_01.04.00648_1P1 qty=720 chunk=360 proc=43200
+302:CP XOR split prepare: 5 head ok
+303:CP XOR split prepare: 5 head children ok
+304:CP XOR split prepare: 5 tail ok
+305:CP XOR split prepare: 5 tail children ok
+306:CP XOR split prepare: 5 marked (5 total)
+307:CP XOR split prepare: creating 6/20 ref=87 op=Replenish 01.04.00792 @ FC_FACTORY qty=467 chunk=234 proc=35492
+308:CP XOR split prepare: 6 head ok
+309:CP XOR split prepare: 6 head children ok
+310:CP XOR split prepare: 6 tail ok
+311:CP XOR split prepare: 6 tail children ok
+312:CP XOR split prepare: 6 marked (6 total)
+313:CP XOR split prepare: creating 7/20 ref=24 op=FC_UNIN_OP_R00071_01.04.00792_1P1 qty=467 chunk=234 proc=35492
+314:CP XOR split prepare: 7 head ok
+315:CP XOR split prepare: 7 head children ok
+316:CP XOR split prepare: 7 tail ok
+317:CP XOR split prepare: 7 tail children ok
+318:CP XOR split prepare: 7 marked (7 total)
+319:CP XOR split prepare: creating 8/20 ref=88 op=Replenish 01.04.00800 @ FC_FACTORY qty=505 chunk=253 proc=31310
+320:CP XOR split prepare: 8 head ok
+321:CP XOR split prepare: 8 head children ok
+322:CP XOR split prepare: 8 tail ok
+323:CP XOR split prepare: 8 tail children ok
+324:CP XOR split prepare: 8 marked (8 total)
+325:CP XOR split prepare: creating 9/20 ref=41 op=FC_UNIN_OP_R00122_01.04.00800_1P1 qty=505 chunk=253 proc=31310
+326:CP XOR split prepare: 9 head ok
+327:CP XOR split prepare: 9 head children ok
+328:CP XOR split prepare: 9 tail ok
+329:CP XOR split prepare: 9 tail children ok
+330:CP XOR split prepare: 9 marked (9 total)
+331:CP XOR split prepare: creating 10/20 ref=35 op=FC_OP_SYNC_G_FC-W-03112_1__E09 qty=510 chunk=255 proc=18870
+332:CP XOR split prepare: 10 head ok
+333:CP XOR split prepare: 10 head children ok
+334:CP XOR split prepare: 10 tail ok
+335:CP XOR split prepare: 10 tail children ok
+336:CP XOR split prepare: 10 marked (10 total)
+337:CP XOR split prepare: creating 11/20 ref=65 op=FC_OP_SYNC_G_FC-W-03112_1 qty=510 chunk=255 proc=18870
+338:CP XOR split prepare: 11 head ok
+339:CP XOR split prepare: 11 head children ok
+340:CP XOR split prepare: 11 tail ok
+341:CP XOR split prepare: 11 tail children ok
+342:CP XOR split prepare: 11 marked (11 total)
+343:CP XOR split prepare: creating 12/20 ref=64 op=FC_OP_SYNC_G_FC-W-03112_1 qty=510 chunk=255 proc=18870
+344:CP XOR split prepare: 12 head ok
+345:CP XOR split prepare: 12 head children ok
+346:CP XOR split prepare: 12 tail ok
+347:CP XOR split prepare: 12 tail children ok
+348:CP XOR split prepare: 12 marked (12 total)
+349:CP XOR split prepare: creating 13/20 ref=36 op=FC_OP_SYNC_G_FC-W-03112_1__E11 qty=510 chunk=255 proc=18870
+350:CP XOR split prepare: 13 head ok
+351:CP XOR split prepare: 13 head children ok
+352:CP XOR split prepare: 13 tail ok
+353:CP XOR split prepare: 13 tail children ok
+354:CP XOR split prepare: 13 marked (13 total)
+355:CP XOR split prepare: creating 14/20 ref=72 op=FC_OP_SYNC_G_FC-W-03112_1 qty=180 chunk=90 proc=6660
+356:CP XOR split prepare: 14 head ok
+357:CP XOR split prepare: 14 head children ok
+358:CP XOR split prepare: 14 tail ok
+359:CP XOR split prepare: 14 tail children ok
+360:CP XOR split prepare: 14 marked (14 total)
+361:CP XOR split prepare: creating 15/20 ref=89 op=FC_OP_SYNC_G_FC-W-03112_1__E11 qty=180 chunk=90 proc=6660
+362:CP XOR split prepare: 15 head ok
+363:CP XOR split prepare: 15 head children ok
+364:CP XOR split prepare: 15 tail ok
+365:CP XOR split prepare: 15 tail children ok
+366:CP XOR split prepare: 15 marked (15 total)
+367:CP XOR split prepare: creating 16/20 ref=90 op=FC_OP_SYNC_G_FCM-W2404_1__E10 qty=100 chunk=50 proc=4400
+368:CP XOR split prepare: 16 head ok
+369:CP XOR split prepare: 16 head children ok
+370:CP XOR split prepare: 16 tail ok
+371:CP XOR split prepare: 16 tail children ok
+372:CP XOR split prepare: 16 marked (16 total)
+373:CP XOR split prepare: creating 17/20 ref=82 op=FC_OP_SYNC_G_FCM-W2404_1 qty=100 chunk=50 proc=4400
+374:CP XOR split prepare: 17 head ok
+375:CP XOR split prepare: 17 head children ok
+376:CP XOR split prepare: 17 tail ok
+377:CP XOR split prepare: 17 tail children ok
+378:CP XOR split prepare: 17 marked (17 total)
+379:CP XOR split prepare: creating 18/20 ref=91 op=FC_OP_SYNC_G_FCM-W2466_4__H03__P3 qty=60 chunk=30 proc=3720
+380:CP XOR split prepare: 18 head ok
+381:CP XOR split prepare: 18 head children ok
+382:CP XOR split prepare: 18 tail ok
+383:CP XOR split prepare: 18 tail children ok
+384:CP XOR split prepare: 18 marked (18 total)
+385:CP XOR split prepare: creating 19/20 ref=92 op=FC_OP_SYNC_G_FCM-W2466_4 qty=60 chunk=30 proc=3720
+386:CP XOR split prepare: 19 head ok
+387:CP XOR split prepare: 19 head children ok
+388:CP XOR split prepare: 19 tail ok
+389:CP XOR split prepare: 19 tail children ok
+390:CP XOR split prepare: 19 marked (19 total)
+391:CP XOR split prepare: creating 20/20 ref=93 op=FC_OP_SYNC_G_FCM-W2405_1__E08 qty=100 chunk=50 proc=3400
+392:CP XOR split prepare: 20 head ok
+393:CP XOR split prepare: 20 head children ok
+394:CP XOR split prepare: 20 tail ok
+395:CP XOR split prepare: 20 tail children ok
+396:CP XOR split prepare: 20 marked (20 total)
+=== done 2026-10-22 19:51:54 ===

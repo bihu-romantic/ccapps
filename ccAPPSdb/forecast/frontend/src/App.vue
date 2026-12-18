@@ -1,5 +1,6 @@
 <script setup>
 import { inject, computed, watch, nextTick } from "vue";
+import { useI18n } from 'vue-i18n';
 import { useForecastsStore } from './stores/forecastsStore.js';
 import ForecastSelection from "@/components/ForecastSelection.vue";
 import ForcastDetails from "@/components/ForcastDetails.vue";
@@ -7,6 +8,7 @@ import ErrorDialog from '@common/components/ErrorDialog.vue';
 import { useBootstrapTooltips } from '@common/useBootstrapTooltips.js';
 
 const store = useForecastsStore();
+const { t } = useI18n();
 
 const showErrorDialog = computed({
   get: () => !!store.error && store.error.showError,
@@ -48,12 +50,16 @@ watch(() => store.buckets, async (newBuckets) => {
       </div>
       <ErrorDialog
           v-model="showErrorDialog"
-          :title="store.error?.title || 'Error'"
-          :message="store.error?.message || ''"
+          :title="t(store.error?.title || 'Error')"
+          :message="store.error?.message ? t(store.error.message) : ''"
           :details="store.error?.details || ''"
           :type="store.error?.type || 'error'"
           :show-details="!!(store.error?.details)"
-      />
+      >
+        <template #actions>
+          <button type="button" class="btn btn-primary" @click="showErrorDialog = false">{{ t('Close') }}</button>
+        </template>
+      </ErrorDialog>
     </div>
   </main>
 </template>

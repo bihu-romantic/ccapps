@@ -1,0 +1,268 @@
+=== ALNS stage=10s forced 2026-10-21 18:05:32 ===
+WARNING Warning: parameter forecast.calendar not set. No forecast will be calculated.
+INFO Start step 75 'Checking Measures'
+INFO Finished 'Checking Measures' in 0:00:00 
+
+INFO Start step 76 'Sanity check on the database'
+INFO Analyzed database
+INFO Finished 'Sanity check on the database' in 0:00:00 
+
+INFO Start step 78 'Check broken supply paths'
+INFO skipping search of broken supply
+INFO Finished 'Check broken supply paths' in 0:00:00 
+
+INFO Start step 79 'Checking Buckets'
+INFO Finished 'Checking Buckets' in 0:00:00 
+
+INFO Start step 90 'Importing parameters'
+INFO Current date: 2026-10-16 08:00:00
+INFO Finished 'Importing parameters' in 0:00:00 
+
+INFO Start step 90.25 'Load measures'
+INFO Loaded 12 measures in 0.00 seconds
+INFO Successfully compiled expressions
+INFO Finished 'Load measures' in 0:00:00 
+
+INFO Start step 90.5 'Setting database connection and cache'
+INFO Finished 'Setting database connection and cache' in 0:00:00 
+
+INFO Start step 91 'Importing locations'
+INFO Loaded 2 locations in 0.00 seconds
+INFO Finished 'Importing locations' in 0:00:00 
+
+INFO Start step 92 'Importing calendars'
+INFO Loaded 425 calendars in 0.00 seconds
+INFO Finished 'Importing calendars' in 0:00:00 
+
+INFO Start step 93 'Importing calendar buckets'
+INFO Loaded 14115 calendar buckets in 0.14 seconds
+INFO Finished 'Importing calendar buckets' in 0:00:00 
+
+INFO Start step 94 'Importing customers'
+INFO Loaded 1 customers in 0.00 seconds
+INFO Finished 'Importing customers' in 0:00:00 
+
+INFO Start step 94.5 'Importing resources'
+INFO Loaded 1042 resources in 0.56 seconds
+INFO Finished 'Importing resources' in 0:00:00 
+
+INFO Start step 95 'Importing suppliers'
+INFO Loaded 0 suppliers in 0.00 seconds
+INFO Finished 'Importing suppliers' in 0:00:00 
+
+INFO Start step 96 'Importing operations'
+INFO Loaded 4133 operations in 0.04 seconds
+INFO Finished 'Importing operations' in 0:00:00 
+
+INFO Start step 97 'Importing suboperations'
+INFO Loaded 2360 suboperations in 0.01 seconds
+INFO Finished 'Importing suboperations' in 0:00:00 
+
+INFO Start step 97.5 'Importing operation dependencies'
+INFO Loaded 0 operation dependencies in 0.00 seconds
+INFO Finished 'Importing operation dependencies' in 0:00:00 
+
+INFO Start step 98 'Importing items'
+INFO Loaded 11931 items in 0.11 seconds
+INFO Finished 'Importing items' in 0:00:00 
+
+INFO Start step 99 'Importing item suppliers'
+INFO Loaded 0 item suppliers in 0.00 seconds
+INFO Finished 'Importing item suppliers' in 0:00:00 
+
+INFO Start step 100 'Importing item distributions'
+INFO Loaded 0 item distributions in 0.00 seconds
+INFO Finished 'Importing item distributions' in 0:00:00 
+
+INFO Start step 101 'Importing buffers'
+INFO Loaded 11930 buffers in 0.07 seconds
+INFO Finished 'Importing buffers' in 0:00:00 
+
+INFO Start step 102 'Importing setup matrix rules'
+INFO Loaded 0 setup matrices in 0.00 seconds
+INFO Loaded 0 setup matrix rules in 0.00 seconds
+INFO Finished 'Importing setup matrix rules' in 0:00:00 
+
+INFO Start step 104 'Importing resources skills'
+INFO Loaded 0 resource skills in 0.00 seconds
+INFO Finished 'Importing resources skills' in 0:00:00 
+
+INFO Start step 105 'Importing operation materials'
+INFO Loaded 17059 operation materials in 0.07 seconds
+INFO Auto-update operation items...
+INFO Auto-update of 0 operation items in 0.00 seconds
+INFO Finished 'Importing operation materials' in 0:00:00 
+
+INFO Start step 105.5 'Associate calendars to the buffers'
+INFO Finished 'Associate calendars to the buffers' in 0:00:00 
+
+INFO Start step 106 'Importing operation resources'
+INFO Loaded 8199 resource loads in 0.03 seconds
+INFO Finished 'Importing operation resources' in 0:00:00 
+
+INFO Start step 107 'Importing demands'
+INFO Loaded 1222 demands in 0.01 seconds
+INFO Finished 'Importing demands' in 0:00:00 
+
+INFO Start step 107.46 'Aggregate demand'
+INFO Aggregate - creating temp tables in 0.05 seconds
+INFO Aggregate - deleted 0 obsolete forecast buckets in 0.00 seconds
+INFO Aggregate - deleted 0 invalid combinations in 0.00 seconds
+INFO Aggregate - updating orders open/total in 0.02 seconds
+INFO Aggregate - pruned 0 empty records in 0.00 seconds
+INFO Aggregate - wrapping up in 0.01 seconds
+INFO Finished 'Aggregate demand' in 0:00:00 
+
+INFO Start step 199 'Initial plan problems'
+INFO Propagating work-in-progress status information
+Initial problems:
+     invalid data: 9013
+INFO Finished 'Initial plan problems' in 0:00:00 
+
+INFO Start step 200 '生成供应计划'
+INFO Applied FC SNP/lifecycle policy to 3301 operations (economic batch enabled)
+INFO Supply planning window ends at 2027-05-01 00:00:00
+INFO Complete-order priority window ends at 2026-10-19 08:00:00; later bottleneck-scope orders may split (573 pulled into window as fillers, 347 bottleneck fillers kept later); near-term capped split on bottleneck scope (max 2 parts, 12 demands, 260 items / prefixes 01.52); economic batch on; demand rank 预警>未入库>备库
+INFO Loaded generic SNP partial-shipment policy for 11930 materials (1222 due-date searches)
+INFO Preserving imported demand priority; complete orders are attempted first
+INFO FAS baseline for CP: expanding demand supply and scheduling forward
+INFO Plan type: 1
+INFO Constraints: capa,mfg_lt,po_lt
+INFO Supply solve timeout: hard=930s (loglimit=20000)
+INFO FAS SNP mop-up: 0 bottleneck tails after first pass (delivery map 835 demands)
+INFO Solver completed
+INFO Lifecycle production limits verified for 456 materials
+INFO FAS (CP baseline) plan committed
+INFO FAS remainder pass: froze 2641 plans; scheduling 5 later demands through 2027-05-01 00:00:00
+INFO Standalone SolverFAS remainder pass committed
+INFO All open demands fully planned after FAS; entering CP
+INFO Starting CP-SAT on the FAS manufacturing plan
+INFO Running CP-SAT after FAS (all, horizon 3 days, objective lexicographic, throughput=personnel)
+INFO CP entry: run_cp_alns (partitioned CP workers)
+INFO Finished '生成供应计划' in 0:01:13 
+
+INFO Start step 400 'Erasing previous plan'
+INFO Finished 'Erasing previous plan' in 0:00:00 
+
+INFO Start step 401 'G'
+INFO Start step export2 1 'Exporting resource plans'
+INFO Start step export1 1 'Exporting operationplans'
+INFO Finished 'Exporting operationplans' in 0:00:00 
+INFO Start step export1 2 'Exporting operationplan materials'
+INFO Finished 'Exporting resource plans' in 0:00:00 
+INFO Start step export2 2 'Exporting problems'
+INFO Finished 'Exporting problems' in 0:00:00 
+INFO Start step export2 3 'Exporting constraints'
+INFO Finished 'Exporting constraints' in 0:00:00 
+INFO Finished 'Exporting operationplan materials' in 0:00:00 
+INFO Start step export1 3 'Exporting operationplan resources'
+INFO Finished 'Exporting operationplan resources' in 0:00:00 
+INFO Start step export1 4 'Exporting demand pegging'
+INFO Finished 'Exporting demand pegging' in 0:00:00 
+INFO Start step export1 5 'Compute period of cover'
+INFO Finished 'Compute period of cover' in 0:00:00 
+INFO Finished 'G' in 0:00:01 
+
+INFO Start step 401.95 'Generate quote from plan costs'
+INFO Generating quotes for quotation demands...
+INFO No quotation demands found.
+INFO Finished 'Generate quote from plan costs' in 0:00:00 
+
+INFO Start step 402 'Show plan statistics'
+INFO Table operationplan: 6049 records
+INFO Table operationplanmaterial: 11520 records
+INFO Table operationplanresource: 4952 records
+INFO Table out_constraint: 0 records
+INFO Table out_problem: 9693 records
+INFO Table out_resourceplan: 142604 records
+INFO Finished 'Show plan statistics' in 0:00:00 
+
+INFO Start step 403 'Archiving of data snapshot'
+Skipping archiving: missing or invalid 'archive.frequency' parameter
+INFO Finished 'Archiving of data snapshot' in 0:00:00 
+
+INFO Start step 450 'Updates last_currentdate parameter'
+INFO Finished 'Updates last_currentdate parameter' in 0:00:00 
+
+INFO Start step 530 'Update item and resource metrics'
+INFO Finished 'Update item and resource metrics' in 0:00:00 
+
+INFO Finished planning at 18:06:50
+EXIT:0
+ENGINE=logs/CCAPPS_scenario8-20261021180532.log
+3948:CP-ALNS start (LARGE neighborhood): destroy=[0.15,0.3] iters=8 segment=5 patience=2 stage=10s/group repair_base=10s cap=10s tardy=44024905 makespan=414800
+3949:CP-ALNS seed: run_cp_partitioned (10s/group, budget=40)
+3950:Partitioned CP scope: 1292/1806 operations, 94 cross-workshop selfmade buffers, 394 fixed boundary operations, 10s per group
+3965:CP-SAT status=2 wall=10.0167s goal=lex_tardy_early
+4004:CP-SAT status=2 wall=10.0047s goal=lex_tardy_early
+4042:CP-SAT status=2 wall=10.0092s goal=lex_tardy_early
+4080:CP-SAT status=2 wall=10.0088s goal=lex_tardy_early
+4106:Partitioned CP completed: 898 operation assignments optimized; FAS boundary dates preserved
+4107:CP-ALNS after seed: tardy=12962633 makespan=414800 lots=5050
+4108:Partitioned CP scope: 354/1806 operations, 94 cross-workshop selfmade buffers, 123 fixed boundary operations, 10s per group
+4121:CP-SAT status=2 wall=10.0137s goal=lex_tardy_early
+4136:CP-SAT status=4 wall=2.37311s goal=lex_tardy_early
+4150:CP-SAT status=4 wall=0.263099s goal=lex_tardy_early
+4164:CP-SAT status=2 wall=10.0118s goal=lex_tardy_early
+4167:Partitioned CP completed: 231 operation assignments optimized; FAS boundary dates preserved
+4168:Partitioned CP scope: 281/1806 operations, 94 cross-workshop selfmade buffers, 95 fixed boundary operations, 10s per group
+4181:CP-SAT status=3 wall=0.00505008s goal=lex_tardy_early
+4194:CP-SAT status=3 wall=0.00140392s goal=lex_tardy_early
+4207:CP-SAT status=3 wall=0.00449339s goal=lex_tardy_early
+4220:CP-SAT status=3 wall=0.00172086s goal=lex_tardy_early
+4222:Partitioned CP completed: 186 operation assignments optimized; FAS boundary dates preserved
+4223:Partitioned CP scope: 493/1806 operations, 94 cross-workshop selfmade buffers, 157 fixed boundary operations, 10s per group
+4236:CP-SAT status=3 wall=0.00318915s goal=lex_tardy_early
+4249:CP-SAT status=3 wall=0.00118129s goal=lex_tardy_early
+4262:CP-SAT status=3 wall=0.00065693s goal=lex_tardy_early
+4275:CP-SAT status=3 wall=0.0176512s goal=lex_tardy_early
+4277:Partitioned CP completed: 336 operation assignments optimized; FAS boundary dates preserved
+4278:Partitioned CP scope: 324/1806 operations, 94 cross-workshop selfmade buffers, 91 fixed boundary operations, 10s per group
+4292:CP-SAT status=3 wall=0.0039471s goal=lex_tardy_early
+4305:CP-SAT status=3 wall=0.00141213s goal=lex_tardy_early
+4318:CP-SAT status=3 wall=0.00136154s goal=lex_tardy_early
+4331:CP-SAT status=3 wall=0.0018223s goal=lex_tardy_early
+4333:Partitioned CP completed: 233 operation assignments optimized; FAS boundary dates preserved
+4334:Partitioned CP scope: 315/1806 operations, 94 cross-workshop selfmade buffers, 83 fixed boundary operations, 10s per group
+4348:CP-SAT status=3 wall=0.00425376s goal=lex_tardy_early
+4361:CP-SAT status=3 wall=0.00148848s goal=lex_tardy_early
+4374:CP-SAT status=3 wall=0.000625044s goal=lex_tardy_early
+4387:CP-SAT status=3 wall=0.00105105s goal=lex_tardy_early
+4389:Partitioned CP completed: 232 operation assignments optimized; FAS boundary dates preserved
+4390:CP-ALNS weights: destroy_worst=1 destroy_random=14 destroy_shaw=1 destroy_time=1 destroy_workshop=1 destroy_demand=14 struct_split=14 struct_merge=14
+4391:CP-ALNS iter=5/8 op=destroy_demand destroy=512/2645 (19.3573%) repair=10s optimized=232 BEST tardy=0 best_tardy=0 makespan=924000 T=2.13523e+09
+4392:Partitioned CP scope: 463/1806 operations, 94 cross-workshop selfmade buffers, 128 fixed boundary operations, 10s per group
+4406:CP-SAT status=3 wall=0.00555216s goal=lex_tardy_early
+4419:CP-SAT status=3 wall=0.000753654s goal=lex_tardy_early
+4432:CP-SAT status=3 wall=0.00137082s goal=lex_tardy_early
+4434:Partitioned CP completed: 335 operation assignments optimized; FAS boundary dates preserved
+4435:Partitioned CP scope: 537/1806 operations, 94 cross-workshop selfmade buffers, 163 fixed boundary operations, 10s per group
+4449:CP-SAT status=3 wall=0.0059442s goal=lex_tardy_early
+4462:CP-SAT status=3 wall=0.000393259s goal=lex_tardy_early
+4475:CP-SAT status=3 wall=0.00211292s goal=lex_tardy_early
+4477:Partitioned CP completed: 374 operation assignments optimized; FAS boundary dates preserved
+4478:Partitioned CP scope: 652/1806 operations, 94 cross-workshop selfmade buffers, 196 fixed boundary operations, 10s per group
+4491:CP-SAT status=3 wall=0.00418054s goal=lex_tardy_early
+4504:CP-SAT status=3 wall=0.00147883s goal=lex_tardy_early
+4517:CP-SAT status=3 wall=0.000862153s goal=lex_tardy_early
+4530:CP-SAT status=3 wall=0.00418572s goal=lex_tardy_early
+4532:Partitioned CP completed: 456 operation assignments optimized; FAS boundary dates preserved
+4533:CP-ALNS iter=8/8 op=struct_merge destroy=733/2646 (27.7022%) repair=10s optimized=456 reject tardy=0 best_tardy=0 makespan=924000 T=1.94876e+09
+4534:CP-ALNS final: run_cp_partitioned
+4535:Partitioned CP scope: 1724/1806 operations, 94 cross-workshop selfmade buffers, 576 fixed boundary operations, 150s per group
+4599:Partitioned CP completed: 1148 operation assignments optimized; FAS boundary dates preserved
+4600:CP-ALNS weights: destroy_worst=1 destroy_random=14 destroy_shaw=1 destroy_time=1 destroy_workshop=1 destroy_demand=14 struct_split=14 struct_merge=14
+4601:CP-ALNS done: accepted=5 SA=0 bests=5 splits_committed=1 splits_moves=2 merges=1 tardy=0 makespan=924000 lots=5049
+--- 合计利用率 ---
+ util_pct | load_h  
+----------+---------
+    143.7 | 14879.0
+(1 row)
+
+--- 窗内交期预警 ---
+ open_window | full | none | late_full 
+-------------+------+------+-----------
+         151 |  151 |    0 |         0
+(1 row)
+
+=== done 2026-10-21 18:06:50 ===

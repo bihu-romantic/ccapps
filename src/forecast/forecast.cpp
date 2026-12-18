@@ -1044,7 +1044,7 @@ ForecastData::ForecastData(const ForecastBase* f) {
           if (partition != -1) str << "_" << partition;
           str << " where item_id = $1::text and location_id = $2::text "
                  "and customer_id = $3::text "
-                 "and enddate >= $4::timestamp and startdate <= $5::timestamp "
+                 "and enddate >= $4::timestamp and startdate < $5::timestamp "
                  "order by startdate";
           try {
             stmt = DatabasePreparedStatement(db, "Read forecastplan values",
@@ -1074,7 +1074,7 @@ ForecastData::ForecastData(const ForecastBase* f) {
             Plan::instance().getCurrent() +
             Duration(ForecastBase::getHorizonFutureStatic() * 86400L);
         for (Calendar::EventIterator i(Forecast::getCalendar_static());
-             prevDate <= hrzn_end; prevDate = i.getDate(), ++i) {
+             prevDate < hrzn_end; prevDate = i.getDate(), ++i) {
           if (prevDate && i.getDate() > hrzn_start &&
               i.getDate() != Date::infiniteFuture)
             dates.emplace_back(prevDate, i.getDate());
@@ -1803,6 +1803,31 @@ PyObject* ForecastBucket::setMeasurePython(PyObject* self, PyObject*,
     return nullptr;
   }
   return Py_BuildValue("");
+}
+
+size_t ForecastBase::ensureDemandsForPlanning() {
+  size_t count = 0;
+  if (!Measures::forecastnet) return count;
+  for (auto fcst : getForecasts()) {
+    if (!fcst || !fcst->getPlanned()) continue;
+    auto data = fcst->getData();
+    if (!data) continue;
+    lock_guard<recursive_mutex> exclusive(data->lock);
+    for (auto& bckt : data->getBuckets()) {
+      // Match ForecastData load: only future buckets become planning demands.
+      if (bckt.getEnd() <= Plan::instance().getFcstCurrent()) continue;
+      double net = Measures::forecastnet->getValue(bckt);
+      ForecastBucket* bucket = bckt.getOrCreateForecastBucket();
+      if (!bucket) continue;
+      bucket->setQuantity(net > ROUNDING_ERROR ? net : 0.0);
+      if (net > ROUNDING_ERROR) ++count;
+    }
+  }
+  return count;
+}
+
+size_t ensureForecastDemandsForPlanning() {
+  return ForecastBase::ensureDemandsForPlanning();
 }
 
 }  // namespace ccAPPS

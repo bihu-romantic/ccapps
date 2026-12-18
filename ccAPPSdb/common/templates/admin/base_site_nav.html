@@ -1,6 +1,12 @@
 {% extends "admin/base_site.html" %}
 {% load i18n %}
 
+{% block extrastyle %}{{ block.super }}
+<script>
+(function(){try{var host=window.frameElement;if(window.parent!==window&&host&&host.id==='business-frame'&&host.dataset.workspaceVisibility){var style=document.createElement('style');style.id='business-visibility';style.textContent=host.dataset.workspaceVisibility;document.head.appendChild(style);}}catch(ignore){}})();
+</script>
+{% endblock %}
+
 {% block extrahead %}{{block.super}}{% if not 'navbar' in request.session or request.session.navbar %}
 <style>
 /* ── VSCode-style sidebar layout ── */

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "ccapps": {
+      "url": "https://aps.example.com/mcp",
+      "headers": {
+        "Authorization": "Bearer REPLACE_WITH_MCP_TOKEN"
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+# Include in an existing HTTPS server block with a valid certificate.
+# Browser-accessible ccAPPS service: https://aps.example.com/
+# MCP service on the same domain: https://aps.example.com/mcp
+location /mcp {
+    proxy_pass http://127.0.0.1:9011;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header Authorization $http_authorization;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Connection "";
+    proxy_buffering off;
+    proxy_cache off;
+    proxy_read_timeout 600s;
+    proxy_send_timeout 600s;
+}
+location = /mcp-health {
+    proxy_pass http://127.0.0.1:9011/health;
+    proxy_set_header Authorization $http_authorization;
+}

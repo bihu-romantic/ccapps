@@ -672,12 +672,15 @@ class DashboardNode(Node):
             req = context["request"]
         except Exception:
             return ""  # No request found in the context
-        reg = Dashboard.buildList()
+        from ccAPPSdb.common.business_dashboards import available_dashboard_widgets, clean_dashboard_layout
+        reg = available_dashboard_widgets(Dashboard.buildList())
         mydashboard = req.user.getPreference(
-            "ccAPPSdb.common.cockpit", database=req.database
+            context.get("dashboard_preference_key", "ccAPPSdb.common.cockpit"), database=req.database
         )
+        if mydashboard:
+            mydashboard = clean_dashboard_layout(mydashboard)
         if not mydashboard:
-            mydashboard = settings.DEFAULT_DASHBOARD
+            mydashboard = clean_dashboard_layout(context.get("dashboard_defaults", settings.DEFAULT_DASHBOARD))
         context[self.hiddenvarname] = dict(
             sorted(
                 {i: j for i, j in reg.items()}.items(),

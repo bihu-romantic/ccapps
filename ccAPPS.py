@@ -169,6 +169,7 @@ _corrections = {
     "solverExact": "olverExact",
     "solverFAS": "olverFAS",
     "solver_delete": "olver_delete",
+    "solver_distribution": "olver_distribution",
     "solver_forecast": "olver_forecast",
     "solver_mrp": "olver_mrp",
     "solver_propagateStatus": "olver_propagateStatus",

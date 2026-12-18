@@ -1,0 +1,423 @@
+[
+  {
+    "label": "FAS",
+    "due_window": "2026-10-16 08:00 → 2026-10-19 08:00",
+    "late_metric": "cp_pegged_mo_end_vs_due",
+    "open_all": 84,
+    "open": 17,
+    "full": 17,
+    "zero": 0,
+    "partial": 0,
+    "full_rate": 100.0,
+    "alarm_full": 17,
+    "alarm_n": 17,
+    "alarm_late": 3,
+    "alarm_late_rate": 17.6,
+    "alarm_late_dlvr": 3,
+    "unin_full": 0,
+    "unin_n": 0,
+    "util_resource": "PERSON_制造部4工段",
+    "util_window": "2026-10-16 08:00 → 2026-10-19 08:00",
+    "util_3d": 83.5,
+    "load_h_3d": 481.1,
+    "avail_h_3d": 576.0,
+    "util_days": [
+      {
+        "d": "2026-10-16",
+        "util": 85.1,
+        "load_h": 122.5,
+        "avail_h": 144.0
+      },
+      {
+        "d": "2026-10-17",
+        "util": 79.3,
+        "load_h": 171.2,
+        "avail_h": 216.0
+      },
+      {
+        "d": "2026-10-18",
+        "util": 86.8,
+        "load_h": 187.4,
+        "avail_h": 216.0
+      }
+    ],
+    "mo": 172,
+    "mo_top": 99,
+    "multi_dlvr": 0,
+    "split_demands": 0,
+    "split_pieces": 0,
+    "split_extra": 0,
+    "split_window_alarm": 0,
+    "split_alarm": 0,
+    "split_unin": 0,
+    "split_detail": [],
+    "by_tier": {
+      "alarm": {
+        "tier": "alarm",
+        "n": 17,
+        "full": 17,
+        "late_full": 3,
+        "late_dlvr": 3
+      }
+    },
+    "exit": 0,
+    "log": "/home/c/ccapps/fc_data/20261016/compare_FAS_20261026_163247.log",
+    "params": {
+      "plan.solver": "fas",
+      "plan.lot_split": "0",
+      "cp.lot_split": "0",
+      "cp.lex_stages": "1"
+    }
+  },
+  {
+    "label": "CP不拆单",
+    "due_window": "2026-10-16 08:00 → 2026-10-19 08:00",
+    "late_metric": "cp_pegged_mo_end_vs_due",
+    "open_all": 84,
+    "open": 17,
+    "full": 17,
+    "zero": 0,
+    "partial": 0,
+    "full_rate": 100.0,
+    "alarm_full": 17,
+    "alarm_n": 17,
+    "alarm_late": 0,
+    "alarm_late_rate": 0.0,
+    "alarm_late_dlvr": 17,
+    "unin_full": 0,
+    "unin_n": 0,
+    "util_resource": "PERSON_制造部4工段",
+    "util_window": "2026-10-16 08:00 → 2026-10-19 08:00",
+    "util_3d": 96.1,
+    "load_h_3d": 553.5,
+    "avail_h_3d": 576.0,
+    "util_days": [
+      {
+        "d": "2026-10-16",
+        "util": 93.4,
+        "load_h": 134.5,
+        "avail_h": 144.0
+      },
+      {
+        "d": "2026-10-17",
+        "util": 97.0,
+        "load_h": 209.4,
+        "avail_h": 216.0
+      },
+      {
+        "d": "2026-10-18",
+        "util": 97.0,
+        "load_h": 209.5,
+        "avail_h": 216.0
+      }
+    ],
+    "mo": 150,
+    "mo_top": 82,
+    "multi_dlvr": 0,
+    "split_demands": 0,
+    "split_pieces": 0,
+    "split_extra": 0,
+    "split_window_alarm": 0,
+    "split_alarm": 0,
+    "split_unin": 0,
+    "split_detail": [],
+    "by_tier": {
+      "alarm": {
+        "tier": "alarm",
+        "n": 17,
+        "full": 17,
+        "late_full": 0,
+        "late_dlvr": 17
+      }
+    },
+    "exit": 0,
+    "log": "/home/c/ccapps/fc_data/20261016/compare_CP不拆单_20261026_163247.log",
+    "params": {
+      "plan.solver": "cp",
+      "cp.baseline": "fas",
+      "plan.lot_split": "0",
+      "cp.lot_split": "0",
+      "cp.lex_stages": "1",
+      "cp.time_limit_seconds": "120",
+      "cp.planning_mode": "all"
+    }
+  },
+  {
+    "label": "CP拆单",
+    "due_window": "2026-10-16 08:00 → 2026-10-19 08:00",
+    "late_metric": "cp_pegged_mo_end_vs_due",
+    "open_all": 84,
+    "open": 17,
+    "full": 17,
+    "zero": 0,
+    "partial": 0,
+    "full_rate": 100.0,
+    "alarm_full": 17,
+    "alarm_n": 17,
+    "alarm_late": 0,
+    "alarm_late_rate": 0.0,
+    "alarm_late_dlvr": 0,
+    "unin_full": 0,
+    "unin_n": 0,
+    "util_resource": "PERSON_制造部4工段",
+    "util_window": "2026-10-16 08:00 → 2026-10-19 08:00",
+    "util_3d": 97.1,
+    "load_h_3d": 559.5,
+    "avail_h_3d": 576.0,
+    "util_days": [
+      {
+        "d": "2026-10-16",
+        "util": 91.5,
+        "load_h": 131.7,
+        "avail_h": 144.0
+      },
+      {
+        "d": "2026-10-17",
+        "util": 100.0,
+        "load_h": 216.0,
+        "avail_h": 216.0
+      },
+      {
+        "d": "2026-10-18",
+        "util": 98.0,
+        "load_h": 211.7,
+        "avail_h": 216.0
+      }
+    ],
+    "mo": 178,
+    "mo_top": 105,
+    "multi_dlvr": 0,
+    "split_demands": 6,
+    "split_pieces": 12,
+    "split_extra": 6,
+    "split_window_alarm": 0,
+    "split_alarm": 0,
+    "split_unin": 6,
+    "split_detail": [
+      {
+        "name": "FC_UNIN_QYJG_01.04.00652_WWDDQYJG2610106592_R00268",
+        "tier": "unin",
+        "dmd_qty": 440.0,
+        "due": "2027-05-01T00:00:00+08:00",
+        "in_window": false,
+        "n_pieces": 2,
+        "mo_qty_sum": 440.0,
+        "pieces": "100:350+107:90"
+      },
+      {
+        "name": "FC_UNIN_QYJG_01.04.00800_WWDDQYJG2610106513_R00122",
+        "tier": "unin",
+        "dmd_qty": 360.0,
+        "due": "2027-05-01T00:00:00+08:00",
+        "in_window": false,
+        "n_pieces": 2,
+        "mo_qty_sum": 360.0,
+        "pieces": "122:180+123:180"
+      },
+      {
+        "name": "FC_UNIN_QY_01.04.00698_SCQY2610000136_R00224",
+        "tier": "unin",
+        "dmd_qty": 150.0,
+        "due": "2027-05-01T00:00:00+08:00",
+        "in_window": false,
+        "n_pieces": 2,
+        "mo_qty_sum": 150.0,
+        "pieces": "108:90+109:60"
+      },
+      {
+        "name": "FC_UNIN_QY_01.04.00774_SCQY2610000165_R00190",
+        "tier": "unin",
+        "dmd_qty": 60.0,
+        "due": "2027-05-01T00:00:00+08:00",
+        "in_window": false,
+        "n_pieces": 2,
+        "mo_qty_sum": 60.0,
+        "pieces": "111:30+112:30"
+      },
+      {
+        "name": "FC_UNIN_QY_01.04.00776_SCQY2610000136_R00196",
+        "tier": "unin",
+        "dmd_qty": 300.0,
+        "due": "2027-05-01T00:00:00+08:00",
+        "in_window": false,
+        "n_pieces": 2,
+        "mo_qty_sum": 300.0,
+        "pieces": "113:150+114:150"
+      },
+      {
+        "name": "FC_UNIN_QY_01.04.00792_SCQY2610000136_R00071",
+        "tier": "unin",
+        "dmd_qty": 600.0,
+        "due": "2027-05-01T00:00:00+08:00",
+        "in_window": false,
+        "n_pieces": 2,
+        "mo_qty_sum": 600.0,
+        "pieces": "120:480+121:120"
+      }
+    ],
+    "by_tier": {
+      "alarm": {
+        "tier": "alarm",
+        "n": 17,
+        "full": 17,
+        "late_full": 0,
+        "late_dlvr": 0
+      }
+    },
+    "exit": 0,
+    "log": "/home/c/ccapps/fc_data/20261016/compare_CP拆单_20261026_163247.log",
+    "params": {
+      "plan.solver": "cp",
+      "cp.baseline": "fas",
+      "plan.lot_split": "0",
+      "cp.lot_split": "1",
+      "cp.lex_stages": "1",
+      "cp.time_limit_seconds": "120",
+      "cp.planning_mode": "all"
+    }
+  },
+  {
+    "label": "二阶段拆单",
+    "due_window": "2026-10-16 08:00 → 2026-10-19 08:00",
+    "late_metric": "cp_pegged_mo_end_vs_due",
+    "open_all": 84,
+    "open": 17,
+    "full": 17,
+    "zero": 0,
+    "partial": 0,
+    "full_rate": 100.0,
+    "alarm_full": 17,
+    "alarm_n": 17,
+    "alarm_late": 0,
+    "alarm_late_rate": 0.0,
+    "alarm_late_dlvr": 0,
+    "unin_full": 0,
+    "unin_n": 0,
+    "util_resource": "PERSON_制造部4工段",
+    "util_window": "2026-10-16 08:00 → 2026-10-19 08:00",
+    "util_3d": 97.8,
+    "load_h_3d": 563.4,
+    "avail_h_3d": 576.0,
+    "util_days": [
+      {
+        "d": "2026-10-16",
+        "util": 95.2,
+        "load_h": 137.1,
+        "avail_h": 144.0
+      },
+      {
+        "d": "2026-10-17",
+        "util": 97.4,
+        "load_h": 210.3,
+        "avail_h": 216.0
+      },
+      {
+        "d": "2026-10-18",
+        "util": 100.0,
+        "load_h": 216.0,
+        "avail_h": 216.0
+      }
+    ],
+    "mo": 179,
+    "mo_top": 106,
+    "multi_dlvr": 0,
+    "split_demands": 7,
+    "split_pieces": 14,
+    "split_extra": 7,
+    "split_window_alarm": 0,
+    "split_alarm": 0,
+    "split_unin": 7,
+    "split_detail": [
+      {
+        "name": "FC_UNIN_QYJG_01.04.00605_WWDDQYJG2610106592_R00287",
+        "tier": "unin",
+        "dmd_qty": 440.0,
+        "due": "2027-05-01T00:00:00+08:00",
+        "in_window": false,
+        "n_pieces": 2,
+        "mo_qty_sum": 440.0,
+        "pieces": "101:340+102:100"
+      },
+      {
+        "name": "FC_UNIN_QYJG_01.04.00608_WWDDQYJG2610106638_R00286",
+        "tier": "unin",
+        "dmd_qty": 300.0,
+        "due": "2027-05-01T00:00:00+08:00",
+        "in_window": false,
+        "n_pieces": 2,
+        "mo_qty_sum": 300.0,
+        "pieces": "103:80+104:220"
+      },
+      {
+        "name": "FC_UNIN_QYJG_01.04.00648_WWDDQYJG2610106592_R00366",
+        "tier": "unin",
+        "dmd_qty": 720.0,
+        "due": "2027-05-01T00:00:00+08:00",
+        "in_window": false,
+        "n_pieces": 2,
+        "mo_qty_sum": 720.0,
+        "pieces": "96:540+107:180"
+      },
+      {
+        "name": "FC_UNIN_QYJG_01.04.00652_WWDDQYJG2610106592_R00268",
+        "tier": "unin",
+        "dmd_qty": 440.0,
+        "due": "2027-05-01T00:00:00+08:00",
+        "in_window": false,
+        "n_pieces": 2,
+        "mo_qty_sum": 440.0,
+        "pieces": "109:340+110:100"
+      },
+      {
+        "name": "FC_UNIN_QYJG_01.04.00800_WWDDQYJG2610106513_R00122",
+        "tier": "unin",
+        "dmd_qty": 360.0,
+        "due": "2027-05-01T00:00:00+08:00",
+        "in_window": false,
+        "n_pieces": 2,
+        "mo_qty_sum": 360.0,
+        "pieces": "122:180+123:180"
+      },
+      {
+        "name": "FC_UNIN_QY_01.04.00698_SCQY2610000136_R00224",
+        "tier": "unin",
+        "dmd_qty": 150.0,
+        "due": "2027-05-01T00:00:00+08:00",
+        "in_window": false,
+        "n_pieces": 2,
+        "mo_qty_sum": 150.0,
+        "pieces": "111:30+112:120"
+      },
+      {
+        "name": "FC_UNIN_QY_01.04.00792_SCQY2610000136_R00071",
+        "tier": "unin",
+        "dmd_qty": 600.0,
+        "due": "2027-05-01T00:00:00+08:00",
+        "in_window": false,
+        "n_pieces": 2,
+        "mo_qty_sum": 600.0,
+        "pieces": "120:300+121:300"
+      }
+    ],
+    "by_tier": {
+      "alarm": {
+        "tier": "alarm",
+        "n": 17,
+        "full": 17,
+        "late_full": 0,
+        "late_dlvr": 0
+      }
+    },
+    "exit": 0,
+    "log": "/home/c/ccapps/fc_data/20261016/compare_二阶段拆单_20261026_163247.log",
+    "params": {
+      "plan.solver": "cp",
+      "cp.baseline": "fas",
+      "plan.lot_split": "0",
+      "cp.lot_split": "1",
+      "cp.lex_stages": "3",
+      "cp.time_limit_seconds": "120",
+      "cp.planning_mode": "all"
+    }
+  }
+]

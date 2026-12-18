@@ -1,0 +1,52 @@
+{
+  "说明": "网球用品分销案例的历史资料，仅用于溯源，不参与参数配置、计算或业务规则导入。",
+  "业务规则来源": "实际生效的中文物料分组和业务规则位于 input.json 的 safetystock.segment、safetystock.businessrule 记录。",
+  "来源链接": "https://frepple.com/docs/current/examples/distribution/segment.html",
+  "历史资料": [
+    {
+      "name": "demo.inventory.note",
+      "value": "SS/ROQ first version active: 4 segments, 3 rules, 33 buffers. Normal cycle service level + EOQ; not Enterprise fill-rate model.",
+      "description": null
+    },
+    {
+      "name": "demo.inventory.raw.rule.1",
+      "value": "{\"Business Rule\": \"ss_max_poc\", \"segment\": \"Expensive parts in Brussels\", \"description\": \"No more than 3 months of forecast as safety stock\", \"value\": 90}",
+      "description": null
+    },
+    {
+      "name": "demo.inventory.raw.rule.2",
+      "value": "{\"Business Rule\": \"service_level\", \"segment\": \"Cheap parts in Paris\", \"description\": \"Fill rate minimum of 98% for cheap parts in Paris\", \"value\": \"98\"}",
+      "description": null
+    },
+    {
+      "name": "demo.inventory.raw.rule.3",
+      "value": "{\"Business Rule\": \"roq_min_poc\", \"segment\": \"All parts in RDC\", \"description\": \"Always replenish a minimum of 3 months of forecast from suppliers\", \"value\": 90}",
+      "description": null
+    },
+    {
+      "name": "demo.inventory.raw.segment.1",
+      "value": "{\"name\": \"All parts in RDC\", \"description\": \"All parts in RDC\", \"query\": \"location.name = 'RDC'\", \"sku_count\": 14}",
+      "description": null
+    },
+    {
+      "name": "demo.inventory.raw.segment.2",
+      "value": "{\"name\": \"All parts in shops\", \"description\": \"All parts in shops\", \"query\": \"location.name like '%shop%'\", \"sku_count\": 28}",
+      "description": null
+    },
+    {
+      "name": "demo.inventory.raw.segment.3",
+      "value": "{\"name\": \"Cheap parts in Paris\", \"description\": \"parts less than 20 in Tennis shop Paris\", \"query\": \"item.cost <= 20 and location.name = 'Tennis shop Paris'\", \"sku_count\": 6}",
+      "description": null
+    },
+    {
+      "name": "demo.inventory.raw.segment.4",
+      "value": "{\"name\": \"Expensive parts in Brussels\", \"description\": \"Parts with a price higher than 50 in Tennis shop Brussels location\", \"query\": \"item.cost > 50 and location.name = 'Tennis shop Brussels'\", \"sku_count\": 5}",
+      "description": null
+    },
+    {
+      "name": "demo.inventory.source",
+      "value": "https://frepple.com/docs/current/examples/distribution/segment.html",
+      "description": null
+    }
+  ]
+}

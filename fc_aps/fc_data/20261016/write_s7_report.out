@@ -1,0 +1,20 @@
+DOCX=/home/c/ccapps/fc_data/20261016/场景7_全工段算法对比报告_20261026.docx
+==> export HTML CP不拆单
+{"output": "/home/c/ccapps/fc_data/20261016/场景7_CP不拆单_订单设备人员模具排产结果.html", "orders": 2618, "full": 2149, "partial": 57, "unplanned": 412, "assignments": 3208, "equipment": 1184, "people": 1166, "molds": 858, "window": "2026-10-16 08:00 至 2026-10-19 08:00"}
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+NOTICE:  truncate cascades to table "operationplanmaterial"
+NOTICE:  truncate cascades to table "operationplanresource"
+TRUNCATE TABLE
+TRUNCATE TABLE
+UPDATE 2618
+==> export HTML FAS
+{"output": "/home/c/ccapps/fc_data/20261016/场景7_FAS_订单设备人员模具排产结果.html", "orders": 2618, "full": 2529, "partial": 0, "unplanned": 89, "assignments": 4373, "equipment": 1643, "people": 1578, "molds": 1152, "window": "2026-10-16 08:00 至 2026-10-19 08:00"}
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+HTML_CP=/home/c/ccapps/fc_data/20261016/场景7_CP不拆单_订单设备人员模具排产结果.html
+HTML_FAS=/home/c/ccapps/fc_data/20261016/场景7_FAS_订单设备人员模具排产结果.html

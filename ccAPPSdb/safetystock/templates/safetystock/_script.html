@@ -6,100 +6,292 @@
   const el = id => document.getElementById(id);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const num = (v, digits=1) => Number.isFinite(Number(v)) ? Number(v).toLocaleString('zh-CN',{maximumFractionDigits:digits}) : '—';
+  const inputQuantity = value => String(Number(Number(value).toFixed(2)));
   const date = value => String(value).slice(0,10);
   const day = value => new Date(String(value).slice(0,10)+'T00:00:00');
-  const add = (value, n) => {const d=day(value); d.setDate(d.getDate()+n);return d;};
   const iso = value => `${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`;
-  const riskText = {critical:'缓冲严重不足',attention:'需要关注',healthy:'库存健康',excess:'库存偏高'};
-  const pill = r => `<span class="ip-pill ${r.risk}">${riskText[r.risk]}${r.ratio === null ? '' : ' · '+num(r.ratio*100,0)+'%'}</span>`;
-  const labels = {service_level:'周期服务水平 (%)',leadtime_days:'提前期覆盖 (天)',leadtime_deviation:'提前期标准差 (天)',demand_deviation:'日需求标准差覆盖',ss_min_qty:'SS 最小数量',ss_max_qty:'SS 最大数量',ss_min_poc:'SS 最小覆盖天数',ss_max_poc:'SS 最大覆盖天数',roq_min_qty:'ROQ 最小数量',roq_max_qty:'ROQ 最大数量',roq_min_poc:'ROQ 最小覆盖天数',roq_max_poc:'ROQ 最大覆盖天数',fixed_order_cost:'单次固定补货成本',holding_cost:'年持有成本率',do_not_stock:'不备库存'};
+  const riskText = {critical:'库存严重不足',attention:'库存不足',healthy:'库存正常',excess:'库存偏高',unavailable:'未应用库存目标'};
+  const assessmentRange = r => r.assessment_end ? `补货保护期 ${num(r.protection_days)} 天：${r.assessment_start} 至 ${r.assessment_end}（不含结束时刻）` : '检查已加载的未来计划记录';
+  const pill = r => `<span class="ip-pill ${r.risk}" title="${esc(assessmentRange(r)+'；按日期检查订单、净预测和在途')}">${riskText[r.risk]}</span>`;
+  const editTypes=new Set((document.querySelector('.ip-workspace').dataset.editTypes||'').split(','));
+  const createTypes=new Set((document.querySelector('.ip-workspace').dataset.createTypes||'').split(','));
+  function editablePlans(r,day,direction,reference){
+    if(day!==data.editable_day)return [];
+    const unique=new Map();
+    for(const o of r.orders||[]){
+      if(['confirmed','closed'].includes(o.flow_status)||o.status!=='proposed'||!o.edit_reference||!editTypes.has(o.edit_type)||o.date.slice(0,10)!==day)continue;
+      if(direction==='in'?o.quantity<=0:o.quantity>=0)continue;
+      if(reference&&o.edit_reference!==reference)continue;
+      unique.set(o.flow_id,o);
+    }
+    return [...unique.values()];
+  }
   let selected = null;
   function table(headers, body) {return `<table class="ip-table"><thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body || `<tr><td class="ip-empty" colspan="${headers.length}">暂无相关数据</td></tr>`}</tbody></table>`;}
-  function projection(r) {
-    const end=add(r.asof,60), changes=new Map();
-    for(const event of r.events){const d=date(event.date);if(day(d)<=end) changes.set(d,(changes.get(d)||0)+event.quantity);}
-    let stock=r.onhand;
-    const points=[{date:date(r.asof),stock}];
-    [...changes.keys()].sort().forEach(d=>{stock+=changes.get(d);points.push({date:d,stock});});
-    points.push({date:iso(end),stock});return points;
+  const demandSources={production_plan:'生产计划物料清单领料',forecast_bom:'订单与净预测物料清单估算',orders_bom:'实际订单物料清单估算',sales_history:'历史需求订单'};
+  // Sales forecasts and derived material requirements remain separate sources.
+  function usesLocalForecast(r){
+    if(r.derivedDemand) return true;
+    const source=r.details?.demand_source;
+    if(['production_plan','forecast_bom','orders_bom'].includes(source)) return false;
+    const forecast=(r.forecasts||[])[0];
+    return !!(forecast && (r.forecast_plan||[]).length);
   }
-  function lineChart(r) {
-    const points=projection(r), W=1100,H=225,L=56,R=22,T=18,B=35;
-    const start=day(r.asof).getTime(), end=add(r.asof,60).getTime();
-    const low=Math.min(0,...points.map(p=>p.stock)), high=Math.max(1,r.ss+r.roq,...points.map(p=>p.stock))*1.12;
-    const x=d=>L+(day(d).getTime()-start)/(end-start)*(W-L-R);
-    const y=v=>T+(high-v)/(high-low)*(H-T-B);
-    let grid='',ticks='';for(let i=0;i<=4;i++){const v=low+(high-low)*i/4;grid+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#edf0f4"/><text x="${L-10}" y="${y(v)+4}" text-anchor="end">${num(v,0)}</text>`;}
-    for(let i=0;i<=6;i++){const d=iso(add(r.asof,i*10));ticks+=`<text x="${x(d)}" y="${H-10}" text-anchor="middle">${d.slice(5)}</text>`;}
-    let path=`M ${x(points[0].date)} ${y(points[0].stock)}`;
-    for(const p of points.slice(1)) path+=` H ${x(p.date)} V ${y(p.stock)}`;
-    const band=`<rect x="${L}" y="${y(r.ss+r.roq)}" width="${W-L-R}" height="${Math.max(0,y(r.ss)-y(r.ss+r.roq))}" fill="#f2f8f5"/>`;
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(r.item)}未来60天库存投影">${band}${grid}<path d="${path} L ${W-R} ${y(low)} L ${L} ${y(low)} Z" fill="#83bba4" opacity=".07"/><path d="${path}" fill="none" stroke="#4b8f77" stroke-width="2"/><line x1="${L}" x2="${W-R}" y1="${y(r.ss)}" y2="${y(r.ss)}" stroke="#d7a05b" stroke-dasharray="5 5"/><text x="${W-R-5}" y="${y(r.ss)-6}" text-anchor="end">安全库存 ${num(r.ss)}</text>${ticks}</svg>`;
+  function forecastDisplay(r){
+    const bom=r.details?.bom_demand;
+    if(!bom || !['production_plan','forecast_bom','orders_bom'].includes(bom.source) || !bom.start || !bom.end) return r;
+    const quantities=new Map((bom.daily||[]).map(b=>[b.date,b.quantity]));
+    const buckets=[];
+    for(let d=day(bom.start);iso(d)<bom.end;d.setDate(d.getDate()+1)){
+      const start=iso(d),next=new Date(d);next.setDate(next.getDate()+1);
+      buckets.push({start,end:iso(next),forecasttotal:quantities.get(start)||0});
+    }
+    return {...r,derivedDemand:bom,forecast_plan:buckets};
+  }
+  function coverText(r){return r.cover_days==null?'一年以上':`${num(r.cover_days,1)} 天`;}
+  function balanceChart(r){
+    const days=r.balance||[];
+    if(!days.length) return '';
+    const W=1100,H=225,L=56,R=22,T=18,B=35;
+    const values=[r.onhand,...days.map(d=>d.ending),...days.map(d=>d.safety)], ss=days[days.length-1].safety;
+    const low=Math.min(0,ss,...values), high=Math.max(1,ss,...values)*1.12;
+    const x=i=>L+(i+1)/days.length*(W-L-R);
+    const y=v=>T+(high-v)/(high-low||1)*(H-T-B);
+    let grid='';
+    for(let i=0;i<=4;i++){const v=low+(high-low)*i/4;grid+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#edf0f4"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${num(v,0)}</text>`;}
+    const line=`M ${L} ${y(r.onhand)}`+days.map((d,i)=>` H ${x(i)} V ${y(d.ending)}`).join('');
+    const safetyLine=`M ${L} ${y(days[0].safety)}`+days.map((d,i)=>` V ${y(d.safety)} H ${x(i)}`).join('');
+    const dots=days.map((d,i)=>`<circle cx="${x(i)}" cy="${y(d.ending)}" r="3" fill="${d.short?'#c62828':'#4b8f77'}"><title>${esc(d.start)} 日末：${num(d.ending,2)}</title></circle>`).join('');
+    const every=Math.max(1,Math.ceil(days.length/12));
+    const labels=days.map((d,i)=>(i%every===0||i===days.length-1)?`<text x="${x(i)}" y="${H-10}" text-anchor="middle">${d.start.slice(5)}</text>`:'').join('');
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(r.item)}每日期末库存与安全库存">${grid}<path d="${line}" fill="none" stroke="#4b8f77" stroke-width="2"/>${dots}<path d="${safetyLine}" fill="none" stroke="#d7a05b" stroke-dasharray="5 5"/><text x="${W-R-5}" y="${Math.max(12,y(ss)-6)}" text-anchor="end">安全库存 ${num(ss)}</text>${labels}</svg>`;
+  }
+  function flowText(confirmed, proposed,r,day,direction){
+    const settled=Number(confirmed)||0,suggested=Number(proposed)||0;
+    if(!settled&&!suggested)return '—';
+    return settled&&suggested?`已确认 ${num(settled,2)}<br>建议 ${num(suggested,2)}`:suggested?`建议 ${num(suggested,2)}`:`已确认 ${num(settled,2)}`;
+  }
+
+  function balanceTable(r){
+    const weeks=r.balance||[];
+    if(!weeks.length) return '<p class="ip-help">没有库存余额。</p>';
+    const head=`<tr><th>日期</th>${weeks.map(w=>`<th>${esc(w.start.slice(5))}</th>`).join('')}</tr>`;
+    const row=(label,pick,mark)=>`<tr><td>${label}</td>${weeks.map(w=>`<td class="${mark&&mark(w)?'ip-short':''}">${pick(w)}</td>`).join('')}</tr>`;
+    return `<table class="ip-forecast-table"><thead>${head}</thead><tbody>${[
+      row('期初',w=>num(w.opening,2)),
+      row('安全库存',w=>num(w.safety,2)),
+      row('入库',w=>flowText(w.produced_confirmed,w.produced_proposed,r,w.start,'in')),
+      row('出库',w=>flowText(w.consumed_confirmed,w.consumed_proposed,r,w.start,'out')),
+      row('待满足订单',w=>w.sales?num(w.sales,2):'—'),
+      row('历史日均补充需求',w=>w.history?num(w.history,2):'—'),
+      row('待满足净预测',w=>w.forecast?num(w.forecast,2):'—'),
+      ...(weeks.some(w=>w.coverage_credit)?[row('已计需求抵销',w=>w.coverage_credit?num(w.coverage_credit,2):'—')]:[]),
+      row('期末',w=>num(w.ending,2),w=>w.short),
+    ].join('')}</tbody></table>`;
+  }
+  function pipelineStats(r){
+    const p=r.pipeline||{};
+    const made=(p.mo_confirmed||0)+(p.mo_proposed||0);
+    const cards=[
+      ['覆盖天数',coverText(r)],
+      ['在订采购',num(p.po_confirmed,0)],
+      ['建议采购',num(p.po_proposed,0)],
+      ['在途调拨',num(p.do_confirmed,0)],
+      ['建议调拨',num(p.do_proposed,0)],
+      ['在制工单',num(made,0)],
+    ];
+    return cards.map(([label,value])=>`<div class="ip-stat"><label>${label}</label><strong>${value}</strong></div>`).join('');
+  }
+  function policyLevels(r){
+    const review=r.review_days??1, little=r.little_s??r.ss, big=r.big_s??little+r.roq;
+    return {review, little, big};
   }
   function stockBar(r){
+    const {little, big}=policyLevels(r);
     const W=600,L=15,R=35,top=48,height=28;
-    const max=Math.max(1,r.ss+r.roq,r.onhand,r.projected)*1.12;
-    const x=v=>L+Math.max(0,v)/max*(W-L-R);
-    const marker=(value,yy,fill,label)=>`<path d="M ${x(value)} ${yy-5} l 5 5 l -5 5 l -5 -5 Z" fill="${fill}" stroke="#477764"/><line x1="${x(value)}" x2="${x(value)}" y1="${yy+5}" y2="${top+height+5}" stroke="#8ba797" stroke-dasharray="2 3"/><text x="${Math.max(70,Math.min(W-78,x(value)))}" y="${yy-11}" text-anchor="middle">${label} ${num(value)}</text>`;
-    return `<svg class="ip-stock-svg" viewBox="0 0 ${W} 140" role="img" aria-label="SS ${num(r.ss)}, ROQ ${num(r.roq)}, 当前库存 ${num(r.onhand)}"><rect x="${L}" y="${top}" width="${W-L-R}" height="${height}" rx="5" fill="#f2f4f6"/><rect x="${L}" y="${top}" width="${x(r.ss)-L}" height="${height}" rx="4" fill="#e8b06b"/><rect x="${x(r.ss)}" y="${top}" width="${x(r.ss+r.roq)-x(r.ss)}" height="${height}" fill="#b5d9cd"/>${marker(r.onhand,30,'#477764','当前')}<text x="${x(r.ss)}" y="100" text-anchor="middle">SS ${num(r.ss)}</text><text x="${Math.min(W-55,x(r.ss+r.roq))}" y="100" text-anchor="middle">目标 ${num(r.ss+r.roq)}</text><path d="M ${x(r.projected)} 112 l 5 5 l -5 5 l -5 -5 Z" fill="white" stroke="#477764"/><text x="${Math.max(85,Math.min(W-100,x(r.projected)))}" y="136" text-anchor="middle">提前期末 ${num(r.projected)}</text></svg>`;
+    const max=Math.max(1,big,r.onhand,r.assessed_inventory??0)*1.12;
+    const min=Math.min(0,r.assessed_inventory??0)*1.12;
+    const x=v=>L+(v-min)/(max-min)*(W-L-R);
+    const marker=(value,yy,fill,label)=>`<path d="M ${x(value)} ${yy-5} l 5 5 l -5 5 l -5 -5 Z" fill="${fill}" stroke="#333"/><line x1="${x(value)}" x2="${x(value)}" y1="${yy+5}" y2="${top+height+6}" stroke="#666" stroke-dasharray="2 2"/><text x="${Math.max(70,Math.min(W-78,x(value)))}" y="${yy-10}" text-anchor="middle">${label} ${num(value)}</text>`;
+    return `<svg class="ip-stock-svg" viewBox="0 0 ${W} 140" role="img" aria-label="安全库存 ${num(little)}, 目标库存 ${num(big)}, 预计库存 ${num(r.assessed_inventory)}"><rect x="${L}" y="${top}" width="${W-L-R}" height="${height}" fill="#eee"/><rect x="${x(0)}" y="${top}" width="${Math.max(0,x(little)-x(0))}" height="${height}" fill="#f0ad4e"/><rect x="${x(little)}" y="${top}" width="${Math.max(0,x(big)-x(little))}" height="${height}" fill="#8bc34a"/>${r.assessed_inventory==null?'':marker(r.assessed_inventory,30,'#333','预计库存'+(r.assessed_date?'（'+esc(r.assessed_date)+'）':''))}<text x="${x(little)}" y="100" text-anchor="middle">安全库存 ${num(little)}</text><text x="${Math.min(W-55,x(big))}" y="100" text-anchor="middle">目标库存 ${num(big)}</text></svg>`;
   }
-  function historyChart(r){
-    const months=[], totals=new Map(r.history.map(h=>[h.month,h.quantity]));
-    const current=day(r.asof);current.setDate(1);
-    for(let i=12;i>=1;i--){const d=new Date(current.getFullYear(),current.getMonth()-i,1);months.push({month:iso(d).slice(0,7),quantity:totals.get(iso(d).slice(0,7))||0});}
-    const W=1100,H=255,L=55,T=20,base=210,step=(W-L-20)/12,high=Math.max(1,...months.map(m=>m.quantity))*1.15;
-    let svg='';for(let i=0;i<=4;i++){const v=high*i/4,y=base-v/high*(base-T);svg+=`<line x1="${L}" x2="1080" y1="${y}" y2="${y}" stroke="#edf0f4"/><text x="44" y="${y+4}" text-anchor="end">${num(v,0)}</text>`;}
-    months.forEach((m,i)=>{const h=m.quantity/high*(base-T),x=L+i*step+step*.2;svg+=`<rect x="${x}" y="${base-h}" width="${step*.6}" height="${h}" rx="3" fill="${i===11?'#3e806b':'#bdd9ce'}"><title>${m.month}：${num(m.quantity)}件</title></rect><text x="${L+(i+.5)*step}" y="235" text-anchor="middle">${m.month.slice(2)}</text>`;});
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="过去12个月的本地销售需求">${svg}</svg>`;
+  const forecastMethods={automatic:'自动',constant:'常量',trend:'趋势',seasonal:'季节',intermittent:'间歇','moving average':'移动平均','single exponential':'单指数平滑',manual:'手工',aggregate:'汇总'};
+  const noteTypes={add:'新增',change:'修改',delete:'删除',comment:'备注',calculate:'重新计算',follower:'关注'};
+  const noteModels={buffer:'库存点',item:'物料',location:'地点',inventory:'库存策略'};
+  function masterCard(title,pairs){return `<section class="ip-master-card"><h3>${title}</h3><dl>${pairs.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v||'—')}</dd></div>`).join('')}</dl></section>`;}
+  function noteList(items,empty){return items.length?items.map(n=>`<article class="ip-note"><header><strong>${esc(n.user||'系统')}</strong><span>${noteTypes[n.type]||esc(n.type)} · ${noteModels[n.model]||esc(n.model)}</span><time>${esc((n.at||'').replace('T',' ').slice(0,19))}</time></header><p>${esc(n.comment)}</p><small>${esc(n.object)}</small></article>`).join(''):`<p class="ip-help">${empty}</p>`;}
+  function forecastChart(r){
+    if(!usesLocalForecast(r)) return '<p class="ip-help">没有预测结果。请先在预测编辑器中生成或维护预测。</p>';
+    const currentMonth=String(r.asof).slice(0,7);
+    const from=iso(new Date(day(r.asof).getFullYear(), day(r.asof).getMonth()-12, 1)).slice(0,7);
+    const buckets=(r.forecast_plan||[]).filter(b=>b.start.slice(0,7)>=from);
+    if(!buckets.length) return '<p class="ip-help">没有可显示的预测结果。</p>';
+    let currentIndex=buckets.findIndex(b=>b.start.slice(0,7)>=currentMonth);
+    if(currentIndex<0) currentIndex=buckets.length;
+    const W=1100,H=255,L=48,R=16,T=16,B=36,base=H-B;
+    const high=Math.max(1,...buckets.map(b=>Math.max(b.orderstotal||0,b.forecasttotal||0)))*1.15;
+    const step=(W-L-R)/buckets.length;
+    const y=v=>T+(high-Math.max(0,v))/high*(base-T);
+    let svg='';
+    for(let i=0;i<=4;i++){const v=high*i/4;svg+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#edf0f4"/><text x="${L-6}" y="${y(v)+3}" text-anchor="end">${num(v,0)}</text>`;}
+    const labelEvery=Math.max(1,Math.ceil(buckets.length/12));
+    buckets.forEach((b,i)=>{if(i%labelEvery===0) svg+=`<text x="${L+(i+.5)*step}" y="${H-12}" text-anchor="middle">${b.start.slice(2,10)}</text>`;});
+    const line=(points,color)=>points.length>1?`<polyline points="${points.join(' ')}" fill="none" stroke="${color}" stroke-width="2"/>`:'';
+    if(!r.derivedDemand) svg+=line(buckets.map((b,i)=>`${L+(i+.5)*step},${y(Math.max(0,b.orderstotal||0))}`),'#8BBA00');
+    svg+=line(buckets.slice(currentIndex).map((b,i)=>`${L+(currentIndex+i+.5)*step},${y(b.forecasttotal||0)}`),'#e23d3d');
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${r.derivedDemand?'原材料每日需求':'历史订单与未来预测总量'}">${svg}</svg>`;
+  }
+  function forecastTable(r){
+    if(!usesLocalForecast(r)) return '';
+    const current=String(r.asof).slice(0,7);
+    const shown=(r.forecast_plan||[]).filter(b=>b.start.slice(0,7)>=current && b.forecasttotal!=null);
+    if(!shown.length) return '<p class="ip-help">没有未来预测。</p>';
+    const head=`<tr><th>日期</th>${shown.map(b=>`<th>${esc(b.start)}</th>`).join('')}</tr>`;
+    const body=`<tr><td>${r.derivedDemand?'原料需求量':'预测总量'}</td>${shown.map(b=>`<td>${num(b.forecasttotal,r.derivedDemand?2:0)}</td>`).join('')}</tr>`;
+    return `<table class="ip-forecast-table"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+  }
+  function forecastMeta(r){
+    if(!usesLocalForecast(r)) return '';
+    if(r.derivedDemand){
+      const bom=r.derivedDemand;
+      const source=bom.source==='production_plan'?'已有生产计划按物料清单展开的领料需求':bom.source==='orders_bom'?'实际订单按物料清单展开的原料需求':'实际订单与冲抵后净预测按物料清单展开的原料需求';
+      const choices=bom.demand_selection||[];
+      const decisions=choices.length?`<details><summary>订单与预测选择依据（${choices.length}个物料地点）</summary>${table(['物料','地点','使用需求','连续达标天数','最低订单量比例','原因'],choices.map(c=>`<tr><td>${esc(c.item)}</td><td>${esc(c.location)}</td><td>${c.use_forecast?'实际订单＋净预测':'仅实际订单'}</td><td>${num(c.coverage_days,0)} / ${num(c.required_days,0)}</td><td>${num(c.minimum_ratio*100,1)}%</td><td>${esc(c.reason)}</td></tr>`).join(''))}</details>`:'';
+      return `<p class="ip-help">来源：${source}，不是原料独立销量预测。范围：${esc(bom.start)} 至 ${esc(bom.end)}（不含结束日），按日展示，无需求日期为0。数据随目标库存计算保存；更新订单后，先更新预测及冲抵结果，再重新生成目标库存。物料清单估算日期未考虑有限产能和工作日历，准确领料日期以生产计划为准。</p>${decisions}`;
+    }
+    const forecast=(r.forecasts||[])[0];
+    if(forecast.calculated_method==='aggregate') return '<p class="ip-help">下游汇总：沿供货路径汇总下游门店预测，不是独立预测结果。</p>';
+    const method=forecastMethods[forecast.calculated_method]||forecast.calculated_method||'—';
+    const error=forecast.error==null?'':' · 误差 '+num(forecast.error,1)+'%';
+    return `<p class="ip-help">${esc(method)}${error}</p>`;
   }
   function renderDetail(r){
     el('ip-detail').hidden=!r;if(!r)return;
     el('ip-selected').textContent=r.item;
     el('ip-selected-sub').textContent=`${r.location}  /  ${r.category}  /  单位成本 ${num(r.cost,2)}`;
     el('ip-selected-state').innerHTML=pill(r);
-    el('ip-order-count').textContent=r.orders.length;
     el('ip-stock-bar').innerHTML=stockBar(r);
-    const gap=Math.max(0,r.ss-Math.min(r.onhand,r.projected));
-    el('ip-stock-note').textContent=gap>0?`当前或提前期末库存距安全库存还差 ${num(gap)} 件。查看补货事务，核对补货到达日期。`:`当前与提前期末库存均覆盖安全库存。补货目标上限为 ${num(r.ss+r.roq)} 件。`;
-    const stats=[['当前库存',r.onhand,'期初实物库存'],['安全库存 SS',r.ss,'风险缓冲目标'],['补货批量 ROQ',r.roq,'经济批量与规则'],['日均需求',r.mean,'含下游调拨需求'],['提前期',r.leadtime,'自然日'],['提前期末库存',r.projected,'已生成计划投影']];
-    el('ip-detail-stats').innerHTML=stats.map(([label,v,note])=>`<div class="ip-stat"><label>${label}</label><strong>${num(v)}</strong><small>${note}</small></div>`).join('');
-    el('ip-mini-chart').innerHTML=lineChart(r);el('ip-plan-chart').innerHTML=lineChart(r);
-    let stock=r.onhand;const weeks=[];
-    for(let i=0;i<9;i++){const start=add(r.asof,i*7),end=add(r.asof,(i+1)*7);const events=r.events.filter(e=>day(e.date)>=start&&day(e.date)<end);const incoming=events.filter(e=>e.quantity>0).reduce((s,e)=>s+e.quantity,0);const out=-events.filter(e=>e.quantity<0).reduce((s,e)=>s+e.quantity,0);const opening=stock;stock+=incoming-out;weeks.push([iso(start),opening,incoming,out,stock]);}
-    el('ip-plan-table').innerHTML=table(['周期起始','期初库存','计划流入','计划流出','期末库存','安全库存','目标上限'],weeks.map(w=>`<tr>${w.map((v,i)=>`<td>${i?num(v):v}</td>`).join('')}<td>${num(r.ss)}</td><td>${num(r.ss+r.roq)}</td></tr>`).join(''));
-    el('ip-history-chart').innerHTML=historyChart(r);
-    el('ip-history-note').textContent=`图表仅展示本地点实际销售。SS/ROQ使用最近 ${r.details.history_days} 个完整日的需求，中心仓计算还会汇总下游门店需求。因此无本地销售的中心仓仍可能有补货目标。未来预测尚未启用。`;
-    const types={PO:'采购入库',DO:'调拨',MO:'制造',DLVR:'交货',WO:'工序'};
-    const statuses={proposed:'建议',confirmed:'已确认',approved:'已批准',closed:'已关闭',completed:'已完成'};
-    el('ip-orders-table').innerHTML=table(['参考号','类型 / 方向','日期','数量','状态','供应商 / 路径'],r.orders.map(o=>`<tr><td>${esc(o.reference)}</td><td>${types[o.type]||esc(o.type)} · ${o.quantity>=0?'流入':'流出'}</td><td>${date(o.date)}</td><td class="${o.quantity>=0?'ip-event-positive':'ip-event-negative'}">${o.quantity>=0?'+':''}${num(o.quantity)}</td><td>${statuses[o.status]||esc(o.status)}</td><td>${esc(o.supplier||[o.origin,o.destination].filter(Boolean).join(' → '))}</td></tr>`).join(''));
-    const p=r.details.params;
-    const formulas=`<div class="ip-policy-grid"><div class="ip-formula"><strong>安全库存 SS · ${num(r.ss)} 件</strong><code>z × √(L × σd² + d² × σL²)</code><br>周期服务水平 ${num(p.service_level)}%，提前期 ${num(r.leadtime)} 天<br>历史日需求标准差 ${num(r.deviation,3)}，最后应用上下限约束</div><div class="ip-formula"><strong>补货批量 ROQ · ${num(r.roq)} 件</strong><code>√(2 × 年需求 × 固定补货成本 / 年单位持有成本)</code><br>固定成本 ${num(p.fixed_order_cost)}，年持有成本率 ${num(p.holding_cost*100)}%<br>应用模式：最低库存=SS，目标上限=SS+ROQ</div></div>`;
-    const policyRows=Object.entries(p).filter(([,v])=>v!==null).map(([k,v])=>`<tr><td>${esc(labels[k]||k)}</td><td>${num(v,4)}</td><td>${esc(r.details.sources[k]||'系统默认 / 全局参数')}</td></tr>`).join('');
-    el('ip-policy-content').innerHTML=formulas+table(['参数','有效值','来源'],policyRows)+`<p class="ip-help">计算时间：${esc(r.calculated_at.replace('T',' ').slice(0,19))}；业务日期：${date(r.asof)}。${r.details.warnings.map(esc).join('；')}</p>`;
+    const {review, little, big}=policyLevels(r);
+    const stats=[['预计库存',r.assessed_inventory],['预计库存日期',r.assessed_date],['当前库存',r.onhand],['提前期末库存',r.projected],['日均需求',r.mean],['提前期',r.leadtime],['安全库存',little],['目标库存',big]];
+    el('ip-detail-stats').innerHTML=stats.map(([label,v])=>`<div class="ip-stat"><label>${label}</label><strong>${typeof v==='number'?num(v):(v==null?'—':esc(v))}</strong></div>`).join('');
+    const supply=r.supply==='purchase'?'采购':r.supply==='distribution'?'调拨':'—';
+    el('ip-master').innerHTML=masterCard('物料',[['名称',r.item],['类别',r.category],['子类',r.item_subcategory],['说明',r.item_description],['单位成本',num(r.cost,2)]])+masterCard('地点',[['名称',r.location],['类别',r.location_category],['说明',r.location_description]])+masterCard('库存点',[['说明',r.buffer_description],['需求来源',demandSources[r.details?.demand_source]||'历史需求订单'],['补货方式',supply]]);
+    el('ip-pipeline').innerHTML=pipelineStats(r);
+    el('ip-plan-heading').textContent=`按日库存余额（未来 ${r.plan_horizon_days||r.balance.length} 天）`;
+    el('ip-plan-chart').innerHTML=balanceChart(r);
+    el('ip-plan-table').innerHTML=balanceTable(r);
+    const period=`${r.plan_window_start||date(r.asof)} 至 ${r.plan_window_end||'—'}（不含结束日）`;
+    el('ip-plan-note').hidden=false;
+    el('ip-plan-note').textContent=`按日统计，范围：${period}。曲线计入每日需求与建议计划；期末＝期初＋入库－出库－待满足订单－待满足净预测－历史日均补充需求＋已计需求抵销。已由交货流水覆盖的需求不重复扣减。${r.plan_window_warning||''}${r.demand_warning||''}`;
+    const plan=r.details?.distribution_demand;
+    if(plan) el('ip-plan-note').textContent+=' 分销需求按'+plan.basis+'计算。'+plan.warning;
+    el('ip-orders-note').textContent=`范围：${period}。计划流水与未覆盖需求分别列出；需求抵销用于避免重复扣减。`;
+    el('tab-forecast').textContent='预测';
+    const forecastView=forecastDisplay(r);
+    el('ip-forecast-legend').innerHTML=forecastView.derivedDemand?'<span><i class="ip-swatch-forecast"></i>原料需求量（物料清单换算）</span>':usesLocalForecast(r)?'<span><i class="ip-swatch-orders"></i>总订单</span><span><i class="ip-swatch-forecast"></i>预测总量</span>':'';
+    el('ip-forecast-chart').innerHTML=forecastChart(forecastView);
+    el('ip-forecast-plan').innerHTML=forecastTable(forecastView);
+    el('ip-forecast-meta').innerHTML=forecastMeta(forecastView);
+    el('ip-comments').innerHTML=noteList(r.comments||[],'还没有备注。');
+    el('ip-audit').innerHTML=noteList(r.audit||[],'还没有修改记录。');
+    const types={PO:'采购入库',DO:'调拨',MO:'制造',DLVR:'交货',WO:'工序',history:'历史日均补充需求',sales:'待满足订单',forecast:'待满足净预测',coverage_credit:'已计需求抵销'};
+    const statuses={proposed:'建议',confirmed:'已确认',approved:'已批准',closed:'已关闭',completed:'已完成',uncovered:'需求匹配'};
+    const transactions=[...(r.orders||[]),...(r.demand_events||[])].sort((a,b)=>a.date.localeCompare(b.date));
+    el('ip-orders-table').innerHTML=table(['参考号','类型 / 方向','日期','数量','状态','供应商 / 路径','策略'],transactions.map(o=>`<tr><td>${esc(o.reference)}</td><td>${types[o.type]||esc(o.type)} · ${o.quantity>=0?'流入':'流出'}</td><td>${date(o.date)}</td><td class="${o.quantity>=0?'ip-event-positive':'ip-event-negative'}">${o.quantity>=0?'+':''}${num(o.quantity,2)}</td><td>${statuses[o.status]||esc(o.status)}</td><td>${esc(o.supplier||[o.origin,o.destination].filter(Boolean).join(' → '))}</td><td>${esc(o.remark||'—')}</td></tr>`).join(''));
+    el('ip-adjust-note').textContent=`计划日期：${data.editable_day||'—'}。按当前库存点已配置的路径显示流向，数量为当天计划量，未生成计划显示0；已确认、已完成单据只读，其他日期不允许修改。`;
+    const todayFlows=(r.orders||[]).filter(o=>o.date.slice(0,10)===data.editable_day).map(o=>({...o,buffer_id:r.id,item:r.item,location:r.location}));
+    const flowKinds=[
+      {type:'PO',incoming:true,label:'采购入库'},
+      {type:'DO',incoming:true,label:'调拨入库'},
+      {type:'DO',incoming:false,label:'调拨出库'},
+      {type:'MO',incoming:true,label:'生产入库'},
+      {type:'MO',incoming:false,label:'生产领料'},
+      {type:'DLVR',incoming:false,label:'订单出库'}
+    ];
+    for(const [routeIndex,route] of (r.flow_routes||[]).entries()){
+      const matched=todayFlows.some(o=>(o.type===route.type||(route.type==='MO'&&o.type==='WO'))&&
+        (o.quantity>=0)===route.incoming&&
+        (route.type==='DO'?o.origin===route.origin&&o.destination===route.destination:
+         route.type==='PO'?o.supplier===route.origin:true));
+      if(!matched)todayFlows.push({...route,routeIndex,empty:true,quantity:0,reference:'—',item:r.item,location:r.location});
+    }
+    el('ip-adjust-table').innerHTML=table(['物料','地点','参考号','类型','流向','数量','状态','操作'],todayFlows.map(o=>`<tr><td>${esc(o.item)}</td><td>${esc(o.location)}</td><td>${esc(o.reference)}</td><td>${esc(o.label||flowKinds.find(k=>(k.type===o.type||(k.type==='MO'&&o.type==='WO'))&&k.incoming===(o.quantity>=0))?.label||types[o.type]||o.type)}</td><td>${esc([o.supplier||o.origin,o.destination].filter(Boolean).join(' → ')||((o.empty?o.incoming:o.quantity>=0)?'入库':'出库'))}</td><td>${num(Math.abs(o.quantity),2)}</td><td>${o.empty?'当天未生成计划':statuses[o.status]||esc(o.status)}</td><td>${o.edit_reference&&editTypes.has(o.edit_type)&&!['confirmed','closed'].includes(o.flow_status)?`<button type="button" class="btn btn-sm btn-primary ip-edit-suggestion" data-day="${esc(o.date.slice(0,10))}" data-direction="${o.quantity>=0?'in':'out'}" data-reference="${esc(o.edit_reference)}" data-flow-id="${o.flow_id}" data-buffer-id="${o.buffer_id}">修改</button>`:o.empty&&createTypes.has(o.type)?`<button type="button" class="btn btn-sm btn-primary ip-edit-suggestion" data-route-index="${o.routeIndex}" data-buffer-id="${r.id}" data-day="${data.editable_day}" data-direction="${o.incoming?'in':'out'}">填写数量</button>`:o.empty?'—':'只读'}</td></tr>`).join('')||'<tr><td colspan="8" class="ip-empty">该库存点未配置出入库路径，且当天没有计划流水。</td></tr>');
+
   }
   function renderRows(){
     const search=el('ip-search').value.toLowerCase().trim(),segment=el('ip-segment').value,location=el('ip-location').value,state=el('ip-state').value;
     const visible=rows.filter(r=>(!search||(r.item+' '+r.location).toLowerCase().includes(search))&&(!segment||r.details.segments.includes(segment))&&(!location||r.location===location)&&(!state||r.risk===state));
     if(!visible.some(r=>r.id===selected))selected=visible[0]?.id??null;
     el('ip-count').textContent=`${visible.length} / ${rows.length} 个库存点`;
-    el('ip-rows').innerHTML=visible.map(r=>`<tr tabindex="0" data-id="${r.id}" aria-selected="${selected===r.id}" class="${selected===r.id?'selected':''}"><td>${esc(r.item)}</td><td>${esc(r.location)}</td><td>${pill(r)}</td><td class="ip-num">${num(r.onhand)}</td><td class="ip-num">${num(r.mean,2)}</td><td class="ip-num">${num(r.leadtime)} 天</td><td class="ip-num">${num(r.ss)}</td><td class="ip-num">${num(r.roq)}</td></tr>`).join('')||'<tr><td class="ip-empty" colspan="8">没有匹配的库存点，请调整筛选条件。</td></tr>';
+    el('ip-rows').innerHTML=visible.map(r=>`<tr tabindex="0" data-id="${r.id}" aria-selected="${selected===r.id}" class="${selected===r.id?'selected':''}"><td>${esc(r.item)}</td><td>${esc(r.location)}</td><td class="ip-num">${num(r.cost,2)}</td><td>${pill(r)}</td><td class="ip-num">${num(r.onhand)}</td><td class="ip-num" title="${esc(assessmentRange(r))}">${r.assessed_inventory==null?'—':num(r.assessed_inventory)}${r.assessed_date?'<small style="display:block;color:#777;font-weight:normal">'+esc(r.assessed_date)+'</small>':''}</td><td class="ip-num">${coverText(r)}</td><td class="ip-num">${num(r.mean,2)}</td><td class="ip-num">${num(r.leadtime)} 天</td><td class="ip-num">${num(r.little_s??r.ss)}</td><td class="ip-num">${num(r.big_s??(r.ss+r.roq))}</td></tr>`).join('')||'<tr><td class="ip-empty" colspan="11">没有匹配的库存点，请调整筛选条件。</td></tr>';
     renderDetail(visible.find(r=>r.id===selected));
   }
-  el('ip-total').textContent=rows.length;
-  el('ip-risk').textContent=rows.filter(r=>['critical','attention'].includes(r.risk)).length;
-  el('ip-value').textContent=num(rows.reduce((v,r)=>v+r.onhand*r.cost,0),0);
-  el('ip-orders').textContent=data.purchases+data.transfers;
-  el('ip-orders-desc').textContent=`${data.purchases} 张采购建议 · ${data.transfers} 张调拨建议`;
-  el('ip-asof').textContent=rows.length?date(rows[0].asof):'未计算';
   [...new Set(rows.map(r=>r.location))].sort().forEach(location=>{const option=document.createElement('option');option.value=option.textContent=location;el('ip-location').append(option);});
   for(const id of ['ip-search','ip-segment','ip-location','ip-state'])el(id).addEventListener(id==='ip-search'?'input':'change',renderRows);
   el('ip-reset').addEventListener('click',()=>{for(const id of ['ip-search','ip-segment','ip-location','ip-state'])el(id).value='';renderRows();});
   function choose(event){const row=event.target.closest('tr[data-id]');if(row){selected=Number(row.dataset.id);renderRows();}}
   el('ip-rows').addEventListener('click',choose);
   el('ip-rows').addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();choose(event);}});
+  let planEdit=null;
+  const planDialog=el('ip-plan-editor');
+  function openPlanEditor(button){
+    const r=rows.find(r=>r.id===(button.dataset.bufferId?Number(button.dataset.bufferId):selected));if(!r)return;
+    const day=button.dataset.day,direction=button.dataset.direction;
+    const creation=button.hasAttribute('data-route-index')?r.flow_routes[Number(button.dataset.routeIndex)]:null;
+    const plans=creation?[{edit_reference:'新建当天计划',edit_quantity:0,edit_type:creation.type}]:editablePlans(r,day,direction,button.dataset.reference).filter(o=>String(o.flow_id)===button.dataset.flowId).map(o=>({...o,edit_quantity:Math.abs(o.quantity)}));if(!plans.length)return;
+    planEdit={r,day,direction,plans,creation};
+    el('ip-plan-editor-context').textContent=`${r.item} · ${r.location} · ${day} · 建议${direction==='in'?'入库':'出库'}`;
+    el('ip-plan-editor-fields').innerHTML=table(['计划单','类型','出入库数量'],plans.map(o=>`<tr><td>${esc(o.edit_reference)}</td><td>${({PO:'采购',DO:'调拨',MO:'生产',DLVR:'订单出库'})[o.edit_type]}</td><td><input type="number" min="0" step="any" required aria-label="计划单 ${esc(o.edit_reference)} 建议数量" data-reference="${esc(o.edit_reference)}" value="${esc(inputQuantity(o.edit_quantity))}"></td></tr>`).join(''));
+    el('ip-plan-editor-message').textContent='';el('ip-plan-editor-save').disabled=false;
+    planDialog.showModal();
+  }
+  for(const id of ['ip-adjust-table'])el(id).addEventListener('click',e=>{const button=e.target.closest('.ip-edit-suggestion');if(button)openPlanEditor(button);});
+  el('ip-plan-editor-close').addEventListener('click',()=>planDialog.close());
+  el('ip-plan-editor-form').addEventListener('submit',async e=>{
+    e.preventDefault();if(!planEdit)return;
+    const state=planEdit;
+    const updates=[...el('ip-plan-editor-fields').querySelectorAll('input[data-reference]')].map(input=>{
+      const o=state.plans.find(o=>o.edit_reference===input.dataset.reference);
+      return {reference:o.edit_reference,flow_id:o.flow_id,quantity:input.value===inputQuantity(o.edit_quantity)?String(o.edit_quantity):input.value,token:o.edit_token};
+    });
+    const save=el('ip-plan-editor-save'),message=el('ip-plan-editor-message');save.disabled=true;message.textContent='正在保存并更新库存曲线…';
+    try{
+      const token=document.querySelector('[name="csrfmiddlewaretoken"]')?.value||'';
+      const payload=state.creation?{buffer_id:state.r.id,day:state.day,create:state.creation,quantity:updates[0].quantity}:{buffer_id:state.r.id,day:state.day,direction:state.direction,updates};
+      const response=await fetch(document.querySelector('.ip-workspace').dataset.planEditUrl,{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':token},body:JSON.stringify(payload)});
+      const body=await response.json();if(!response.ok)throw new Error(body.error||'保存失败');
+      const left=el('ip-plan-table').scrollLeft;
+      if(body.dashboard){data.editable_day=body.dashboard.editable_day;rows.splice(0,rows.length,...body.dashboard.rows);selected=state.r.id;renderRows();el('ip-plan-table').scrollLeft=left;}
+      const text=(state.creation?Object.keys(body.quantities).map(reference=>({reference,quantity:updates[0].quantity})):updates).map(u=>`${u.reference}：${num(body.quantities[u.reference],2)}${Math.abs(Number(u.quantity)-body.quantities[u.reference])>1e-7?'（按批量规则调整）':''}`).join('；');
+      el('ip-plan-save-status').textContent='已保存并重算库存，数量 '+text+(body.refresh_warning?'。'+body.refresh_warning:'');
+      planDialog.close();planEdit=null;
+    }catch(error){message.textContent=error.message||'保存失败';}
+    finally{save.disabled=false;}
+  });
   const tabs=[...document.querySelectorAll('.ip-tabs button')];
   function activate(tab){tabs.forEach(b=>{b.classList.toggle('active',b===tab);b.setAttribute('aria-selected',String(b===tab));el('ip-panel-'+b.dataset.tab).hidden=b!==tab;});}
   tabs.forEach((tab,i)=>{tab.addEventListener('click',()=>activate(tab));tab.addEventListener('keydown',event=>{if(['ArrowRight','ArrowLeft'].includes(event.key)){event.preventDefault();const next=tabs[(i+(event.key==='ArrowRight'?1:tabs.length-1))%tabs.length];activate(next);next.focus();}});});
   renderRows();
+  const workspace=document.querySelector('.ip-workspace');
+  const commentForm=el('ip-comment-form');
+  commentForm.hidden=!workspace.dataset.canComment;
+  commentForm.addEventListener('submit',async event=>{
+    event.preventDefault();
+    const row=rows.find(r=>r.id===selected);
+    const text=el('ip-comment-text').value.trim();
+    const status=el('ip-comment-status');
+    if(!row||!text){status.textContent='请先选择库存点并填写备注';return;}
+    status.textContent='正在保存';
+    const token=document.querySelector('[name=csrfmiddlewaretoken]')?.value||'';
+    try{
+      const response=await fetch(workspace.dataset.commentUrl,{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':token},body:JSON.stringify({buffer:row.id,comment:text})});
+      const body=await response.json();
+      if(!response.ok){status.textContent=body.error||'保存失败';return;}
+      row.comments=[body.comment,...(row.comments||[])];
+      el('ip-comment-text').value='';
+      status.textContent='已保存';
+      renderDetail(row);
+    }catch(error){status.textContent='保存失败';}
+  });
 })();
 </script>

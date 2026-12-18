@@ -2838,7 +2838,7 @@ var dashboard = {
       url: url,
       type: 'POST',
       contentType: 'application/json; charset=utf-8',
-      data: JSON.stringify({ "ccAPPSdb.common.cockpit": results }),
+      data: JSON.stringify({ [dashboard.preferenceKey || "ccAPPSdb.common.cockpit"]: results }),
       success: function () {
         if ($.type(reload) === "string")
           window.location.href = window.location.href;

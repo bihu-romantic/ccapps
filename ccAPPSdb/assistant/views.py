@@ -257,7 +257,7 @@ def _append_skill_prompt(prompt_parts, selected_skills, all_skills):
         prompt_parts.append("")
 
 def _sse_event(event, data):
-    """格式化一个 SSE 帧；data 为 dict 时转 JSON。"""
+    """格式化一个 SSE 帧；data 为 dict 时转 JSON，字符串保持原文（主助手直接拼接）。"""
     if not isinstance(data, str):
         data = json.dumps(data, ensure_ascii=False)
     # SSE 规范：data 内的换行需拆成多行 data: 前缀，帧以空行结束
@@ -344,12 +344,13 @@ def _agent_system_prompt(scenario, page_url, user_message, page_title, context_d
     return "\n".join(prompt_parts)
 
 
-def _agentic_sse(request_id, messages, scenario, system, timeout):
+def _agentic_sse(request_id, messages, scenario, system, timeout, agent="overview", user=None):
     """agentic 循环：GLM streaming → text/tool_use → 执行工具 → 结果回模型 → 循环。
 
     SSE 事件：start | text(逐字) | tool_call | tool_confirm | tool_running | tool_result | done | error
     """
-    tools = agent_tools.TOOL_SCHEMAS
+    from .tool_access import schemas_for, authorize
+    tools = schemas_for(agent, user)
     # 超时看门狗：到点唤醒可能挂起的确认
     if timeout:
         def _watchdog():
@@ -421,6 +422,13 @@ def _agentic_sse(request_id, messages, scenario, system, timeout):
                 if _is_cancelled(request_id):
                     yield _sse_event("done", {"request_id": request_id, "cancelled": True})
                     return
+                try:
+                    authorize(agent, tu["name"], tu["input"], scenario, user)
+                except ValueError as exc:
+                    result = {"error": str(exc)}
+                    messages.append({"role": "user", "content": [{"type": "tool_result", "tool_use_id": tu["id"], "content": json.dumps(result, ensure_ascii=False)}]})
+                    yield _sse_event("tool_result", {"id": tu["id"], "name": tu["name"], "result": result})
+                    continue
                 if agent_tools.is_write_tool(tu["name"], tu["input"]):
                     yield _sse_event("tool_confirm", {
                         "request_id": request_id,
@@ -443,7 +451,7 @@ def _agentic_sse(request_id, messages, scenario, system, timeout):
                 result_box = {}
 
                 def _run_tool():
-                    result_box["result"] = agent_tools.execute(tu["name"], tu["input"], scenario)
+                    result_box["result"] = agent_tools.execute(tu["name"], tu["input"], scenario, agent=agent, user=user)
 
                 started = time.time()
                 worker = threading.Thread(target=_run_tool, daemon=True)
@@ -499,8 +507,12 @@ def chat(request):
             return JsonResponse({"error": "Empty message"}, status=400)
 
         # 解析当前 scenario（从 page_url）
-        match = re.search(r"/(scenario\d+|default)/", data.get("page_url", ""))
-        scenario = match.group(1) if match else "default"
+        scenario = request.database
+        from .tool_access import validate_role
+        try:
+            agent = validate_role(data.get("agent", "overview"), request.user)
+        except ValueError as exc:
+            return JsonResponse({"error": str(exc)}, status=403)
 
         # 构建 user message（含页面上下文 / 附件）
         user_content = data.get("message", "").strip()
@@ -554,7 +566,7 @@ def chat(request):
 
         # agentic 流式响应：GLM streaming + 工具循环
         response = StreamingHttpResponse(
-            _agentic_sse(request_id, messages, scenario, system, timeout),
+            _agentic_sse(request_id, messages, scenario, system, timeout, agent=agent, user=request.user),
             content_type="text/event-stream",
         )
         response["Cache-Control"] = "no-cache"
@@ -595,3 +607,68 @@ def page_context(request):
             "user": str(request.user),
         }
     )
+
+
+@login_required
+def configuration(request):
+    """Only instance administrators can change the shared model connection."""
+    from django.core.exceptions import PermissionDenied
+    from django.shortcuts import render
+    from django.views.decorators.csrf import csrf_protect
+    from .configuration import AssistantConfigurationForm, save_config
+
+    if not request.user.is_superuser:
+        raise PermissionDenied
+    if request.method not in ("GET", "POST"):
+        from django.http import HttpResponseNotAllowed
+        return HttpResponseNotAllowed(["GET", "POST"])
+
+    @csrf_protect
+    def handle(request):
+        current = glm_client._config()
+        form = AssistantConfigurationForm(
+            request.POST if request.method == "POST" else None,
+            initial={"base_url": current["base_url"], "model": current["model"]},
+        )
+        notice, error = "", ""
+        if request.method == "POST" and form.is_valid():
+            candidate = dict(form.cleaned_data)
+            candidate["api_key"] = candidate["api_key"] or current["api_key"]
+            if not candidate["api_key"]:
+                form.add_error("api_key", "请输入 API 密钥。")
+            elif request.POST.get("action") == "test":
+                try:
+                    received = False
+                    for event, data in glm_client.stream_message(
+                        [{"role": "user", "content": "请只回复：连接正常"}],
+                        max_tokens=128, timeout=(5, 20), config=candidate,
+                    ):
+                        if event == "error":
+                            raise RuntimeError("Model returned an error")
+                        if event == "content_block_delta" and data.get("delta", {}).get("text"):
+                            received = True
+                            break
+                    if not received:
+                        raise RuntimeError("No text response")
+                    notice = "连接测试成功，模型已返回内容。测试配置尚未保存。"
+                except Exception:
+                    error = "连接测试失败，请检查接口地址、模型、密钥及服务器网络。"
+            elif request.POST.get("action") == "save":
+                try:
+                    save_config(candidate)
+                    current = candidate
+                    notice = "配置已保存，新的 AI 对话请求立即生效，无需重启。"
+                except OSError:
+                    error = "保存失败，请检查配置目录的写入权限。"
+            # Never put a submitted secret back in the response HTML.
+            safe_data = request.POST.copy()
+            safe_data["api_key"] = ""
+            errors = form.errors
+            form = AssistantConfigurationForm(safe_data)
+            form.is_valid()
+            form._errors = errors
+        return render(request, "assistant/configuration.html", {
+            "title": "AI 助手配置", "form": form, "notice": notice,
+            "error": error, "has_key": bool(current["api_key"]),
+        })
+    return handle(request)

@@ -280,35 +280,9 @@ class DemandList(GridReport):
             status = unquote(request.GET["status_in"])
             q = q.filter(status__in=status.split(","))
 
-        return q.annotate(
-            quote_sort=Case(
-                When(quote_enabled=True, then=Value(1)),
-                default=Value(0),
-                output_field=IntegerField(),
-            ),
-            plannedshort=RawSQL("quantity - plannedquantity", []),
-            quote_total=RawSQL("(quote->>'total_cost')::numeric", []),
-            quote_total_with_tax=RawSQL("(quote->>'total_with_tax')::numeric", []),
-            quote_material=RawSQL("(quote->>'material_cost')::numeric", []),
-            quote_scrap=RawSQL("(quote->>'scrap_cost')::numeric", []),
-            quote_resource=RawSQL("(quote->>'resource_cost')::numeric", []),
-            quote_operation=RawSQL("(quote->>'operation_cost')::numeric", []),
-            quote_overhead=RawSQL("(quote->>'overhead_cost')::numeric", []),
-            quote_transport=RawSQL("(quote->>'transport_cost')::numeric", []),
-            quote_profit=RawSQL("(quote->>'profit_amount')::numeric", []),
-            quote_discount=RawSQL("(quote->>'discount_amount')::numeric", []),
-            quote_status=RawSQL("quote->>'quote_status'", []),
-            quote_valid_until=RawSQL("quote->>'quote_valid_until'", []),
-        )
-
-    @classmethod
-    def _apply_sort(reportclass, request, query):
-        """Keep quote orders first even when a saved grid sort is active."""
-        sorted_query = super()._apply_sort(request, query)
-        return sorted_query.order_by("-quote_sort", *sorted_query.query.order_by)
+        return q.annotate(plannedshort=RawSQL("quantity - plannedquantity", []))
 
     rows = (
-        GridFieldInteger("quote_sort", title=_("quote priority"), initially_hidden=True),
         GridFieldText(
             "name",
             title=_("name"),
@@ -342,91 +316,6 @@ class DemandList(GridReport):
             model=Customer,
         ),
         GridFieldChoice("status", title=_("status"), choices=Demand.demandstatus),
-        GridFieldChoice(
-            "quote_enabled",
-            title=_("启用报价"),
-            choices=((True, _("是")), (False, _("否"))),
-        ),
-        GridFieldChoice(
-            "quote_status",
-            title=_("报价状态"),
-            choices=(
-                ("draft", _("草稿")),
-                ("confirmed", _("已确认")),
-                ("sent", _("已发送")),
-                ("expired", _("已失效")),
-                ("rejected", _("已拒绝")),
-            ),
-        ),
-        GridFieldText("quote_valid_until", title=_("报价有效至"), editable=False),
-        GridFieldNumber(
-            "quote_total",
-            title=_("未税报价金额"),
-            editable=False,
-            extra='"formatoptions":{"defaultValue":""}',
-        ),
-        GridFieldNumber(
-            "quote_total_with_tax",
-            title=_("含税报价金额"),
-            editable=False,
-            extra='"formatoptions":{"defaultValue":""}',
-        ),
-        GridFieldNumber(
-            "quote_material",
-            title=_("材料成本"),
-            editable=False,
-            initially_hidden=True,
-            extra='"formatoptions":{"defaultValue":""}',
-        ),
-        GridFieldNumber(
-            "quote_scrap",
-            title=_("损耗成本"),
-            editable=False,
-            initially_hidden=True,
-            extra='"formatoptions":{"defaultValue":""}',
-        ),
-        GridFieldNumber(
-            "quote_resource",
-            title=_("资源成本"),
-            editable=False,
-            initially_hidden=True,
-            extra='"formatoptions":{"defaultValue":""}',
-        ),
-        GridFieldNumber(
-            "quote_operation",
-            title=_("工艺成本"),
-            editable=False,
-            initially_hidden=True,
-            extra='"formatoptions":{"defaultValue":""}',
-        ),
-        GridFieldNumber(
-            "quote_overhead",
-            title=_("间接费用"),
-            editable=False,
-            initially_hidden=True,
-            extra='"formatoptions":{"defaultValue":""}',
-        ),
-        GridFieldNumber(
-            "quote_transport",
-            title=_("运输成本"),
-            editable=False,
-            initially_hidden=True,
-            extra='"formatoptions":{"defaultValue":""}',
-        ),
-        GridFieldNumber(
-            "quote_profit",
-            title=_("利润"),
-            editable=False,
-            initially_hidden=True,
-            extra='"formatoptions":{"defaultValue":""}',
-        ),
-        GridFieldNumber(
-            "quote_discount",
-            title=_("折扣金额"),
-            editable=False,
-            initially_hidden=True,
-            extra='"formatoptions":{"defaultValue":""}',
-        ),
         GridFieldNumber("quantity", title=_("quantity")),
         GridFieldDateTime("due", title=_("due")),
         GridFieldDuration(
@@ -691,7 +580,10 @@ class DemandList(GridReport):
                         )
         return HttpResponse("OK")
 
-    if settings.ERP_CONNECTOR:
+    if settings.ERP_CONNECTOR and not settings.ERP_EXPORT_BUTTON:
+        # ERP is connected but its export action is hidden: show no action menu
+        actions = []
+    elif settings.ERP_CONNECTOR:
         actions = [
             {
                 "name": "erp_incr_export",
@@ -726,6 +618,19 @@ class DemandList(GridReport):
                 "function": "grid.setStatus('canceled')",
             },
         ]
+
+
+class QuoteList(DemandList):
+    title = _("订单报价")
+    message_when_empty = Template("<h3>暂无报价订单</h3><p>在销售订单中启用报价，或将订单状态设为询价，即可在此查看。</p>")
+
+    @classmethod
+    def basequeryset(reportclass, request, *args, **kwargs):
+        from django.db.models import Q
+
+        return super().basequeryset(request, *args, **kwargs).filter(
+            Q(quote_enabled=True) | Q(status="quote")
+        )
 
 
 class DeliveryOrderList(GridReport):

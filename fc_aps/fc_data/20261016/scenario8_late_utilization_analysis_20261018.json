@@ -1,0 +1,827 @@
+{
+  "daily_staff": [
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-16 00:00:00",
+      "load": 517.61722222,
+      "available": 567.99944444,
+      "utilization": 91.1298817783752
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-16 00:00:00",
+      "load": 587.48277778,
+      "available": 592.0,
+      "utilization": 99.23695570608108
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-16 00:00:00",
+      "load": 453.08725694,
+      "available": 463.99888889,
+      "utilization": 97.64834955184843
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-16 00:00:00",
+      "load": 229.26583333,
+      "available": 363.99916667,
+      "utilization": 62.985263243157746
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-16 00:00:00",
+      "load": 609.84055556,
+      "available": 616.00388889,
+      "utilization": 98.99946519150943
+    },
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-17 00:00:00",
+      "load": 734.23083333,
+      "available": 864.0,
+      "utilization": 84.98042052430556
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-17 00:00:00",
+      "load": 870.52722222,
+      "available": 888.0,
+      "utilization": 98.03234484459459
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-17 00:00:00",
+      "load": 705.37652778,
+      "available": 720.0,
+      "utilization": 97.96896219166666
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-17 00:00:00",
+      "load": 345.5325,
+      "available": 564.0,
+      "utilization": 61.264627659574465
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-17 00:00:00",
+      "load": 763.685,
+      "available": 840.0,
+      "utilization": 90.91488095238095
+    },
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-18 00:00:00",
+      "load": 746.97222222,
+      "available": 864.0,
+      "utilization": 86.4551183125
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-18 00:00:00",
+      "load": 855.7475,
+      "available": 888.0,
+      "utilization": 96.36796171171171
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-18 00:00:00",
+      "load": 712.43319444,
+      "available": 720.0,
+      "utilization": 98.94905478333334
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-18 00:00:00",
+      "load": 389.60277778,
+      "available": 564.0,
+      "utilization": 69.07850669858156
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-18 00:00:00",
+      "load": 451.68666667,
+      "available": 840.0,
+      "utilization": 53.77222222261905
+    },
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-19 00:00:00",
+      "load": 669.08472222,
+      "available": 864.0,
+      "utilization": 77.44036136805556
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-19 00:00:00",
+      "load": 814.02583333,
+      "available": 888.0,
+      "utilization": 91.66957582545045
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-19 00:00:00",
+      "load": 714.88583333,
+      "available": 720.0,
+      "utilization": 99.28969907361112
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-19 00:00:00",
+      "load": 346.99388889,
+      "available": 564.0,
+      "utilization": 61.52373916489362
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-19 00:00:00",
+      "load": 177.26388889,
+      "available": 840.0,
+      "utilization": 21.10284391547619
+    },
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-20 00:00:00",
+      "load": 489.22888889,
+      "available": 864.0,
+      "utilization": 56.62371399189815
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-20 00:00:00",
+      "load": 724.535,
+      "available": 888.0,
+      "utilization": 81.59177927927928
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-20 00:00:00",
+      "load": 701.59402778,
+      "available": 720.0,
+      "utilization": 97.44361496944444
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-20 00:00:00",
+      "load": 236.92555556,
+      "available": 564.0,
+      "utilization": 42.008077226950356
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-20 00:00:00",
+      "load": 94.21111111,
+      "available": 840.0,
+      "utilization": 11.21560846547619
+    },
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-21 00:00:00",
+      "load": 418.715,
+      "available": 864.0,
+      "utilization": 48.46238425925926
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-21 00:00:00",
+      "load": 443.27305556,
+      "available": 888.0,
+      "utilization": 49.91813688738739
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-21 00:00:00",
+      "load": 699.52791667,
+      "available": 720.0,
+      "utilization": 97.15665509305556
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-21 00:00:00",
+      "load": 128.63833333,
+      "available": 564.0,
+      "utilization": 22.808215129432625
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-21 00:00:00",
+      "load": 70.89833333,
+      "available": 840.0,
+      "utilization": 8.440277777380953
+    },
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-22 00:00:00",
+      "load": 358.93888889,
+      "available": 864.0,
+      "utilization": 41.543852880787036
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-22 00:00:00",
+      "load": 229.10361111,
+      "available": 888.0,
+      "utilization": 25.79995620608108
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-22 00:00:00",
+      "load": 371.78541667,
+      "available": 720.0,
+      "utilization": 51.63686342638889
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-22 00:00:00",
+      "load": 0.0,
+      "available": 564.0,
+      "utilization": 0.0
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-22 00:00:00",
+      "load": 48.0,
+      "available": 840.0,
+      "utilization": 5.714285714285714
+    },
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-23 00:00:00",
+      "load": 13.86666667,
+      "available": 864.0,
+      "utilization": 1.6049382719907408
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-23 00:00:00",
+      "load": 0.0,
+      "available": 888.0,
+      "utilization": 0.0
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-23 00:00:00",
+      "load": 11.01138889,
+      "available": 720.0,
+      "utilization": 1.5293595680555556
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-23 00:00:00",
+      "load": 0.0,
+      "available": 564.0,
+      "utilization": 0.0
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-23 00:00:00",
+      "load": 48.0,
+      "available": 840.0,
+      "utilization": 5.714285714285714
+    },
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-24 00:00:00",
+      "load": 0.0,
+      "available": 864.0,
+      "utilization": 0.0
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-24 00:00:00",
+      "load": 0.0,
+      "available": 888.0,
+      "utilization": 0.0
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-24 00:00:00",
+      "load": 0.0,
+      "available": 720.0,
+      "utilization": 0.0
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-24 00:00:00",
+      "load": 0.0,
+      "available": 564.0,
+      "utilization": 0.0
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-24 00:00:00",
+      "load": 48.0,
+      "available": 840.0,
+      "utilization": 5.714285714285714
+    },
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-25 00:00:00",
+      "load": 0.0,
+      "available": 864.0,
+      "utilization": 0.0
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-25 00:00:00",
+      "load": 0.0,
+      "available": 888.0,
+      "utilization": 0.0
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-25 00:00:00",
+      "load": 0.0,
+      "available": 720.0,
+      "utilization": 0.0
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-25 00:00:00",
+      "load": 0.0,
+      "available": 564.0,
+      "utilization": 0.0
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-25 00:00:00",
+      "load": 48.0,
+      "available": 840.0,
+      "utilization": 5.714285714285714
+    },
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-26 00:00:00",
+      "load": 0.0,
+      "available": 864.0,
+      "utilization": 0.0
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-26 00:00:00",
+      "load": 0.0,
+      "available": 888.0,
+      "utilization": 0.0
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-26 00:00:00",
+      "load": 0.0,
+      "available": 720.0,
+      "utilization": 0.0
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-26 00:00:00",
+      "load": 0.0,
+      "available": 564.0,
+      "utilization": 0.0
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-26 00:00:00",
+      "load": 48.0,
+      "available": 840.0,
+      "utilization": 5.714285714285714
+    },
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-27 00:00:00",
+      "load": 0.0,
+      "available": 864.0,
+      "utilization": 0.0
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-27 00:00:00",
+      "load": 0.0,
+      "available": 888.0,
+      "utilization": 0.0
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-27 00:00:00",
+      "load": 0.0,
+      "available": 720.0,
+      "utilization": 0.0
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-27 00:00:00",
+      "load": 0.0,
+      "available": 564.0,
+      "utilization": 0.0
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-27 00:00:00",
+      "load": 78.0,
+      "available": 840.0,
+      "utilization": 9.285714285714286
+    },
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-28 00:00:00",
+      "load": 0.0,
+      "available": 864.0,
+      "utilization": 0.0
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-28 00:00:00",
+      "load": 0.0,
+      "available": 888.0,
+      "utilization": 0.0
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-28 00:00:00",
+      "load": 0.0,
+      "available": 720.0,
+      "utilization": 0.0
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-28 00:00:00",
+      "load": 0.0,
+      "available": 564.0,
+      "utilization": 0.0
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-28 00:00:00",
+      "load": 48.0,
+      "available": 840.0,
+      "utilization": 5.714285714285714
+    },
+    {
+      "resource": "PERSON_制造部1工段",
+      "startdate": "2026-10-29 00:00:00",
+      "load": 0.0,
+      "available": 864.0,
+      "utilization": 0.0
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "startdate": "2026-10-29 00:00:00",
+      "load": 0.0,
+      "available": 888.0,
+      "utilization": 0.0
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "startdate": "2026-10-29 00:00:00",
+      "load": 0.0,
+      "available": 720.0,
+      "utilization": 0.0
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "startdate": "2026-10-29 00:00:00",
+      "load": 0.0,
+      "available": 564.0,
+      "utilization": 0.0
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "startdate": "2026-10-29 00:00:00",
+      "load": 31.53111111,
+      "available": 840.0,
+      "utilization": 3.7537037035714285
+    }
+  ],
+  "whole_window_staff": [
+    {
+      "resource": "PERSON_制造部1工段",
+      "labor_hours": 3948.65444444,
+      "available_hours": 11799.99944444
+    },
+    {
+      "resource": "PERSON_制造部2工段",
+      "labor_hours": 4524.695,
+      "available_hours": 12136.0
+    },
+    {
+      "resource": "PERSON_制造部3工段",
+      "labor_hours": 4369.7015625,
+      "available_hours": 9823.99888889
+    },
+    {
+      "resource": "PERSON_制造部4工段",
+      "labor_hours": 1676.95888889,
+      "available_hours": 7695.99916667
+    },
+    {
+      "resource": "PERSON_制造部5工段",
+      "labor_hours": 2565.11666667,
+      "available_hours": 11536.00388889
+    }
+  ],
+  "late_workshop5_jobs": [
+    {
+      "reference": "1823",
+      "operation_id": "FC_UNIN_OP_R00105_01.03.00733",
+      "quantity": 3036.0,
+      "startdate": "2026-10-19 22:43:36",
+      "enddate": "2026-10-23 17:48:24",
+      "people": 1.0
+    },
+    {
+      "reference": "1818",
+      "operation_id": "FC_UNIN_OP_R00100_02.03.01275",
+      "quantity": 700.0,
+      "startdate": "2026-10-21 02:37:00",
+      "enddate": "2026-10-23 12:57:00",
+      "people": 1.0
+    },
+    {
+      "reference": "1721",
+      "operation_id": "FC_UNIN_OP_R00008_02.03.01598",
+      "quantity": 250.0,
+      "startdate": "2026-10-23 12:57:00",
+      "enddate": "2026-10-27 14:10:20",
+      "people": 1.0
+    },
+    {
+      "reference": "1855",
+      "operation_id": "FC_UNIN_OP_R00131_01.03.00735",
+      "quantity": 2600.0,
+      "startdate": "2026-10-23 17:48:24",
+      "enddate": "2026-10-26 23:48:24",
+      "people": 1.0
+    },
+    {
+      "reference": "1966",
+      "operation_id": "FC_UNIN_OP_R00249_02.03.03225",
+      "quantity": 1.0,
+      "startdate": "2026-10-26 23:48:24",
+      "enddate": "2026-10-27 00:00:04",
+      "people": 1.0
+    },
+    {
+      "reference": "1967",
+      "operation_id": "FC_UNIN_OP_R00250_02.03.03227",
+      "quantity": 1.0,
+      "startdate": "2026-10-27 00:00:04",
+      "enddate": "2026-10-27 00:11:44",
+      "people": 1.0
+    },
+    {
+      "reference": "1951",
+      "operation_id": "FC_UNIN_OP_R00236_01.03.00627",
+      "quantity": 707.0,
+      "startdate": "2026-10-27 00:11:44",
+      "enddate": "2026-10-27 21:24:20",
+      "people": 1.0
+    },
+    {
+      "reference": "417",
+      "operation_id": "FC_OP_01.31.01570__5工段装配线__P4",
+      "quantity": 50.0,
+      "startdate": "2026-10-27 14:10:20",
+      "enddate": "2026-10-27 15:40:20",
+      "people": 4.0
+    },
+    {
+      "reference": "416",
+      "operation_id": "FC_OP_01.31.01570__5工段装配线__P4",
+      "quantity": 200.0,
+      "startdate": "2026-10-27 14:10:20",
+      "enddate": "2026-10-27 20:10:20",
+      "people": 4.0
+    },
+    {
+      "reference": "2155",
+      "operation_id": "FC_UNIN_OP_R00453_02.03.01641",
+      "quantity": 191.0,
+      "startdate": "2026-10-27 14:10:20",
+      "enddate": "2026-10-28 06:05:20",
+      "people": 1.0
+    },
+    {
+      "reference": "180",
+      "operation_id": "FC_OP_01.03.00733",
+      "quantity": 616.0,
+      "startdate": "2026-10-27 21:24:20",
+      "enddate": "2026-10-28 15:53:08",
+      "people": 1.0
+    },
+    {
+      "reference": "2157",
+      "operation_id": "FC_UNIN_OP_R00455_02.03.01645",
+      "quantity": 191.0,
+      "startdate": "2026-10-28 06:05:20",
+      "enddate": "2026-10-28 22:00:20",
+      "people": 1.0
+    },
+    {
+      "reference": "181",
+      "operation_id": "FC_OP_01.03.00733",
+      "quantity": 220.0,
+      "startdate": "2026-10-28 15:53:08",
+      "enddate": "2026-10-28 22:29:08",
+      "people": 1.0
+    },
+    {
+      "reference": "2172",
+      "operation_id": "FC_UNIN_OP_R00468_02.03.01639",
+      "quantity": 217.0,
+      "startdate": "2026-10-28 22:00:20",
+      "enddate": "2026-10-29 16:05:20",
+      "people": 1.0
+    },
+    {
+      "reference": "182",
+      "operation_id": "FC_OP_01.03.00735",
+      "quantity": 283.0,
+      "startdate": "2026-10-28 22:29:08",
+      "enddate": "2026-10-29 06:58:32",
+      "people": 1.0
+    },
+    {
+      "reference": "2002",
+      "operation_id": "FC_UNIN_OP_R00292_02.03.03175",
+      "quantity": 30.0,
+      "startdate": "2026-10-29 16:05:20",
+      "enddate": "2026-10-29 18:35:20",
+      "people": 1.0
+    },
+    {
+      "reference": "848",
+      "operation_id": "FC_OP_01.52.00901__5工段装配线__P1",
+      "quantity": 24.0,
+      "startdate": "2026-10-29 18:35:20",
+      "enddate": "2026-10-29 19:11:20",
+      "people": 1.0
+    },
+    {
+      "reference": "2029",
+      "operation_id": "FC_UNIN_OP_R00322_02.03.02848",
+      "quantity": 18.0,
+      "startdate": "2026-10-29 18:35:20",
+      "enddate": "2026-10-29 20:23:20",
+      "people": 1.0
+    },
+    {
+      "reference": "2030",
+      "operation_id": "FC_UNIN_OP_R00323_02.03.02847",
+      "quantity": 4.0,
+      "startdate": "2026-10-29 20:23:20",
+      "enddate": "2026-10-29 20:43:20",
+      "people": 1.0
+    },
+    {
+      "reference": "2156",
+      "operation_id": "FC_UNIN_OP_R00454_02.03.01642",
+      "quantity": 44.0,
+      "startdate": "2026-10-29 20:43:20",
+      "enddate": "2026-10-29 21:27:20",
+      "people": 1.0
+    },
+    {
+      "reference": "2033",
+      "operation_id": "FC_UNIN_OP_R00327_02.03.02851",
+      "quantity": 30.0,
+      "startdate": "2026-10-29 21:27:20",
+      "enddate": "2026-10-29 23:57:20",
+      "people": 1.0
+    }
+  ],
+  "late_machines": [
+    {
+      "resource_id": "包覆线1",
+      "reference": "1823",
+      "operation_id": "FC_UNIN_OP_R00105_01.03.00733",
+      "startdate": "2026-10-19 22:43:36",
+      "enddate": "2026-10-23 17:48:24"
+    },
+    {
+      "resource_id": "包覆线1",
+      "reference": "1855",
+      "operation_id": "FC_UNIN_OP_R00131_01.03.00735",
+      "startdate": "2026-10-23 17:48:24",
+      "enddate": "2026-10-26 23:48:24"
+    },
+    {
+      "resource_id": "包覆线1",
+      "reference": "1966",
+      "operation_id": "FC_UNIN_OP_R00249_02.03.03225",
+      "startdate": "2026-10-26 23:48:24",
+      "enddate": "2026-10-27 00:00:04"
+    },
+    {
+      "resource_id": "包覆线1",
+      "reference": "1967",
+      "operation_id": "FC_UNIN_OP_R00250_02.03.03227",
+      "startdate": "2026-10-27 00:00:04",
+      "enddate": "2026-10-27 00:11:44"
+    },
+    {
+      "resource_id": "包覆线1",
+      "reference": "1951",
+      "operation_id": "FC_UNIN_OP_R00236_01.03.00627",
+      "startdate": "2026-10-27 00:11:44",
+      "enddate": "2026-10-27 21:24:20"
+    },
+    {
+      "resource_id": "包覆线1",
+      "reference": "180",
+      "operation_id": "FC_OP_01.03.00733",
+      "startdate": "2026-10-27 21:24:20",
+      "enddate": "2026-10-28 15:53:08"
+    },
+    {
+      "resource_id": "包覆线1",
+      "reference": "181",
+      "operation_id": "FC_OP_01.03.00733",
+      "startdate": "2026-10-28 15:53:08",
+      "enddate": "2026-10-28 22:29:08"
+    },
+    {
+      "resource_id": "包覆线1",
+      "reference": "182",
+      "operation_id": "FC_OP_01.03.00735",
+      "startdate": "2026-10-28 22:29:08",
+      "enddate": "2026-10-29 06:58:32"
+    },
+    {
+      "resource_id": "包覆线2",
+      "reference": "1818",
+      "operation_id": "FC_UNIN_OP_R00100_02.03.01275",
+      "startdate": "2026-10-21 02:37:00",
+      "enddate": "2026-10-23 12:57:00"
+    },
+    {
+      "resource_id": "包覆线2",
+      "reference": "1721",
+      "operation_id": "FC_UNIN_OP_R00008_02.03.01598",
+      "startdate": "2026-10-23 12:57:00",
+      "enddate": "2026-10-27 14:10:20"
+    },
+    {
+      "resource_id": "包覆线2",
+      "reference": "2155",
+      "operation_id": "FC_UNIN_OP_R00453_02.03.01641",
+      "startdate": "2026-10-27 14:10:20",
+      "enddate": "2026-10-28 06:05:20"
+    },
+    {
+      "resource_id": "包覆线2",
+      "reference": "2157",
+      "operation_id": "FC_UNIN_OP_R00455_02.03.01645",
+      "startdate": "2026-10-28 06:05:20",
+      "enddate": "2026-10-28 22:00:20"
+    },
+    {
+      "resource_id": "包覆线2",
+      "reference": "2172",
+      "operation_id": "FC_UNIN_OP_R00468_02.03.01639",
+      "startdate": "2026-10-28 22:00:20",
+      "enddate": "2026-10-29 16:05:20"
+    },
+    {
+      "resource_id": "包覆线2",
+      "reference": "2002",
+      "operation_id": "FC_UNIN_OP_R00292_02.03.03175",
+      "startdate": "2026-10-29 16:05:20",
+      "enddate": "2026-10-29 18:35:20"
+    },
+    {
+      "resource_id": "包覆线2",
+      "reference": "2029",
+      "operation_id": "FC_UNIN_OP_R00322_02.03.02848",
+      "startdate": "2026-10-29 18:35:20",
+      "enddate": "2026-10-29 20:23:20"
+    },
+    {
+      "resource_id": "包覆线2",
+      "reference": "2030",
+      "operation_id": "FC_UNIN_OP_R00323_02.03.02847",
+      "startdate": "2026-10-29 20:23:20",
+      "enddate": "2026-10-29 20:43:20"
+    },
+    {
+      "resource_id": "包覆线2",
+      "reference": "2156",
+      "operation_id": "FC_UNIN_OP_R00454_02.03.01642",
+      "startdate": "2026-10-29 20:43:20",
+      "enddate": "2026-10-29 21:27:20"
+    },
+    {
+      "resource_id": "包覆线2",
+      "reference": "2033",
+      "operation_id": "FC_UNIN_OP_R00327_02.03.02851",
+      "startdate": "2026-10-29 21:27:20",
+      "enddate": "2026-10-29 23:57:20"
+    }
+  ],
+  "last_task": [
+    {
+      "id": 190,
+      "status": "Done",
+      "started": "2026-10-18 14:53:27.133397",
+      "finished": "2026-10-18 14:53:32.919512"
+    }
+  ]
+}

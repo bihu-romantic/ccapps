@@ -32,6 +32,7 @@ def hasInstallableApps(request):
 menu.addItem(
     "admin",
     "parameter admin",
+    label="参数配置",
     url="/data/common/parameter/",
     report=ccAPPSdb.common.views.ParameterList,
     index=1100,

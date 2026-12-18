@@ -11,11 +11,13 @@
 
 namespace ccAPPS {
 
-/* Shared local-reschedule scope (订单/物料/资源触发 + hot/freeze).
- * Algorithms (CP / FAS / MRP / GA) only repair the movable set; they must
- * not rebuild trigger→scope logic.
+/* Shared trigger tracking and firm/history protection.
+ * CP/GA use neighborhood/time-window freezing. FAS/MRP enter separate
+ * protection-only initialization, without reading scheduler scope settings.
  */
 bool localRescheduleEnabled();
+// Reject reductions below irrevocable demand-owned fulfillment.
+bool validateLocalOrderQuantities(bool approvedLocked);
 
 struct LocalScopeGuard {
   std::vector<std::pair<OperationPlan*, std::string>> frozen;
@@ -28,6 +30,7 @@ struct LocalScopeGuard {
   ~LocalScopeGuard();
 };
 
+void applySupplyRescheduleProtection(LocalScopeGuard& guard);
 void applyLocalRescheduleScope(LocalScopeGuard& guard);
 
 /* Shared plan.constraint / plantype for MRP, FAS, CP, GA.
@@ -52,7 +55,10 @@ void localSetPreflightConflicts(const std::string& text);
 std::string localLastPreflightConflicts();
 
 std::unordered_set<Buffer*> localChangedMaterials();
+// Preserve the inventory reserve, allowing only a pre-existing shortfall.
+double localSchedulingMinimum(Buffer* buffer, Date date);
 std::unordered_set<std::string> localNewDemands();
+std::unordered_set<std::string> localDeletedDemands();
 /* Demands allowed to receive new supply during a local reschedule.
  * Empty for resource, material, delete, and priority-only changes.
  * Inserts and quantity increases are limited to local.new_demands. */

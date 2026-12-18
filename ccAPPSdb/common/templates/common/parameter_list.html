@@ -1,0 +1,40 @@
+{% extends "admin/base_site_grid.html" %}
+{% block extra_grid %}
+scrollRows: false,
+{% endblock %}
+{% block before_table %}
+<style>.parameter-groups .btn-outline-secondary{color:#8b4c19!important;background:#fff!important;border-color:#e5ccb5!important}.parameter-groups .btn-outline-secondary:hover{background:#fff0df!important;border-color:#e66a16!important}#grid tr.jqgrow{height:30px}#grid tr.jqgrow td{height:30px;box-sizing:border-box;padding-top:2px!important;padding-bottom:2px!important}#grid tr.jqgrow td.edit-cell{padding-top:0;padding-bottom:0}#grid tr.jqgrow input:not([type=checkbox]),#grid tr.jqgrow select{height:24px;min-height:24px;padding:1px 4px;font:inherit;box-sizing:border-box}#grid tr.jqgrow textarea{height:24px;min-height:24px;padding:1px 4px;font:inherit;box-sizing:border-box;resize:vertical}</style>
+<div class="parameter-groups mb-3 d-flex flex-wrap gap-2" role="navigation" aria-label="参数分组">
+{% for key, label in parameter_groups.items %}{% if not parameter_scoped or key == parameter_active_group %}<a class="btn btn-sm {% if key == parameter_active_group %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="{{ request.prefix }}/data/common/parameter/?group={{ key }}{% if parameter_scoped %}&amp;scope=workspace{% endif %}" {% if key == parameter_active_group %}aria-current="page"{% endif %}>{{ label }}</a>{% endif %}{% endfor %}
+</div>
+<p class="small text-muted mb-2">{% if parameter_scoped %}仅显示当前智能体对应的参数。{% else %}按功能维护已配置的参数，通用设置和自定义参数保留在“全部参数”中。{% endif %}未配置的参数使用算法默认值。</p>
+{% endblock %}
+{% block afterPageLoad %}
+{{ block.super }}
+(function(){
+  const table=jQuery('#grid');let switching=false;
+  document.querySelectorAll('.parameter-groups a').forEach(link=>link.addEventListener('click',event=>{
+    if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    if(switching||link.getAttribute('aria-current')==='page')return;
+    if(typeof editrow==='number'&&typeof editcol==='number')table.jqGrid('saveCell',editrow,editcol);
+    if(table.jqGrid('getChangedCells','dirty').length){window.alert('有未保存的参数，请先保存或撤销，再切换分组。');return;}
+    const target=new URL(link.href),next=new URL(location.href);
+    next.searchParams.set('group',target.searchParams.get('group'));
+    if(target.searchParams.has('scope'))next.searchParams.set('scope',target.searchParams.get('scope'));else next.searchParams.delete('scope');
+    next.searchParams.delete('format');next.searchParams.delete('page');
+    const dataUrl=new URL(next);dataUrl.searchParams.set('format','json');switching=true;
+    table.one('jqGridLoadComplete.parameterSwitch',()=>{
+      switching=false;table.off('jqGridLoadError.parameterSwitch');
+      history.replaceState(null,'',next.pathname+next.search);
+      document.querySelectorAll('.parameter-groups a').forEach(tab=>{const active=tab===link;tab.classList.toggle('btn-primary',active);tab.classList.toggle('btn-outline-secondary',!active);if(active)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current');});
+      const title=link.textContent.trim()+(target.searchParams.get('group')==='all'?'':'参数');
+      const heading=document.querySelector('h1');if(heading){const text=[...heading.childNodes].find(node=>node.nodeType===3&&node.textContent.trim());if(text)text.textContent=title+' ';}
+      document.title=title;
+      if(window.parent!==window)window.parent.postMessage({type:'business-page-location',url:next.href},location.origin);
+    });
+    table.one('jqGridLoadError.parameterSwitch',()=>{switching=false;table.off('jqGridLoadComplete.parameterSwitch');});
+    table.jqGrid('setGridParam',{url:dataUrl.href,page:1}).trigger('reloadGrid');
+  }));
+})();
+{% endblock %}

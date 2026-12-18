@@ -1383,9 +1383,11 @@ void SolverCreate::solve(const OperationAlternate* oper, void* v) {
           curAlt = altIter->getOperation();
       }
     }
-    if (curAlt) {
+    if (curAlt && oper->getFlows().empty() && oper->getLoads().empty()) {
       // There is only a single suboperation. This is a dummy alternate
-      // operation which we can shortcut to save some CPU cycles.
+      // operation which we can shortcut to save some CPU cycles. A parent
+      // with material or capacity requirements isn't a dummy: bypassing it
+      // drops those requirements (notably raw supply on one-machine steps).
       curAlt->solve(*this, v);
       return;
     }
@@ -1915,7 +1917,10 @@ void SolverCreate::solve(const OperationAlternate* oper, void* v) {
     // if (origQDate < firstAlternate->getEffectiveStart())
     //  origQDate = firstAlternate->getEffectiveStart();
 
+    Date attempt = origQDate;
+    bool retried = false;
     while (a_qty > ROUNDING_ERROR) {
+      auto checkpoint = data->getCommandManager()->setBookmark();
       // Switch to unconstrained planning
       data->constrainedPlanning = false;
       data->logConstraints = false;
@@ -1924,7 +1929,7 @@ void SolverCreate::solve(const OperationAlternate* oper, void* v) {
       // Note that both the top- and the sub-operation can have a flow in the
       // requested buffer
       auto* a = new CommandCreateOperationPlan(
-          oper, a_qty, Date::infinitePast, origQDate, d, data->state->curBatch,
+          oper, a_qty, Date::infinitePast, attempt, d, data->state->curBatch,
           prev_owner_opplan, false, false);
       if (!prev_owner_opplan) data->getCommandManager()->add(a);
 
@@ -1937,8 +1942,8 @@ void SolverCreate::solve(const OperationAlternate* oper, void* v) {
       else
         data->state->q_qty =
             (a_qty - firstFlow->getQuantityFixed()) / firstFlow->getQuantity();
-      data->state->q_date = origQDate;
-      data->state->q_date_max = origQDate;
+      data->state->q_date = attempt;
+      data->state->q_date_max = attempt;
       data->state->curDemand = nullptr;
       owner_opplan = data->state->curOwnerOpplan = a->getOperationPlan();
       data->state->curBuffer =
@@ -1948,14 +1953,31 @@ void SolverCreate::solve(const OperationAlternate* oper, void* v) {
       // Create a sub operationplan and solve constraints
       firstAlternate->getOperation()->solve(*this, v);
 
+      // A release calendar can forbid even an unconstrained alternate.
+      // Never retry the same zero-quantity answer or claim a fictitious lot.
+      if (data->state->a_qty <= ROUNDING_ERROR) {
+        Date next = data->state->a_date;
+        data->state->curOwnerOpplan = prev_owner_opplan;
+        discardTrialOperationPlan(a);
+        data->getCommandManager()->rollback(checkpoint);
+        if (!retried && next > attempt && next < Date::infiniteFuture) {
+          attempt = next;
+          retried = true;
+          continue;
+        }
+        a_date = next;
+        break;
+      }
+
       // Expand flows of the top operationplan.
       data->state->q_qty = data->state->a_qty;
-      data->state->q_date = origQDate;
-      data->state->q_date_max = origQDate;
+      data->state->q_date = attempt;
+      data->state->q_date_max = attempt;
       owner_opplan->createFlowLoads();
       checkOperation(owner_opplan, *data);
 
       // Repeat until we have all material we need (or not making any progress)
+      if (data->state->a_qty <= ROUNDING_ERROR) break;
       if (firstFlow) {
         auto tmp = data->state->a_qty * firstFlow->getQuantity() +
                    firstFlow->getQuantityFixed();
@@ -1965,9 +1987,7 @@ void SolverCreate::solve(const OperationAlternate* oper, void* v) {
         a_qty -= data->state->a_qty;
     }
 
-    // Fully planned
-    a_qty = 0.0;
-    data->state->a_date = origQDate;
+    if (a_qty < ROUNDING_ERROR) a_qty = 0.0;
   }
 
   // Set up the reply

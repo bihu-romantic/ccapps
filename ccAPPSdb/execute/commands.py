@@ -16,6 +16,130 @@ from ccAPPSdb.common.models import Parameter, Bucket
 logger = logging.getLogger(__name__)
 
 
+def _run_cp_with_saved_schedule(database, engine):
+    """Stream the previous database plan; C++ matches and verifies the hint."""
+    import json
+    import tempfile
+
+    origin = engine.settings.current
+    if settings.USE_TZ and timezone.is_naive(origin):
+        origin = timezone.make_aware(origin, timezone.get_default_timezone())
+    end = origin + timedelta(days=3)
+    with tempfile.TemporaryDirectory(prefix="cp_seed_") as folder:
+        path = os.path.join(folder, "schedule")
+        count = 0
+        with connections[database].cursor() as cursor, open(path, "w", encoding="utf8") as out:
+            cursor.execute("""
+                select p.operation_id, coalesce(r.demand_id, p.demand_id, ''),
+                       p.quantity, p.startdate, p.enddate,
+                       array(select resource_id from operationplanresource
+                             where operationplan_id=p.reference order by resource_id)
+                from operationplan p
+                left join operationplan r on r.reference=p.owner_id
+                where p.type='MO' and p.status='proposed'
+                  and p.startdate >= %s and p.enddate <= %s
+                  and p.operation_id is not null
+                  and not exists (select 1 from operationplan c where c.owner_id=p.reference
+                                  and c.type='MO')
+                order by p.startdate, p.reference
+            """, [origin, end])
+            for op, demand, qty, start, finish, resources in cursor:
+                print("M", json.dumps(op, ensure_ascii=False),
+                      json.dumps(demand, ensure_ascii=False), int(qty * 100000000),
+                      int((start-origin).total_seconds()), int((finish-origin).total_seconds()),
+                      *(json.dumps(r, ensure_ascii=False) for r in resources), file=out)
+                count += 1
+            cursor.execute("""
+                select d.name from demand d join operationplan p on p.demand_id=d.name
+                where d.status='open' and d.due between %s and %s
+                  and p.type='DLVR' and p.enddate <= d.due
+                group by d.name, d.quantity having sum(p.quantity)>=d.quantity
+            """, [origin, end])
+            for (name,) in cursor:
+                print("D", json.dumps(name, ensure_ascii=False), file=out)
+        logger.info("CP saved schedule: %s proposed operations", count)
+        previous = os.environ.get("CP_SAVED_SCHEDULE")
+        try:
+            os.environ["CP_SAVED_SCHEDULE"] = path if count else ""
+            engine.run_cp()
+        finally:
+            if previous is None:
+                os.environ.pop("CP_SAVED_SCHEDULE", None)
+            else:
+                os.environ["CP_SAVED_SCHEDULE"] = previous
+
+
+def schedule_supply_signature(plan):
+    """Quantity plus status/operation for diagnostics; audits compare quantity."""
+    import ccAPPS
+
+    operation = plan.operation.name
+    owner = getattr(plan, "owner", None)
+    if (plan.status == "proposed" and owner and owner.status == "proposed"
+            and isinstance(owner.operation, ccAPPS.operation_alternate)):
+        # The alternate slot identifies the work, its selected child identifies
+        # the machine choice. Only the latter is a scheduling decision.
+        operation = ("alternate", owner.reference, owner.operation.name)
+    return (float(plan.quantity), plan.status, operation)
+
+
+def _supply_quantity(signature):
+    if isinstance(signature, (tuple, list)):
+        return float(signature[0])
+    return float(signature)
+
+
+def supply_status_signature(plan, firm):
+    signature = (plan.status, float(plan.quantity))
+    if firm:
+        signature += (
+            plan.start,
+            plan.end,
+            plan.operation.name,
+            tuple(sorted(
+                (load.resource.name, float(load.quantity))
+                for load in plan.loadplans
+            )),
+        )
+    return signature
+
+
+def existing_plan_differences(
+    before, after, allow_quantity_change=False, allow_new=True
+):
+    """Return quantity/deletion breaches on plans that existed before a reschedule.
+
+    New references are allowed for FAS/MRP inserts. Status, alternate machine
+    and supply-operation churn are ignored: only missing refs and quantity
+    changes are guarded (unless allow_quantity_change).
+    """
+    differences = []
+    for reference, signature in before.items():
+        current = after.get(reference)
+        if current is None:
+            differences.append((reference, signature, current))
+            continue
+        if (
+            not allow_quantity_change
+            and _supply_quantity(signature) != _supply_quantity(current)
+        ):
+            differences.append((reference, signature, current))
+    if not allow_new:
+        differences.extend(
+            (reference, None, signature)
+            for reference, signature in after.items()
+            if reference not in before
+        )
+    return differences
+
+
+def reschedule_allows_existing_quantity_change(database):
+    """Read the scenario switch; quantity protection is opt-out."""
+    return Parameter.getValue(
+        "plan.allow_qty_change", database, "false"
+    ).lower() in ("1", "true", "yes", "on")
+
+
 @PlanTaskRegistry.register
 class CheckBuckets(PlanTask):
     description = "Generation of time buckets"
@@ -113,6 +237,54 @@ class MakePlanFeasible(PlanTask):
                 probs[i.name] = 1
         for i in sorted(probs.keys()):
             print("     %s: %s" % (i, probs[i]))
+
+
+@PlanTaskRegistry.register
+class SelectSupplySolver(PlanTask):
+    # Operations and their hierarchy are available at 96-97. Select before
+    # inventory targets (100.5) and review calendars (150) read the solver.
+    sequence = 100.25
+    description = "按制造节点选择供应计划算法"
+
+    @classmethod
+    def getWeight(cls, **kwargs):
+        return 1 if any(k in os.environ for k in ("supply", "inventorypolicy", "safetystock")) else -1
+
+    @classmethod
+    def run(cls, database=DEFAULT_DB_ALIAS, **kwargs):
+        import ccAPPS
+
+        requested = (os.environ.get("CCAPPS_SOLVER") or Parameter.getValue(
+            "plan.solver", database, "mrp"
+        )).strip().lower()
+        if requested not in ("distribution", "mrp", "heuristic"):
+            return
+        # Leave explicitly paired schedulers and local repair jobs alone.
+        if os.environ.get("CCAPPS_SCHEDULER") or os.environ.get("CCAPPS_SCHEDULE_ONLY") == "1":
+            return
+        if any(str(v).lower() in ("1", "true", "yes", "on") for v in (
+            os.environ.get("LOCAL_RESCHEDULE"), os.environ.get("CP_LOCAL_RESCHEDULE"),
+            Parameter.getValue("local.reschedule", database, "0"),
+            Parameter.getValue("cp.local_reschedule", database, "0"),
+        )):
+            return
+        manufacturing = ccAPPS.solver_distribution().requires_mrp()
+        if not manufacturing and not kwargs.get("skipLoad"):
+            # Co-products can leave operation.item empty. Their material
+            # flows aren't in the native model until step 105.
+            from ccAPPSdb.input.models import OperationMaterial
+
+            manufacturing = (
+                OperationMaterial.objects.using(database)
+                .filter(Q(quantity__gt=0) | Q(quantity_fixed__gt=0))
+                .exclude(operation__priority__lte=0)
+                .exclude(operation__effective_end__lte=ccAPPS.settings.current)
+                .exists()
+            )
+        selected = "mrp" if manufacturing else "distribution"
+        os.environ["CCAPPS_SOLVER"] = selected
+        logger.info("Supply solver: %s (manufacturing=%s, requested=%s)",
+                    selected, manufacturing, requested)
 
 
 @PlanTaskRegistry.register
@@ -217,7 +389,17 @@ class SupplyPlanning(PlanTask):
             constraint = parseConstraints(os.environ["CCAPPS_CONSTRAINT"])
         except Exception:
             constraint = 4 + 16 + 32  # Default is with all constraints enabled
-        solver_mode = Parameter.getValue("plan.solver", database, "mrp").lower().strip()
+        solver_mode = os.environ.get("CCAPPS_SOLVER", Parameter.getValue("plan.solver", database, "mrp")).lower().strip()
+        schedule_only = os.environ.get("CCAPPS_SCHEDULE_ONLY") == "1"
+        scheduler = os.environ.get("CCAPPS_SCHEDULER", "")
+        protect_schedule = schedule_only or bool(scheduler)
+        schedule_input = {
+            plan.reference: schedule_supply_signature(plan)
+            for plan in ccAPPS.operationplans()
+        } if schedule_only else {}
+        # Historical scenarios used the MRP algorithm name as the solver label.
+        if solver_mode == "heuristic":
+            solver_mode = "mrp"
         # CP and GA are second-stage schedulers. Their first stage creates the
         # complete supply/manufacturing plan; the optimizer then sequences it.
         #   plan.solver=cp + cp.baseline=fas|mrp
@@ -249,12 +431,18 @@ class SupplyPlanning(PlanTask):
         elif solver_mode == "ga":
             supply_solver = ga_baseline
             run_ga_after_supply = True
+        elif solver_mode == "distribution":
+            supply_solver = "distribution"
         else:
             supply_solver = "mrp"
             if solver_mode != "mrp":
                 # Unknown labels fall through to the validator below.
                 pass
+        if scheduler:
+            run_cp_after_supply = scheduler == "cp"
+            run_ga_after_supply = scheduler == "ga"
         is_fas = supply_solver == "fas"
+        is_distribution = supply_solver == "distribution"
         policy_json = Parameter.getValue("fc_aps.batch_policy", database, "")
         policy = {}
         if policy_json:
@@ -279,6 +467,9 @@ class SupplyPlanning(PlanTask):
                         op.fc_economic_batch = 0.0
                     op.fc_snp = float(rule["snp"])
                     op.fc_exact_quantity = bool(rule["exact"])
+                    # Forward the physical production unit to C++; zero
+                    # explicitly keeps continuous/weight-based production.
+                    op.fc_quantity_unit = float(rule.get("quantity_unit", 1.0))
                     op.fc_allow_coproduct_excess = bool(rule.get("coproduct", False))
                     op.size_multiple = 0
                     # Older imported datasets stored the economic batch as a
@@ -412,7 +603,7 @@ class SupplyPlanning(PlanTask):
         open_demands = [
             demand
             for demand in ccAPPS.demands()
-            if demand.status in ("open", "quote")
+            if demand.status in ("open", "quote") and demand.item is not None
         ]
         economic_split_items = set()
         if lot_split:
@@ -567,6 +758,14 @@ class SupplyPlanning(PlanTask):
             # Rank: 预警 > 未入库 > 备库, then near-term before later within
             # each class. 备库 is an idle-capacity filler only.
             if complete_first and priority_window_end is not None:
+                # Preserve the 10/20 tiers for CP before assigning FAS ranks.
+                # Keep the native ascending rank separate from the stored label.
+                if objective_rule.get("unfinished_priority_tiers"):
+                    for demand in open_demands:
+                        if demand.name.startswith("FC_UNIN_") and demand.priority in (20, 10):
+                            demand.fc_unfinished_priority = float(demand.priority)
+                            if "承接FC_ALARM_" in (getattr(demand, "description", "") or ""):
+                                demand.fc_alarm_transfer = True
                 ordered = sorted(
                     open_demands,
                     key=lambda d: (
@@ -731,7 +930,7 @@ class SupplyPlanning(PlanTask):
                 objective_metadata = policy.get("rolling", {}).get("items", {})
                 ranked_demands = []
                 for demand in ccAPPS.demands():
-                    if demand.status not in ("open", "quote") or demand.quantity <= 0:
+                    if demand.status not in ("open", "quote") or demand.quantity <= 0 or demand.item is None:
                         continue
                     labor = objective_metadata.get(demand.item.name, {}).get(
                         "labor_hours_per_unit", {}
@@ -771,7 +970,7 @@ class SupplyPlanning(PlanTask):
                     "Preserving imported demand priority; complete orders "
                     "are attempted first"
                 )
-        if solver_mode not in ("mrp", "fas", "ga", "cp"):
+        if solver_mode not in ("mrp", "fas", "ga", "cp", "distribution"):
             logger.warning(
                 "Unsupported plan.solver '%s'; falling back to mrp", solver_mode
             )
@@ -798,7 +997,12 @@ class SupplyPlanning(PlanTask):
             or os.environ.get("CP_LOCAL_RESCHEDULE", "").lower()
             in ("1", "true", "yes", "on")
         )
-        local_skip_supply = local_enabled and (
+        # Direct CP is only when the supply solver itself is CP (pure-resource
+        # or explicit CP-only). local.scheduler=cp means FAS/MRP first, then CP.
+        direct_local_cp = local_enabled and solver_mode == "cp"
+        if direct_local_cp:
+            is_fas = False
+        local_skip_supply = direct_local_cp or schedule_only or local_enabled and (
             _local_param("plan.skip_supply", "cp.local_skip_supply", "1").lower()
             in ("1", "true", "yes", "on")
             or os.environ.get("LOCAL_SKIP_SUPPLY", "").lower()
@@ -824,7 +1028,7 @@ class SupplyPlanning(PlanTask):
             # CP has its dedicated local pass; GA/FAS/MRP use the shared local
             # repair block below without rebuilding their supply baseline.
             run_cp_after_supply = solver_mode == "cp"
-            run_ga_after_supply = False
+            run_ga_after_supply = schedule_only and solver_mode == "ga"
         mrp_algorithm = (
             Parameter.getValue("plan.algorithm", database, "heuristic")
             .lower()
@@ -855,22 +1059,49 @@ class SupplyPlanning(PlanTask):
             autofence=86400
             * float(Parameter.getValue("plan.autoFenceOperations", database, "0")),
         )
-        if not is_fas:
+        if not is_fas and not is_distribution:
             # MRP heuristic variant: heuristic (default) or heuristic_2
             # (backward sweep + forward repair). Ignored by FAS/CP/GA engines.
             solver_kwargs["algorithm"] = mrp_algorithm
-        cls.solver = (
-            ccAPPS.solverFAS(**solver_kwargs)
-            if is_fas
-            else ccAPPS.solver_mrp(**solver_kwargs)
-        )
-        if local_skip_supply and solver_mode != "mrp":
-            # CP/FAS/GA: keep loaded plans; their engines move the hot set.
-            # MRP keeps its built-in erase-proposed-then-replan (see below).
-            cls.solver.erasepreviousfirst = False
-        if is_fas:
+        if is_distribution:
+            if "fcst" in os.environ:
+                from ccAPPSdb.safetystock.commands import inventory_targets_active
+                from ccAPPSdb.safetystock.distribution_demand import refresh_after_forecast
+                if inventory_targets_active(database):
+                    refresh_after_forecast(database, ccAPPS.settings.current)
+            cls.solver = ccAPPS.solver_distribution(**solver_kwargs)
+            # Sync distribution-pack fair share / push / global_purchase into
+            # the loaded model before solve. Safe no-op when the pack tables
+            # are empty.
+            try:
+                from ccAPPSdb.distribution.engine import apply_to_engine
+
+                apply_to_engine(database, cls.solver)
+            except Exception:
+                logger.exception(
+                    "Failed to sync distribution pack settings into the engine"
+                )
+        elif is_fas:
+            # Full FAS and FAS baselines must read these controls too, not
+            # only the skip-supply/local path below.
             os.environ["FAS_JOB_ORDER"] = Parameter.getValue(
-                "plan.fas_job_order", database, "lpt"
+                "plan.fas_job_order", database, "spt"
+            ).lower()
+            os.environ["FAS_IMPROVE_SECONDS"] = str(
+                Parameter.getValue("plan.fas_improve_seconds", database, "10")
+            )
+            cls.solver = ccAPPS.solverFAS(**solver_kwargs)
+        else:
+            cls.solver = ccAPPS.solver_mrp(**solver_kwargs)
+        if local_skip_supply and solver_mode != "mrp":
+            # CP/FAS/GA/distribution: keep loaded plans; engines move the hot set.
+            # MRP keeps its built-in erase-proposed-then-replan (see below).
+            try:
+                cls.solver.erasePreviousFirst = False
+            except Exception:
+                cls.solver.erasepreviousfirst = False
+            os.environ["FAS_JOB_ORDER"] = Parameter.getValue(
+                "plan.fas_job_order", database, "spt"
             ).lower()
             os.environ["FAS_IMPROVE_SECONDS"] = str(
                 Parameter.getValue("plan.fas_improve_seconds", database, "10")
@@ -1148,10 +1379,10 @@ class SupplyPlanning(PlanTask):
                 previous_database = getattr(_thread_locals, "database", None)
                 setattr(_thread_locals, "database", database)
                 try:
-                    if is_fas:
-                        # Single FAS pass. No mop-up / tail retry — lot
-                        # sizing is handled by plan.lot_split paths and the
-                        # solver's own constrained quantity search.
+                    if is_fas or is_distribution:
+                        # Single FAS / distribution pass. No mop-up / tail
+                        # retry — lot sizing is handled by plan.lot_split
+                        # paths and the solver's own quantity rules.
                         cls.solver.solve()
                     elif rolling_enabled or global_priority_queue is not None:
                         cls.solver.solve(cluster=0)
@@ -1179,6 +1410,8 @@ class SupplyPlanning(PlanTask):
                     ):
                         remaining = []
                         for demand in ccAPPS.demands():
+                            if demand.item is None:
+                                continue
                             if demand.status not in ("open", "quote"):
                                 continue
                             if demand.planned_quantity + 1e-6 >= demand.quantity:
@@ -1399,8 +1632,11 @@ class SupplyPlanning(PlanTask):
                     "solver=%s will repair the loaded schedule",
                     solver_mode,
                 )
-            elif solver_mode == "mrp":
+            elif solver_mode == "mrp" and not scheduler:
                 logger.info("MRP-only planning mode: skipping post-MRP optimization")
+            elif is_distribution:
+                cls.solver.commit()
+                logger.info("Distribution plan completed")
             elif is_fas:
                 cls.solver.commit()
                 logger.info(
@@ -1420,27 +1656,36 @@ class SupplyPlanning(PlanTask):
                     original_due = original_demand_due.get(demand.name)
                     if original_due is not None:
                         demand.due = original_due
+            if protect_schedule and not schedule_only:
+                schedule_input = {
+                    plan.reference: schedule_supply_signature(plan)
+                    for plan in ccAPPS.operationplans()
+                }
             if run_ga_pass:
                 ga_environment = {
                     "GA_SEED": Parameter.getValue(
                         "ga.seed", database, "123456"
                     ),
-                    "GA_POPULATION": os.environ.get("GA_POPULATION", "500"),
-                    "GA_GENERATIONS": os.environ.get("GA_GENERATIONS", "50"),
+                    "GA_POPULATION": os.environ.get("GA_POPULATION", Parameter.getValue("ga.population", database, "500")),
+                    "GA_GENERATIONS": os.environ.get("GA_GENERATIONS", Parameter.getValue("ga.generations", database, "50")),
                     "GA_STAGNATION_LIMIT": Parameter.getValue(
                         "ga.stagnation_limit",
                         database,
                         os.environ.get("GA_STAGNATION_LIMIT", "10"),
                     ),
-                    "GA_ENABLE_VNS": os.environ.get("GA_ENABLE_VNS", "true"),
+                    "GA_ENABLE_VNS": os.environ.get("GA_ENABLE_VNS", Parameter.getValue("ga.enable_vns", database, "true")),
+                    "GA_STAGE2_SOLUTIONS": os.environ.get("GA_STAGE2_SOLUTIONS", Parameter.getValue("ga.stage2_solutions", database, "1")),
                     "GA_VNS_RATIO": os.environ.get("GA_VNS_RATIO", "0.02"),
                     "GA_TIME_LIMIT_SECONDS": os.environ.get(
-                        "GA_TIME_LIMIT_SECONDS", "60"
+                        "GA_TIME_LIMIT_SECONDS", Parameter.getValue("ga.time_limit_seconds", database, "60")
                     ),
                     "GA_OBJECTIVE_PROFILE": Parameter.getValue(
                         "ga.objective_profile", database, "due_date"
                     ),
-                    "GA_MATERIAL_MODE": Parameter.getValue(
+                    # Independent scheduling pins the saved PO/DO supplies.
+                    # Its decoder must honor their actual arrival dates;
+                    # postcheck cannot repair them by rebuilding quantities.
+                    "GA_MATERIAL_MODE": "precheck" if protect_schedule else Parameter.getValue(
                         "ga.material_mode", database, "postcheck"
                     ),
                     "GA_LOGLEVEL": os.environ.get("GA_LOGLEVEL", "0"),
@@ -1463,13 +1708,15 @@ class SupplyPlanning(PlanTask):
                             os.environ.get("GA_TIMEOUT_SECONDS", "70"),
                         )
                     )
-                    run_threaded(
+                    ga_ok = run_threaded(
                         ccAPPS.run_ga,
                         ga_timeout,
                         "Full GA optimization...",
                         "Full GA optimization completed",
                         "Full GA optimization timed out after %s seconds",
                     )
+                    if not ga_ok:
+                        raise RuntimeError("GA 排产未完成，保留上次计划结果")
                 finally:
                     for key, value in previous_ga_environment.items():
                         if value is None:
@@ -1479,7 +1726,7 @@ class SupplyPlanning(PlanTask):
             # Local repair for FAS / MRP / GA: shared scope in C++
             # (LocalScopeGuard), then the chosen solver only moves the
             # movable set. CP uses the dedicated run_cp_pass path below.
-            if local_skip_supply and solver_mode in ("fas", "mrp", "ga"):
+            if local_skip_supply and not schedule_only and solver_mode in ("fas", "mrp", "ga"):
                 def _lp(name, legacy, default=""):
                     return Parameter.getValue(
                         name,
@@ -1487,6 +1734,13 @@ class SupplyPlanning(PlanTask):
                         Parameter.getValue(legacy, database, default),
                     )
 
+                follow_scheduler = Parameter.getValue(
+                    "local.scheduler", database, ""
+                ).lower().strip()
+                needs_scheduler_scope = solver_mode in ("ga", "cp") or follow_scheduler in (
+                    "ga",
+                    "cp",
+                )
                 local_repair_env = {
                     # Keep constraint mode aligned for FAS/GA/CP entry points
                     # that re-read CCAPPS_* instead of the Python solver object.
@@ -1505,22 +1759,22 @@ class SupplyPlanning(PlanTask):
                     ),
                     "LOCAL_RESCHEDULE_LEVEL": _lp(
                         "local.reschedule_level", "cp.local_reschedule_level", "auto"
-                    ),
+                    ) if needs_scheduler_scope else "",
                     "CP_LOCAL_RESCHEDULE_LEVEL": _lp(
                         "local.reschedule_level", "cp.local_reschedule_level", "auto"
-                    ),
+                    ) if needs_scheduler_scope else "",
                     "LOCAL_SCOPE_BASE": _lp(
                         "local.scope_base", "cp.local_scope_base", "1"
-                    ),
+                    ) if needs_scheduler_scope else "",
                     "CP_LOCAL_SCOPE_BASE": _lp(
                         "local.scope_base", "cp.local_scope_base", "1"
-                    ),
+                    ) if needs_scheduler_scope else "",
                     "LOCAL_SCOPE_RELAX": _lp(
                         "local.scope_relax", "cp.local_scope_relax", ""
-                    ),
+                    ) if needs_scheduler_scope else "",
                     "CP_LOCAL_SCOPE_RELAX": _lp(
                         "local.scope_relax", "cp.local_scope_relax", ""
-                    ),
+                    ) if needs_scheduler_scope else "",
                     "LOCAL_CHANGED_RESOURCES": _lp(
                         "local.changed_resources",
                         "cp.local_changed_resources",
@@ -1555,11 +1809,12 @@ class SupplyPlanning(PlanTask):
                     ),
                     "CP_HORIZON_DAYS": Parameter.getValue(
                         "cp.horizon_days", database, "3"
-                    ),
+                    ) if needs_scheduler_scope else "",
                 }
                 if solver_mode == "ga":
                     local_repair_env.update(
                         {
+                            "CCAPPS_SCHEDULER": "ga",
                             "GA_SEED": Parameter.getValue(
                                 "ga.seed", database, "123456"
                             ),
@@ -1570,7 +1825,8 @@ class SupplyPlanning(PlanTask):
                                 database,
                                 os.environ.get("GA_STAGNATION_LIMIT", "10"),
                             ),
-                            "GA_ENABLE_VNS": os.environ.get("GA_ENABLE_VNS", "true"),
+                            "GA_ENABLE_VNS": os.environ.get("GA_ENABLE_VNS", Parameter.getValue("ga.enable_vns", database, "true")),
+                            "GA_STAGE2_SOLUTIONS": os.environ.get("GA_STAGE2_SOLUTIONS", Parameter.getValue("ga.stage2_solutions", database, "1")),
                             "GA_VNS_RATIO": os.environ.get("GA_VNS_RATIO", "0.02"),
                             "GA_TIME_LIMIT_SECONDS": os.environ.get(
                                 "GA_TIME_LIMIT_SECONDS", "60"
@@ -1590,17 +1846,19 @@ class SupplyPlanning(PlanTask):
                         }
                     )
                 prev_env = {k: os.environ.get(k) for k in local_repair_env}
+                prev_env["LOCAL_SUPPLY_REGEN"] = os.environ.get("LOCAL_SUPPLY_REGEN")
+                prev_env["LOCAL_SUPPLY_REBUILD"] = os.environ.get("LOCAL_SUPPLY_REBUILD")
                 try:
                     os.environ.update(
                         {k: str(v) for k, v in local_repair_env.items()}
                     )
-                    logger.info(
-                        "Local %s entry: shared scope + repair "
-                        "(type=%s level=%s)",
-                        solver_mode.upper(),
-                        local_repair_env["LOCAL_RESCHEDULE_TYPE"],
-                        local_repair_env["LOCAL_RESCHEDULE_LEVEL"],
-                    )
+                    if solver_mode in ("fas", "mrp"):
+                        logger.info("Local %s entry: supply repair with firm/history protection (type=%s)",
+                                    solver_mode.upper(), local_repair_env["LOCAL_RESCHEDULE_TYPE"])
+                    else:
+                        logger.info("Local %s entry: scoped repair (type=%s level=%s)",
+                                    solver_mode.upper(), local_repair_env["LOCAL_RESCHEDULE_TYPE"],
+                                    local_repair_env["LOCAL_RESCHEDULE_LEVEL"])
                     def _supply_expansion_names(env):
                         """Orders allowed to receive new supply on this run.
 
@@ -1667,11 +1925,126 @@ class SupplyPlanning(PlanTask):
                         return allow
 
                     expansion_names = _supply_expansion_names(local_repair_env)
+                    affected_order_names = {
+                        part.strip()
+                        for key in (
+                            "LOCAL_NEW_DEMANDS",
+                            "LOCAL_DELETED_DEMANDS",
+                        )
+                        for part in str(
+                            local_repair_env.get(key) or ""
+                        ).replace(";", ",").split(",")
+                        if part.strip()
+                    }
+
+                    def related_order_name(plan):
+                        current = plan
+                        while current is not None:
+                            demand = getattr(current, "demand", None)
+                            if demand is not None:
+                                return str(demand.name)
+                            current = getattr(current, "owner", None)
+                        return ""
+
+                    def protected_existing_plan(plan):
+                        # The target order's complete supply tree is allowed
+                        # to be deleted and regenerated.  The guard protects
+                        # all unrelated orders.
+                        return (
+                            related_order_name(plan)
+                            not in affected_order_names
+                        )
+
+                    allow_existing_quantity_change = (
+                        reschedule_allows_existing_quantity_change(database)
+                    )
+                    supply_rebuild = (
+                        solver_mode in ("fas", "mrp")
+                        and allow_existing_quantity_change
+                    )
+                    resource_placement = (
+                        solver_mode in ("fas", "mrp")
+                        and local_repair_env["LOCAL_RESCHEDULE_TYPE"] == "resource"
+                        and not supply_rebuild
+                    )
+                    os.environ["LOCAL_SUPPLY_REBUILD"] = "1" if supply_rebuild else "0"
+                    if resource_placement:
+                        logger.info(
+                            "Local %s resource repair: place existing work without regenerating supply",
+                            solver_mode.upper(),
+                        )
+                    # Firm status takes precedence over order scope and the
+                    # optional quantity switch. Approved work can be placed
+                    # again, but its quantity and status remain protected.
+                    status_protected = {}
+                    if solver_mode in ("fas", "mrp"):
+                        for plan in ccAPPS.operationplans():
+                            status = plan.status
+                            if status not in ("approved", "confirmed", "completed", "closed"):
+                                continue
+                            status_protected[plan.reference] = supply_status_signature(
+                                plan, firm=status != "approved"
+                            )
+                    # A supply rebuild may replace future proposals. Continue to
+                    # audit firm plans and proposals that have already started.
+                    existing_supply_audit = {
+                        p.reference: schedule_supply_signature(p)
+                        for p in ccAPPS.operationplans()
+                        if protected_existing_plan(p)
+                        and not (
+                            supply_rebuild
+                            and p.status == "proposed"
+                            and p.start >= ccAPPS.settings.current
+                        )
+                    }
+                    incremental_statuses = {}
+                    if (
+                        solver_mode in ("fas", "mrp")
+                        and not allow_existing_quantity_change
+                        and not resource_placement
+                    ):
+                        # Existing proposals are fixed supply for an
+                        # incremental reschedule. This prevents the supply
+                        # solver from resizing, excess-cleaning or replacing
+                        # them while it creates a separate shortage plan.
+                        def remember_tree(plan, depth=0):
+                            if not protected_existing_plan(plan):
+                                return
+                            key = str(plan.reference)
+                            saved = incremental_statuses.get(key)
+                            if saved is None or depth > saved[2]:
+                                # Save confirmed children too: changing a
+                                # routing parent's status can cascade into
+                                # descendants, and every original state must
+                                # be restored explicitly afterwards.
+                                incremental_statuses[key] = (
+                                    plan, plan.status, depth
+                                )
+                            for child in plan.operationplans:
+                                remember_tree(child, depth + 1)
+
+                        roots = list(ccAPPS.operationplans())
+                        for p in roots:
+                            remember_tree(p)
+                        saved_statuses = sorted(
+                            incremental_statuses.values(),
+                            key=lambda saved: saved[2],
+                        )
+                        for p, status, _depth in saved_statuses:
+                            if status in ("proposed", "approved"):
+                                p.setStatusForSupplyRepair("confirmed")
+                        roots = p = None
+                        logger.info(
+                            "Incremental supply guard: fixed %s existing plans",
+                            len(incremental_statuses),
+                        )
                     # MRP and FAS may create work orders. GA and CP may not.
                     os.environ["LOCAL_SUPPLY_REGEN"] = (
-                        "1" if solver_mode in ("mrp", "fas") else "0"
+                        "1"
+                        if solver_mode in ("mrp", "fas") and not resource_placement
+                        else "0"
                     )
-                    if solver_mode == "fas":
+                    if solver_mode == "fas" or resource_placement:
                         ccAPPS.run_fas()
                     elif solver_mode == "ga":
                         ga_quantity_audit = {
@@ -1718,6 +2091,54 @@ class SupplyPlanning(PlanTask):
                             cls.solver.solve(cluster=0)
                         else:
                             cls.solver.solve()
+                    if incremental_statuses:
+                        # Restore descendants first and parents last.  A
+                        # confirmed child can promote its owner to approved;
+                        # the final parent assignment restores the exact
+                        # original parent state.
+                        for plan, status, _depth in reversed(saved_statuses):
+                            plan.setStatusForSupplyRepair(status)
+                        plan = saved_statuses = None
+                    existing_supply_after = {
+                        p.reference: schedule_supply_signature(p)
+                        for p in ccAPPS.operationplans()
+                    }
+                    if status_protected:
+                        preserved = set()
+                        for plan in ccAPPS.operationplans():
+                            before = status_protected.get(plan.reference)
+                            if before is None:
+                                continue
+                            after = supply_status_signature(
+                                plan, firm=before[0] != "approved"
+                            )
+                            if before == after:
+                                preserved.add(plan.reference)
+                        violations = sorted(status_protected.keys() - preserved)
+                        if violations:
+                            raise RuntimeError(
+                                "重调度修改或删除了受状态保护的计划，已保留原计划："
+                                + "、".join(violations[:10])
+                            )
+                    existing_supply_changes = existing_plan_differences(
+                        existing_supply_audit,
+                        existing_supply_after,
+                        allow_quantity_change=(
+                            allow_existing_quantity_change
+                            and not resource_placement
+                            and not supply_rebuild
+                        ),
+                        allow_new=solver_mode in ("fas", "mrp") and not resource_placement,
+                    )
+                    if existing_supply_changes:
+                        logger.error(
+                            "Reschedule changed existing supply plans: %s",
+                            existing_supply_changes[:10],
+                        )
+                        raise RuntimeError(
+                            "重调度改变或删除了已有计划的数量，"
+                            "已阻止导出并保留原计划"
+                        )
                     local_outcome = {}
                     try:
                         raw_outcome = ccAPPS.cp_last_local_outcome()
@@ -1730,6 +2151,10 @@ class SupplyPlanning(PlanTask):
                             "applied": int(ccAPPS.cp_last_run_applied()),
                         }
                     local_outcome["solver"] = solver_mode
+                    if supply_rebuild:
+                        local_outcome["supply_policy"] = "rebuild_proposed"
+                    if resource_placement:
+                        local_outcome["capacity_engine"] = "fas"
                     local_outcome["status"] = bool(
                         local_outcome.pop("local_ok", False)
                     )
@@ -1791,6 +2216,137 @@ class SupplyPlanning(PlanTask):
                             "%s local reschedule failed final validation: %s"
                             % (solver_mode.upper(), local_outcome)
                         )
+                    # Production-scheduling follow-up: after order/material
+                    # FAS/MRP supply repair, optionally sequence with GA/CP.
+                    follow = Parameter.getValue(
+                        "local.scheduler", database, ""
+                    ).lower().strip()
+                    if follow in ("ga", "cp") and solver_mode in ("fas", "mrp"):
+                        logger.info(
+                            "Schedule follow-up after local %s: %s",
+                            solver_mode.upper(),
+                            follow.upper(),
+                        )
+                        local_outcome["scheduler"] = follow
+                        if follow == "ga":
+                            os.environ["LOCAL_SUPPLY_REGEN"] = "0"
+                            # This pass schedules the supply just repaired by
+                            # FAS/MRP. External receipts must be hard inputs,
+                            # not deferred postcheck hints. FAS's local env
+                            # doesn't otherwise initialize GA preferences.
+                            ga_preferences = {
+                                "CCAPPS_SCHEDULER": "ga",
+                                "GA_MATERIAL_MODE": "precheck",
+                                "GA_SEED": Parameter.getValue("ga.seed", database, "123456"),
+                                "GA_OBJECTIVE_PROFILE": Parameter.getValue("ga.objective_profile", database, "due_date"),
+                            }
+                            for key, parameter, default in (
+                                ("GA_POPULATION", "ga.population", "500"),
+                                ("GA_GENERATIONS", "ga.generations", "50"),
+                                ("GA_TIME_LIMIT_SECONDS", "ga.time_limit_seconds", "60"),
+                                ("GA_ENABLE_VNS", "ga.enable_vns", "true"),
+                                ("GA_STAGE2_SOLUTIONS", "ga.stage2_solutions", "1"),
+                                ("GA_STAGNATION_LIMIT", "ga.stagnation_limit", "10"),
+                            ):
+                                ga_preferences[key] = os.environ.get(
+                                    key, Parameter.getValue(parameter, database, default)
+                                )
+                            for key, value in ga_preferences.items():
+                                prev_env.setdefault(key, os.environ.get(key))
+                                os.environ[key] = str(value)
+                            ga_supply_audit = {
+                                p.reference: schedule_supply_signature(p)
+                                for p in ccAPPS.operationplans()
+                            }
+                            logger.info(
+                                "Local GA follow-up: sequencing existing "
+                                "work orders; not producing new ones"
+                            )
+                            ga_timeout = int(
+                                Parameter.getValue(
+                                    "ga.timeout_seconds",
+                                    database,
+                                    os.environ.get("GA_TIMEOUT_SECONDS", "70"),
+                                )
+                            )
+                            run_threaded(
+                                ccAPPS.run_ga,
+                                ga_timeout,
+                                "Local GA follow-up...",
+                                "Local GA follow-up completed",
+                                "Local GA follow-up timed out after %s seconds",
+                            )
+                            ga_supply_after = {
+                                p.reference: schedule_supply_signature(p)
+                                for p in ccAPPS.operationplans()
+                            }
+                            ga_supply_changes = existing_plan_differences(
+                                ga_supply_audit,
+                                ga_supply_after,
+                                allow_quantity_change=(
+                                    allow_existing_quantity_change and not supply_rebuild
+                                ),
+                                allow_new=False,
+                            )
+                            if ga_supply_changes:
+                                logger.error("Local GA supply differences: %s", [
+                                    *ga_supply_changes[:10]
+                                ])
+                                raise RuntimeError(
+                                    "GA 后续排程改变或删除了供应计划的数量，已阻止导出"
+                                )
+                            try:
+                                raw_outcome = ccAPPS.cp_last_local_outcome()
+                                if isinstance(raw_outcome, dict):
+                                    follow_outcome = dict(raw_outcome)
+                                    follow_outcome["solver"] = "ga"
+                                    follow_outcome["status"] = bool(
+                                        follow_outcome.pop("local_ok", False)
+                                    )
+                                    local_outcome["follow_up"] = follow_outcome
+                                    if not follow_outcome.get("status", False):
+                                        raise RuntimeError(
+                                            "GA schedule follow-up failed final "
+                                            "validation: %s" % follow_outcome
+                                        )
+                            except RuntimeError:
+                                raise
+                            except Exception:
+                                logger.exception(
+                                    "Failed to read GA follow-up outcome"
+                                )
+                            try:
+                                import json as _json
+
+                                outcome_json = _json.dumps(
+                                    local_outcome, ensure_ascii=False
+                                )
+                                Parameter.objects.using(database).update_or_create(
+                                    name="cp.local_last_outcome",
+                                    defaults={"value": outcome_json},
+                                )
+                                Parameter.objects.using(database).update_or_create(
+                                    name="local.last_outcome",
+                                    defaults={"value": outcome_json},
+                                )
+                                # API status reads the immutable per-task
+                                # message, not the latest scenario parameter.
+                                # Replace the supply-only result with the
+                                # complete supply + scheduling outcome.
+                                task_id = os.environ.get("CCAPPS_TASKID")
+                                if task_id:
+                                    from ccAPPSdb.execute.models import Task
+                                    Task.objects.using(database).filter(id=int(task_id)).update(
+                                        message="local_outcome=" + _json.dumps(
+                                            local_outcome, ensure_ascii=False, separators=(",", ":")
+                                        )
+                                    )
+                            except Exception:
+                                logger.exception(
+                                    "Failed to persist GA follow-up outcome"
+                                )
+                        else:
+                            run_cp_pass = True
                 finally:
                     for key, value in prev_env.items():
                         if value is None:
@@ -1877,6 +2433,9 @@ class SupplyPlanning(PlanTask):
                         for n in deleted_only_raw.replace(";", ",").split(",")
                         if n.strip()
                     }
+                    if protect_schedule:
+                        insert_only.clear()
+                        deleted_only.clear()
                     pure_insert_names = insert_only - deleted_only
                     # NEW is the rescheduling trigger, not necessarily a need
                     # for fresh MRP supply.  A same-name NEW+DELETED demand is
@@ -2207,23 +2766,83 @@ class SupplyPlanning(PlanTask):
                             return str(raw).strip()
                         return Parameter.getValue(db_key, database, default)
 
+                    def _normalize_cp_goal(method_raw, planning_raw):
+                        """Unify CP goals under cp.objective_method.
+
+                        Public values: throughput | weighted | lexicographic
+                        (+ epsilon). cp.planning_mode is derived/compat and
+                        yields to objective_method on conflict so
+                        weighted/epsilon are never silently swallowed by a
+                        default planning_mode=throughput.
+                        """
+                        method = str(method_raw or "weighted").strip().lower()
+                        aliases = {
+                            "lex": "lexicographic",
+                            "hierarchical": "lexicographic",
+                            "层次": "lexicographic",
+                            "层次序列": "lexicographic",
+                            "层次序列法": "lexicographic",
+                            "weight": "weighted",
+                            "加权": "weighted",
+                            "加权法": "weighted",
+                            "eps": "epsilon",
+                            "ε": "epsilon",
+                            "约束": "epsilon",
+                            "ε-约束法": "epsilon",
+                            "ε约束法": "epsilon",
+                            "吞吐": "throughput",
+                            "packing": "throughput",
+                            "pack": "throughput",
+                        }
+                        method = aliases.get(method, method)
+                        if method not in (
+                            "throughput",
+                            "weighted",
+                            "lexicographic",
+                            "epsilon",
+                        ):
+                            method = "weighted"
+                        planning = str(planning_raw or "auto").strip().lower()
+                        if planning in ("", "auto"):
+                            if method in ("throughput", "lexicographic"):
+                                planning = "throughput"
+                            else:
+                                planning = "all"
+                        if method == "throughput":
+                            planning = "throughput"
+                        elif method in ("weighted", "epsilon") and planning == (
+                            "throughput"
+                        ):
+                            logger.info(
+                                "CP unify: objective_method=%s overrides "
+                                "planning_mode=throughput -> all",
+                                method,
+                            )
+                            planning = "all"
+                        return method, planning
+
+                    objective_method, planning_mode = _normalize_cp_goal(
+                        _cp_env(
+                            "CP_OBJECTIVE_METHOD",
+                            "cp.objective_method",
+                            "weighted",
+                        ),
+                        _cp_env(
+                            "CP_PLANNING_MODE",
+                            "cp.planning_mode",
+                            "auto",
+                        ),
+                    )
+
                     cp_environment = {
                         "CCAPPS_CONSTRAINT": os.environ.get(
                             "CCAPPS_CONSTRAINT", "capa,mfg_lt,po_lt"
                         ),
                         "CCAPPS_PLANTYPE": str(plantype),
-                        "CP_OBJECTIVE_METHOD": _cp_env(
-                            "CP_OBJECTIVE_METHOD",
-                            "cp.objective_method",
-                            "weighted",
-                        ),
-                        # Default throughput so lex uses util window
-                        # (current .. +horizon_days, e.g. 16 08:00→19 08:00).
-                        "CP_PLANNING_MODE": _cp_env(
-                            "CP_PLANNING_MODE",
-                            "cp.planning_mode",
-                            "throughput",
-                        ),
+                        # Single public knob: throughput | weighted | lexicographic.
+                        "CP_OBJECTIVE_METHOD": objective_method,
+                        # Derived/compat window switch; objective_method wins.
+                        "CP_PLANNING_MODE": planning_mode,
                         "CP_MATERIAL_MODE": _cp_env(
                             "CP_MATERIAL_MODE",
                             "cp.material_mode",
@@ -2233,6 +2852,9 @@ class SupplyPlanning(PlanTask):
                             "CP_HORIZON_DAYS",
                             "cp.horizon_days",
                             "3",
+                        ),
+                        "CP_FIRST_DAY_MIN_ORDERS": _cp_env(
+                            "CP_FIRST_DAY_MIN_ORDERS", "cp.first_day_min_orders", "0"
                         ),
                         "CP_THROUGHPUT_OBJECTIVE": _cp_env(
                             "CP_THROUGHPUT_OBJECTIVE",
@@ -2476,19 +3098,16 @@ class SupplyPlanning(PlanTask):
                         "CP_BASELINE_VARIABLE": (
                             "1" if generate_candidates and all_candidates_variable else "0"
                         ),
-                        "CP_KEEP_MRP": (
-                            "1" if all_candidates_variable or not generate_candidates else "0"
-                        ),
                     }
                     # Do not freeze FAS lots past the CP window. All proposed
-                    # lots stay movable; throughput may drop some, and
-                    # CP_KEEP_MRP keeps the FAS baseline when CP covers less.
+                    # lots stay movable; throughput may drop some when the
+                    # seeded baseline no longer fits.
                     previous_cp_environment = {
                         key: os.environ.get(key) for key in cp_environment
                     }
                     os.environ.update(cp_environment)
                     logger.info(
-                        "%s (%s, horizon %s days, objective %s, "
+                        "%s (goal=%s, planning=%s, horizon %s days, "
                         "throughput=%s, lot_split=%s)",
                         (
                             "Running CP-SAT local reschedule on existing plan"
@@ -2496,9 +3115,9 @@ class SupplyPlanning(PlanTask):
                             else "Running CP-SAT after %s"
                             % ("FAS" if is_fas else "MRP")
                         ),
+                        cp_environment["CP_OBJECTIVE_METHOD"],
                         cp_environment["CP_PLANNING_MODE"],
                         cp_environment["CP_HORIZON_DAYS"],
-                        cp_environment["CP_OBJECTIVE_METHOD"],
                         cp_environment["CP_THROUGHPUT_OBJECTIVE"],
                         cp_environment["CP_LOT_SPLIT"],
                     )
@@ -2598,6 +3217,9 @@ class SupplyPlanning(PlanTask):
                                                 attempt_level,
                                             )
                                         ccAPPS.cp_local_restore()
+                                except Exception:
+                                    ccAPPS.cp_local_restore()
+                                    raise
                                 finally:
                                     ccAPPS.cp_local_snapshot_clear()
                             else:
@@ -2614,7 +3236,11 @@ class SupplyPlanning(PlanTask):
                                 if fixed_local_guard:
                                     ccAPPS.cp_local_snapshot()
                                 try:
-                                    ccAPPS.run_cp()
+                                    if (not local_enabled and cp_environment["CP_THROUGHPUT_OBJECTIVE"]
+                                            in ("mixed", "mixed_delivery")):
+                                        _run_cp_with_saved_schedule(database, ccAPPS)
+                                    else:
+                                        ccAPPS.run_cp()
                                     if fixed_local_guard and not bool(
                                         ccAPPS.cp_last_local_ok()
                                     ):
@@ -2624,6 +3250,10 @@ class SupplyPlanning(PlanTask):
                                             local_level,
                                         )
                                         ccAPPS.cp_local_restore()
+                                except Exception:
+                                    if fixed_local_guard:
+                                        ccAPPS.cp_local_restore()
+                                    raise
                                 finally:
                                     if fixed_local_guard:
                                         ccAPPS.cp_local_snapshot_clear()
@@ -2709,6 +3339,7 @@ class SupplyPlanning(PlanTask):
                                     ),
                                     "stage": str(ccAPPS.cp_last_run_stage()),
                                 }
+                            local_outcome["solver"] = "cp"
                             local_outcome["status"] = bool(
                                 local_outcome.pop("local_ok", False)
                             )
@@ -2874,7 +3505,9 @@ class SupplyPlanning(PlanTask):
                         # is still alive after the solve.
                         try:
                             for plan in ccAPPS.operationplans():
-                                if plan.status == "approved":
+                                if protect_schedule and plan.reference in schedule_input:
+                                    plan.status = schedule_input[plan.reference][1]
+                                elif not protect_schedule and plan.status == "approved":
                                     plan.status = "proposed"
                         except Exception:
                             pass
@@ -2901,43 +3534,13 @@ class SupplyPlanning(PlanTask):
                                 in ("1", "true", "yes", "on")
                             )
                         ):
-                            previous_solver = Parameter.getValue(
-                                "local.previous_solver", database, ""
-                            ).strip()
-                            if previous_solver:
-                                Parameter.objects.using(database).update_or_create(
-                                    name="plan.solver",
-                                    defaults={"value": previous_solver},
-                                )
-                            for name, value in {
-                                "plan.skip_supply": "0",
-                                "local.reschedule": "0",
-                                "local.insert_candidates": "0",
-                                "local.one_shot": "0",
-                                "local.new_demands": "",
-                                "local.deleted_demands": "",
-                                "local.changed_materials": "",
-                                "local.changed_resources": "",
-                                "local.scope_base": "",
-                                "local.scope_relax": "",
-                                "local.previous_solver": "",
-                                "cp.local_reschedule": "0",
-                                "cp.local_skip_supply": "0",
-                                "cp.local_insert_candidates": "0",
-                                "cp.local_one_shot": "0",
-                                "cp.local_new_demands": "",
-                                "cp.local_deleted_demands": "",
-                                "cp.local_changed_materials": "",
-                                "cp.local_changed_resources": "",
-                                "cp.local_scope_base": "",
-                                "cp.local_scope_relax": "",
-                            }.items():
-                                Parameter.objects.using(database).update_or_create(
-                                    name=name, defaults={"value": value}
-                                )
+                            from ccAPPSdb.execute.management.commands.runplan import clear_one_shot_local_reschedule
+                            clear_one_shot_local_reschedule(database, os.environ.get("CCAPPS_TASKID"))
                             logger.info(
                                 "Cleared one-shot reschedule trigger"
                             )
+                    if protect_schedule and cp_applied <= 0:
+                        raise RuntimeError("CP 未应用排产结果（%s），保留上次计划；请检查缺料、资源和日历约束" % ccAPPS.cp_last_run_stage())
                 except Exception:
                     logger.error(
                         "Exception caught during CP-SAT schedule",
@@ -2946,6 +3549,25 @@ class SupplyPlanning(PlanTask):
                     raise
         finally:
             ccAPPS.settings.loglimit = 0
+        if protect_schedule:
+            schedule_output = {
+                plan.reference: schedule_supply_signature(plan)
+                for plan in ccAPPS.operationplans()
+            }
+            allow_existing_quantity_change = (
+                reschedule_allows_existing_quantity_change(database)
+            )
+            schedule_changes = existing_plan_differences(
+                schedule_input,
+                schedule_output,
+                allow_quantity_change=allow_existing_quantity_change,
+                allow_new=False,
+            )
+            if schedule_changes:
+                logger.error(
+                    "Schedule supply differences: %s", schedule_changes[:10]
+                )
+                raise RuntimeError("排产改变或删除了供应计划的数量，已阻止导出，请检查排产算法")
         thread = Thread(target=ccAPPS.printsize)
         thread.start()
         thread.join(timeout=30)
@@ -3143,1012 +3765,6 @@ class GenerateGAFJSPMaterialFlow(PlanTask):
         )
 
 
-
-
-@PlanTaskRegistry.register
-class GenerateQuote(PlanTask):
-    description = "Generate quote from plan costs"
-    sequence = 401.95
-    label = (
-        "quote",
-        _("生成报价"),
-        _("计算询价订单的原材料、资源和工艺成本，生成报价明细。"),
-    )
-
-    @classmethod
-    def getWeight(cls, **kwargs):
-        if "quote" in os.environ:
-            return 1
-        return -1
-
-    @classmethod
-    def run(cls, database=DEFAULT_DB_ALIAS, **kwargs):
-        import json
-        from collections import defaultdict
-        from decimal import Decimal, ROUND_HALF_UP
-        from ccAPPSdb.input.models import Demand, OperationPlan, Item, ItemSupplier, Customer, QuoteHistory
-        from ccAPPSdb.input.models.operationplan import OperationPlanMaterial, OperationPlanResource
-
-        logger.info("Generating quotes for quotation demands...")
-
-        quote_demands = Demand.objects.using(database).filter(quote_enabled=True)
-        if not quote_demands.exists():
-            logger.info("No quotation demands found.")
-            Parameter.objects.using(database).filter(pk="quote_data").delete()
-            return
-
-        # Read global quote configuration Parameters
-        try:
-            global_profit_margin = Decimal(
-                Parameter.getValue("quote.profit_margin", database, "0")
-            )
-        except Exception:
-            global_profit_margin = Decimal("0")
-        try:
-            global_overhead_rate = Decimal(
-                Parameter.getValue("quote.overhead_rate", database, "0")
-            )
-        except Exception:
-            global_overhead_rate = Decimal("0")
-        try:
-            global_scrap_rate = Decimal(
-                Parameter.getValue("quote.material_scrap_rate", database, "0")
-            )
-        except Exception:
-            global_scrap_rate = Decimal("0")
-        quote_calculation_mode = Parameter.getValue(
-            "quote.calculation_mode", database, "bom_routing"
-        ).lower()
-        if quote_calculation_mode not in ("bom_routing", "mrp"):
-            logger.warning(
-                "Unknown quote.calculation_mode '%s'; using bom_routing",
-                quote_calculation_mode,
-            )
-            quote_calculation_mode = "bom_routing"
-        quote_history_calibration = Parameter.getValue(
-            "quote.history_calibration", database, "true"
-        ).lower() == "true"
-        operation_cost_includes_resources = Parameter.getValue(
-            "quote.operation_cost_includes_resources", database, "false"
-        ).lower() == "true"
-        try:
-            quote_validity_days = int(
-                Parameter.getValue("quote.validity_days", database, "30")
-            )
-        except (TypeError, ValueError):
-            quote_validity_days = 30
-        try:
-            quote_tax_rate = Decimal(
-                Parameter.getValue("quote.tax_rate", database, "0")
-            )
-        except Exception:
-            quote_tax_rate = Decimal("0")
-        try:
-            rounding_precision = max(0, int(
-                Parameter.getValue("quote.rounding_precision", database, "2")
-            ))
-        except (TypeError, ValueError):
-            rounding_precision = 2
-        try:
-            rounding_increment = Decimal(
-                Parameter.getValue("quote.rounding_increment", database, "0.01")
-            )
-            if rounding_increment <= 0:
-                raise ValueError
-        except Exception:
-            rounding_increment = Decimal("0.01")
-        rounding_mode = Parameter.getValue(
-            "quote.rounding_mode", database, "half_up"
-        ).lower()
-        if rounding_mode != "half_up":
-            logger.warning("Unknown quote.rounding_mode '%s'; using half_up", rounding_mode)
-            rounding_mode = "half_up"
-        supplier_selection = Parameter.getValue(
-            "quote.supplier_selection", database, "priority"
-        ).lower()
-        if supplier_selection not in ("priority", "lowest_cost"):
-            logger.warning(
-                "Unknown quote.supplier_selection '%s'; using priority", supplier_selection
-            )
-            supplier_selection = "priority"
-        batch_cost_allocation = Parameter.getValue(
-            "quote.batch_cost_allocation", database, "inventory_credit"
-        ).lower()
-        if batch_cost_allocation not in ("inventory_credit", "full_batch"):
-            logger.warning(
-                "Unknown quote.batch_cost_allocation '%s'; using inventory_credit",
-                batch_cost_allocation,
-            )
-            batch_cost_allocation = "inventory_credit"
-
-        def charge_quantity(required_quantity, minimum=None, multiple=None):
-            """Apply a minimum quantity followed by the batch multiple."""
-            quantity = abs(required_quantity or Decimal("0"))
-            if minimum is not None and minimum > quantity:
-                quantity = minimum
-            if multiple is not None and multiple > 0:
-                quantity = (
-                    quantity / multiple
-                ).to_integral_value(rounding="ROUND_CEILING") * multiple
-            return quantity
-
-        quote_date_filter = lambda quote_date: (
-            (Q(effective_start__isnull=True) | Q(effective_start__lte=quote_date))
-            & (Q(effective_end__isnull=True) | Q(effective_end__gte=quote_date))
-        )
-
-        quote_results = []
-        quote_history_mode = cls._get_quote_history_mode(database)
-
-        for demand in quote_demands:
-            # A sent or confirmed price is a commercial commitment. Keep its
-            # calculation snapshot intact until a user explicitly returns it to draft.
-            if (demand.quote or {}).get("quote_status") in ("sent", "confirmed"):
-                quote_results.append(demand.name)
-                continue
-            bom_costs = None
-            mrp_snapshot = {"operations": [], "materials": [], "resources": [],
-                            "supplier_selection": supplier_selection,
-                            "batch_cost_allocation": batch_cost_allocation,
-                            "inventory_cost_policy": "inventory_standard_cost"}
-            batch_inventory_value = Decimal("0")
-            if quote_calculation_mode == "bom_routing":
-                # Quote directly from BOM and routing, without creating MRP plans.
-                bom_costs = cls._calculate_bom_route_costs(
-                    database, demand, supplier_selection=supplier_selection,
-                    batch_cost_allocation=batch_cost_allocation,
-                )
-                if bom_costs is None:
-                    logger.warning("No BOM or routing found for demand %s, skipping", demand.name)
-                    if demand.quote:
-                        demand.quote = {}
-                        demand.save(using=database, update_fields=["quote"])
-                    continue
-                deliveries = []
-            else:
-                # MRP mode uses the delivered order's generated upstream plan chain.
-                deliveries = list(
-                    OperationPlan.objects.using(database)
-                    .filter(demand_id=demand.name, type="DLVR")
-                )
-                if not deliveries:
-                    sub_demands = Demand.objects.using(database).filter(
-                        name__startswith=demand.name + "-"
-                    )
-                    for sub in sub_demands:
-                        deliveries.extend(
-                            OperationPlan.objects.using(database).filter(
-                                demand_id=sub.name, type="DLVR"
-                            )
-                        )
-                if not deliveries:
-                    logger.warning("No MRP delivery found for demand %s, skipping", demand.name)
-                    if demand.quote:
-                        demand.quote = {}
-                        demand.save(using=database, update_fields=["quote"])
-                    continue
-
-            # Collect and aggregate all upstream plans from all deliveries
-            material_cost = Decimal("0")
-            resource_cost = Decimal("0")
-            operation_cost = Decimal("0")
-            transport_cost = Decimal("0")
-            material_bd = defaultdict(Decimal)
-            resource_bd = defaultdict(Decimal)
-            operation_bd = defaultdict(Decimal)
-            transport_bd = defaultdict(Decimal)
-            seen_plan_refs = {}
-
-            for delivery in deliveries:
-                all_plans = cls._collect_upstream_plans(delivery, database)
-
-                for entry in all_plans:
-                    if len(entry) == 3:
-                        plan, required_qty, stock_item = entry
-                    else:
-                        plan, required_qty = entry
-                        stock_item = None
-                    if plan is None:
-                        item = Item.objects.using(database).filter(name=stock_item).first()
-                        if item:
-                            mc = (item.cost or Decimal("0")) * abs(required_qty)
-                            material_cost += mc
-                            material_bd[item.name] += mc
-                        continue
-                    if plan.type == "STCK":
-                        if plan.item:
-                            mc = (plan.item.cost or Decimal("0")) * abs(required_qty)
-                            material_cost += mc
-                            material_bd[plan.item.name] += mc
-                            mrp_snapshot["materials"].append({
-                                "item": plan.item.name,
-                                "required_quantity": str(abs(required_qty)),
-                                "charged_quantity": str(abs(required_qty)),
-                                "allocated_quantity": str(abs(required_qty)),
-                                "unit_cost": str(plan.item.cost or Decimal("0")),
-                                "cost_source": "inventory_standard_cost",
-                                "supplier": None,
-                            })
-                        continue
-                    plan_qty = plan.quantity or Decimal("1")
-                    if plan_qty == 0:
-                        continue
-                    share = min(Decimal("1"), abs(required_qty) / abs(plan_qty))
-                    old_share = seen_plan_refs.get(plan.reference, Decimal("0"))
-                    share = min(share, Decimal("1") - old_share)
-                    if share <= 0:
-                        continue
-                    seen_plan_refs[plan.reference] = old_share + share
-                    qty = abs(plan_qty) * share
-
-                    if plan.type in ("MO", "WO"):
-                        charged_qty = charge_quantity(
-                            qty,
-                            plan.operation.sizeminimum if plan.operation else None,
-                            plan.operation.sizemultiple if plan.operation else None,
-                        )
-                        # --- Operation cost ---
-                        allocated_qty = qty if batch_cost_allocation == "inventory_credit" else charged_qty
-                        if plan.operation and plan.operation.cost:
-                            oc = plan.operation.cost * allocated_qty
-                            operation_cost += oc
-                            operation_bd[str(plan.operation.name)] += oc
-                            batch_inventory_value += plan.operation.cost * (charged_qty - allocated_qty)
-                        if plan.operation:
-                            mrp_snapshot["operations"].append({
-                                "operation": plan.operation.name,
-                                "required_quantity": str(qty),
-                                "charged_quantity": str(charged_qty),
-                                "allocated_quantity": str(allocated_qty),
-                                "unit_cost": str(plan.operation.cost or Decimal("0")),
-                                "location": plan.operation.location_id,
-                            })
-
-                        # --- Resource cost ---
-                        plan_resources = OperationPlanResource.objects.using(database).filter(
-                            operationplan_id=plan.reference
-                        )
-                        # A plan's calendar span includes waiting and non-working
-                        # time. Price resources from the routing's standard load.
-                        standard_seconds = Decimal("0")
-                        if plan.operation and plan.operation.duration:
-                            standard_seconds += Decimal(
-                                str(plan.operation.duration.total_seconds())
-                            )
-                        if plan.operation and plan.operation.duration_per:
-                            standard_seconds += Decimal(
-                                str(plan.operation.duration_per.total_seconds())
-                            ) * charged_qty
-                        standard_hours = standard_seconds / Decimal("3600")
-                        for pr in plan_resources:
-                            if operation_cost_includes_resources:
-                                break
-                            if pr.resource and pr.resource.cost:
-                                allocation_ratio = allocated_qty / charged_qty if charged_qty else Decimal("0")
-                                rc = (
-                                    pr.resource.cost
-                                    * (pr.quantity or Decimal("1"))
-                                    * standard_hours
-                                    * allocation_ratio
-                                )
-                                resource_cost += rc
-                                resource_bd[str(pr.resource.name)] += rc
-                                batch_inventory_value += (
-                                    pr.resource.cost
-                                    * (pr.quantity or Decimal("1"))
-                                    * standard_hours
-                                    * (Decimal("1") - allocation_ratio)
-                                )
-
-                        # Material value is counted only at PO/STCK leaves below.
-                        # Counting consumed MO material here would duplicate its
-                        # upstream purchase, inventory, or manufacturing supply.
-
-                    elif plan.type == "PO":
-                        # Direct PO cost (in case POs are in the upstream chain)
-                        unit_cost = None
-                        item_supplier = None
-                        if plan.item:
-                            try:
-                                candidates = ItemSupplier.objects.using(database).filter(
-                                    quote_date_filter(demand.due or timezone.now()),
-                                    item_id=plan.item.name,
-                                    location_id=demand.location_id,
-                                )
-                                if not candidates.exists():
-                                    candidates = ItemSupplier.objects.using(database).filter(
-                                        quote_date_filter(demand.due or timezone.now()),
-                                        item_id=plan.item.name, location__isnull=True,
-                                    )
-                                if supplier_selection == "lowest_cost":
-                                    candidates = candidates.annotate(
-                                        landed_unit_cost=F("cost") + Coalesce(
-                                            F("transport_cost_per_unit"), Value(0),
-                                            output_field=DecimalField(),
-                                        )
-                                    ).order_by(
-                                        F("landed_unit_cost").asc(nulls_last=True), "priority", "id"
-                                    )
-                                else:
-                                    candidates = candidates.order_by("priority", "id")
-                                item_supplier = candidates.first()
-                                unit_cost = item_supplier.cost if item_supplier else None
-                            except ItemSupplier.DoesNotExist:
-                                pass
-                            if unit_cost is None:
-                                unit_cost = plan.item.cost or Decimal("0")
-                        charged_qty = charge_quantity(
-                            qty,
-                            item_supplier.sizeminimum if item_supplier else None,
-                            item_supplier.sizemultiple if item_supplier else None,
-                        )
-                        allocated_qty = qty if batch_cost_allocation == "inventory_credit" else charged_qty
-                        mc = (unit_cost or Decimal("0")) * allocated_qty
-                        material_cost += mc
-                        material_bd[str(plan.item.name if plan.item else "unknown")] += mc
-                        batch_inventory_value += (unit_cost or Decimal("0")) * (charged_qty - allocated_qty)
-                        # Transport cost from supplier
-                        if item_supplier and item_supplier.transport_cost_per_unit:
-                            tc = item_supplier.transport_cost_per_unit * allocated_qty
-                            transport_cost += tc
-                            batch_inventory_value += item_supplier.transport_cost_per_unit * (charged_qty - allocated_qty)
-                            transport_bd[str(plan.supplier.name) if plan.supplier else str(plan.item.name if plan.item else "unknown")] += tc
-                        mrp_snapshot["materials"].append({
-                            "item": plan.item.name if plan.item else None,
-                            "required_quantity": str(qty), "charged_quantity": str(charged_qty),
-                            "allocated_quantity": str(allocated_qty),
-                            "unit_cost": str(unit_cost or Decimal("0")),
-                            "supplier": item_supplier.supplier_id if item_supplier else None,
-                            "supplier_selection": supplier_selection,
-                            "cost_source": "supplier_purchase_cost" if item_supplier else "item_standard_cost",
-                        })
-
-                    elif plan.type == "DO":
-                        # Distribution orders move inventory between locations.
-                        # The purchased or manufactured cost is captured by the
-                        # upstream PO/MO, so don't count the item value again here.
-                        pass
-
-            if bom_costs:
-                material_cost += bom_costs["material_cost"]
-                resource_cost += bom_costs["resource_cost"]
-                operation_cost += bom_costs["operation_cost"]
-                transport_cost += bom_costs["transport_cost"]
-                batch_inventory_value += bom_costs["batch_inventory_value"]
-                for name, value in bom_costs["material_breakdown"].items():
-                    material_bd[name] += value
-                for name, value in bom_costs["resource_breakdown"].items():
-                    resource_bd[name] += value
-                for name, value in bom_costs["operation_breakdown"].items():
-                    operation_bd[name] += value
-                for name, value in bom_costs["transport_breakdown"].items():
-                    transport_bd[name] += value
-
-            # --- Apply scrap rate to material cost ---
-            # Item-level scrap rate overrides global
-            item_scrap_rate = global_scrap_rate
-            if demand.item and demand.item.scrap_rate is not None:
-                item_scrap_rate = demand.item.scrap_rate
-            scrap_cost = material_cost * (item_scrap_rate / Decimal("100"))
-            material_with_scrap = material_cost + scrap_cost
-
-            # --- Direct cost subtotal ---
-            direct_subtotal = material_with_scrap + resource_cost + operation_cost
-
-            # --- Overhead (indirect cost allocation) ---
-            overhead_cost = direct_subtotal * (global_overhead_rate / Decimal("100"))
-
-            # --- Cost total before profit ---
-            cost_total = direct_subtotal + overhead_cost
-
-            # --- Profit margin ---
-            # Customer-level margin overrides global
-            margin_rate = global_profit_margin
-            margin_label = f"{global_profit_margin}%"
-            if demand.customer and demand.customer.margin_rate is not None:
-                margin_rate = demand.customer.margin_rate
-                margin_label = f"{demand.customer.margin_rate}% (customer)"
-            profit_amount = cost_total * (margin_rate / Decimal("100"))
-
-            # --- Price before transport ---
-            price_before_transport = cost_total + profit_amount
-
-            # --- Customer discount ---
-            discount_rate = Decimal("0")
-            discount_label = "0%"
-            if demand.customer and demand.customer.discount_rate is not None:
-                discount_rate = demand.customer.discount_rate
-                discount_label = f"{discount_rate}%"
-            discount_amount = (price_before_transport + transport_cost) * (discount_rate / Decimal("100"))
-
-            # --- Final total ---
-            total = price_before_transport + transport_cost - discount_amount
-            tax_amount = total * (quote_tax_rate / Decimal("100"))
-            total_with_tax = total + tax_amount
-            historical_calibration = (
-                cls._calculate_history_calibration(
-                    database, demand, total_with_tax,
-                    tax_rate=quote_tax_rate,
-                    calculation_mode=quote_calculation_mode,
-                    batch_cost_allocation=batch_cost_allocation,
-                    supplier_selection=supplier_selection,
-                )
-                if quote_history_calibration
-                else {"factor": Decimal("1"), "sample_count": 0, "samples": []}
-            )
-            historical_suggested_adjustment = total * (
-                historical_calibration["factor"] - Decimal("1")
-            )
-
-            # Round only the displayed monetary values. Calculations retain full precision.
-            def rd(val):
-                rounded = (val / rounding_increment).quantize(
-                    Decimal("1"), rounding=ROUND_HALF_UP
-                ) * rounding_increment
-                increment_places = max(0, -rounding_increment.as_tuple().exponent)
-                places = max(rounding_precision, increment_places)
-                return str(rounded.quantize(Decimal("1").scaleb(-places)))
-
-            # Store enhanced quote on Demand.quote field
-            quote_data = {
-                "calculation_method": quote_calculation_mode,
-                "customer": str(demand.customer.name) if demand.customer else "",
-                "item": str(demand.item.name) if demand.item else "",
-                "quantity": str(demand.quantity),
-                "due": demand.due.strftime("%Y-%m-%d %H:%M") if demand.due else "",
-                # Cost breakdown
-                "material_cost": rd(material_cost),
-                "scrap_rate_applied": f"{item_scrap_rate}%",
-                "scrap_cost": rd(scrap_cost),
-                "resource_cost": rd(resource_cost),
-                "operation_cost": rd(operation_cost),
-                "overhead_rate_applied": f"{global_overhead_rate}%",
-                "overhead_cost": rd(overhead_cost),
-                "transport_cost": rd(transport_cost),
-                "batch_cost_allocation": batch_cost_allocation,
-                "batch_inventory_value": rd(batch_inventory_value),
-                "inventory_cost_policy": (
-                    "inventory_standard_cost" if quote_calculation_mode == "mrp"
-                    else "supplier_or_item_cost"
-                ),
-                # Pricing
-                "subtotal_cost": rd(cost_total),
-                "profit_margin_applied": margin_label,
-                "profit_amount": rd(profit_amount),
-                "discount_rate_applied": discount_label,
-                "discount_amount": rd(discount_amount),
-                "tax_rate_applied": f"{quote_tax_rate}%",
-                "tax_amount": rd(tax_amount),
-                "total_with_tax": rd(total_with_tax),
-                "rounding": {
-                    "precision": rounding_precision,
-                    "increment": str(rounding_increment),
-                    "mode": rounding_mode,
-                },
-                "history_sample_count": historical_calibration["sample_count"],
-                "history_calibration_enabled": quote_history_calibration,
-                "history_calibration_factor": rd(historical_calibration["factor"]),
-                "history_suggested_total": rd(total + historical_suggested_adjustment),
-                "history_suggested_adjustment": rd(historical_suggested_adjustment),
-                "history_samples": historical_calibration["samples"],
-                # Regeneration must not silently reset a quote already sent or confirmed.
-                "quote_status": (demand.quote or {}).get("quote_status", "draft"),
-                "quote_generated_at": timezone.now().strftime("%Y-%m-%d %H:%M:%S"),
-                "quote_valid_until": (
-                    timezone.now() + timedelta(days=max(0, quote_validity_days))
-                ).strftime("%Y-%m-%d"),
-                "quote_complete": bom_costs["complete"] if bom_costs else True,
-                "quote_warnings": bom_costs["warnings"] if bom_costs else [],
-                "cost_snapshot": bom_costs["snapshot"] if bom_costs else mrp_snapshot,
-                "total_cost": rd(total),
-                # Breakdowns
-                "material_breakdown": {k: rd(v) for k, v in material_bd.items()},
-                "scrap_breakdown": {k: rd(v * (item_scrap_rate / Decimal("100"))) for k, v in material_bd.items()},
-                "resource_breakdown": {k: rd(v) for k, v in resource_bd.items()},
-                "operation_breakdown": {k: rd(v) for k, v in operation_bd.items()},
-                "transport_breakdown": {k: rd(v) for k, v in transport_bd.items()},
-            }
-            demand.quote = quote_data
-            demand.save(using=database, update_fields=["quote"])
-
-            try:
-                previous_quote = (
-                    QuoteHistory.objects.using(database)
-                    .filter(demand_id=demand.name)
-                    .order_by("-version")
-                    .values_list("quote_data", flat=True)
-                    .first()
-                )
-                if cls._quote_history_payload(previous_quote) == cls._quote_history_payload(quote_data):
-                    quote_results.append(demand.name)
-                    continue
-                last_version = (
-                    QuoteHistory.objects.using(database)
-                    .filter(demand_id=demand.name)
-                    .order_by("-version")
-                    .values_list("version", flat=True)
-                    .first()
-                )
-                next_version = (last_version or 0) + 1
-                cls._save_quote_history(
-                    database=database,
-                    demand=demand,
-                    version=next_version,
-                    quote_data=demand.quote,
-                    mode=quote_history_mode,
-                )
-            except (ProgrammingError, OperationalError) as exc:
-                logger.warning(
-                    "Skipping quote history save for %s due to schema mismatch: %s",
-                    demand.name,
-                    exc,
-                )
-
-            quote_results.append(demand.name)
-
-        # Clean up old Parameter-based quote data if exists
-        Parameter.objects.using(database).filter(pk="quote_data").delete()
-
-        logger.info(
-            "Generated quotes for %d demands, stored on Demand.quote field",
-            len(quote_results),
-        )
-
-    @staticmethod
-    def _quote_history_payload(quote_data):
-        """Exclude regenerated advisory fields from the auditable price payload."""
-        quote_data = dict(quote_data or {})
-        for key in (
-            "history_sample_count", "history_calibration_enabled",
-            "history_calibration_factor", "history_suggested_total",
-            "history_suggested_adjustment", "history_samples",
-            "quote_generated_at", "quote_valid_until",
-        ):
-            quote_data.pop(key, None)
-        return quote_data
-
-    @staticmethod
-    def _calculate_bom_route_costs(
-        database, demand, supplier_selection="priority", batch_cost_allocation="inventory_credit"
-    ):
-        """Expand a demand's BOM and routing without creating operation plans."""
-        from collections import defaultdict
-        from decimal import Decimal
-        from django.db.models import F, Q
-        from ccAPPSdb.input.models import ItemSupplier
-        from ccAPPSdb.input.models.operation import Operation, OperationMaterial, OperationResource
-
-        zero = Decimal("0")
-        quote_date = demand.due or timezone.now()
-        active_on_quote_date = (
-            (Q(effective_start__isnull=True) | Q(effective_start__lte=quote_date))
-            & (Q(effective_end__isnull=True) | Q(effective_end__gte=quote_date))
-        )
-        result = {
-            "material_cost": zero,
-            "resource_cost": zero,
-            "operation_cost": zero,
-            "transport_cost": zero,
-            "material_breakdown": defaultdict(Decimal),
-            "resource_breakdown": defaultdict(Decimal),
-            "operation_breakdown": defaultdict(Decimal),
-            "transport_breakdown": defaultdict(Decimal),
-            "batch_inventory_value": zero,
-            "complete": True,
-            "warnings": [],
-            "snapshot": {
-                "operations": [], "materials": [], "resources": [],
-                "supplier_selection": supplier_selection,
-                "batch_cost_allocation": batch_cost_allocation,
-            },
-        }
-
-        def warn(message):
-            result["complete"] = False
-            if message not in result["warnings"]:
-                result["warnings"].append(message)
-
-        def preferred_operation(item_id):
-            operation = (
-                Operation.objects.using(database)
-                .filter(
-                    active_on_quote_date,
-                    item_id=item_id, location_id=demand.location_id, owner__isnull=True,
-                )
-                .order_by("priority", "name")
-                .first()
-            )
-            if operation:
-                return operation
-            # Quotations can be requested from a sales location while the BOM is
-            # maintained at a manufacturing location.
-            return (
-                Operation.objects.using(database)
-                .filter(
-                    active_on_quote_date,
-                    item_id=item_id, owner__isnull=True,
-                )
-                .order_by("priority", "name")
-                .first()
-            )
-
-        def charge_quantity(required_quantity, minimum=None, multiple=None):
-            """Return the quantity charged after minimum and batch-multiple rules."""
-            charged = abs(required_quantity or zero)
-            if minimum is not None and minimum > charged:
-                charged = minimum
-            if multiple is not None and multiple > zero:
-                charged = (charged / multiple).to_integral_value(rounding="ROUND_CEILING") * multiple
-            return charged
-
-        def supplier_order(queryset):
-            if supplier_selection == "lowest_cost":
-                return queryset.annotate(
-                    landed_unit_cost=F("cost") + Coalesce(
-                        F("transport_cost_per_unit"), Value(0),
-                        output_field=DecimalField(),
-                    )
-                ).order_by(F("landed_unit_cost").asc(nulls_last=True), "priority", "id")
-            return queryset.order_by("priority", "id")
-
-        def purchase(item, quantity):
-            supplier = supplier_order(
-                ItemSupplier.objects.using(database)
-                .filter(
-                    active_on_quote_date,
-                    item_id=item.name, location_id=demand.location_id,
-                )
-            ).first() or supplier_order(
-                ItemSupplier.objects.using(database)
-                .filter(
-                    active_on_quote_date,
-                    item_id=item.name, location__isnull=True,
-                )
-            ).first()
-            charged_quantity = charge_quantity(
-                quantity,
-                supplier.sizeminimum if supplier else None,
-                supplier.sizemultiple if supplier else None,
-            )
-            unit_cost = supplier.cost if supplier and supplier.cost is not None else item.cost
-            if unit_cost is None:
-                warn("Missing purchase or standard cost for item '%s'" % item.name)
-                unit_cost = zero
-            allocated_quantity = quantity if batch_cost_allocation == "inventory_credit" else charged_quantity
-            cost = unit_cost * allocated_quantity
-            result["material_cost"] += cost
-            result["material_breakdown"][item.name] += cost
-            result["batch_inventory_value"] += unit_cost * (charged_quantity - allocated_quantity)
-            if supplier and supplier.transport_cost_per_unit:
-                transport = supplier.transport_cost_per_unit * allocated_quantity
-                result["transport_cost"] += transport
-                result["transport_breakdown"][str(supplier.supplier_id)] += transport
-                result["batch_inventory_value"] += supplier.transport_cost_per_unit * (
-                    charged_quantity - allocated_quantity
-                )
-            result["snapshot"]["materials"].append({
-                "item": item.name, "required_quantity": str(quantity),
-                "charged_quantity": str(charged_quantity),
-                "allocated_quantity": str(allocated_quantity), "unit_cost": str(unit_cost),
-                "supplier": supplier.supplier_id if supplier else None,
-                "supplier_priority": supplier.priority if supplier else None,
-                "supplier_selection": supplier_selection,
-                "cost_source": "supplier_purchase_cost" if supplier else "item_standard_cost",
-                "transport_per_unit": str(supplier.transport_cost_per_unit or zero) if supplier else "0",
-            })
-
-        def expand(operation, quantity, item_stack):
-            # Routings delegate their cost to their ordered child operations.
-            children = list(
-                Operation.objects.using(database)
-                .filter(
-                    active_on_quote_date,
-                    owner_id=operation.name,
-                )
-                .order_by("priority", "name")
-            )
-            if operation.type == "routing" and children:
-                for child in children:
-                    expand(child, quantity, item_stack)
-                return
-            if operation.type == "alternate" and children:
-                expand(children[0], quantity, item_stack)
-                return
-
-            charged_quantity = charge_quantity(
-                quantity, operation.sizeminimum, operation.sizemultiple
-            )
-            allocated_quantity = quantity if batch_cost_allocation == "inventory_credit" else charged_quantity
-            op_cost = (operation.cost or zero) * allocated_quantity
-            if operation.cost is None:
-                warn("Missing operation cost for '%s'" % operation.name)
-            result["operation_cost"] += op_cost
-            result["operation_breakdown"][operation.name] += op_cost
-            result["batch_inventory_value"] += (operation.cost or zero) * (
-                charged_quantity - allocated_quantity
-            )
-            result["snapshot"]["operations"].append({
-                "operation": operation.name, "required_quantity": str(quantity),
-                "charged_quantity": str(charged_quantity),
-                "allocated_quantity": str(allocated_quantity),
-                "excess_quantity": str(charged_quantity - allocated_quantity),
-                "inventory_type": "semi_finished",
-                "unit_cost": str(operation.cost or zero), "location": operation.location_id,
-            })
-
-            seconds = zero
-            if operation.duration:
-                seconds += Decimal(str(operation.duration.total_seconds()))
-            if operation.duration_per:
-                seconds += Decimal(str(operation.duration_per.total_seconds())) * charged_quantity
-            hours = seconds / Decimal("3600")
-            for requirement in OperationResource.objects.using(database).filter(
-                active_on_quote_date,
-                operation_id=operation.name,
-            ):
-                if requirement.resource.cost is None:
-                    warn("Missing resource cost for '%s'" % requirement.resource_id)
-                if requirement.resource.cost is not None:
-                    usage = (requirement.quantity or Decimal("1")) * hours
-                    full_cost = requirement.resource.cost * usage
-                    allocation_ratio = allocated_quantity / charged_quantity if charged_quantity else zero
-                    cost = full_cost * allocation_ratio
-                    result["resource_cost"] += cost
-                    result["resource_breakdown"][requirement.resource_id] += cost
-                    result["batch_inventory_value"] += full_cost - cost
-                result["snapshot"]["resources"].append({
-                    "resource": requirement.resource_id,
-                    "quantity": str(requirement.quantity or Decimal("1")),
-                    "hours": str(hours), "rate": str(requirement.resource.cost or zero),
-                })
-
-            flows = OperationMaterial.objects.using(database).filter(
-                active_on_quote_date,
-                operation_id=operation.name, quantity__lt=0,
-            ).order_by("name", "priority", "id")
-            selected_flows = {}
-            for flow in flows:
-                selected_flows.setdefault(flow.name or str(flow.id), flow)
-            for flow in selected_flows.values():
-                material_quantity = (
-                    charged_quantity if batch_cost_allocation == "full_batch" else quantity
-                )
-                required = (
-                    abs(flow.quantity or zero) * material_quantity
-                    + abs(flow.quantity_fixed or zero)
-                    * (material_quantity / charged_quantity if charged_quantity else zero)
-                )
-                if required <= zero:
-                    continue
-                component = flow.item
-                if component.name in item_stack:
-                    # Avoid recursive BOM loops; price the cyclic component directly.
-                    purchase(component, required)
-                    continue
-                component_operation = preferred_operation(component.name)
-                if component_operation:
-                    expand(component_operation, required, item_stack | {component.name})
-                else:
-                    purchase(component, required)
-
-        root = demand.operation or preferred_operation(demand.item_id)
-        if not root:
-            return None
-        expand(root, demand.quantity or Decimal("0"), {demand.item_id})
-        # The root operation surplus is a finished item; lower-level purchase
-        # surplus remains raw material and intermediate operations semi-finished.
-        for record in result["snapshot"]["materials"]:
-            record["inventory_type"] = "raw_material"
-        return result
-
-    @staticmethod
-    def _calculate_history_calibration(
-        database, demand, base_total, tax_rate, calculation_mode,
-        batch_cost_allocation, supplier_selection,
-    ):
-        """Return a bounded, similarity-weighted price factor from prior quotes."""
-        import json
-        import math
-        from datetime import timedelta
-        from decimal import Decimal
-        from django.utils import timezone
-
-        if base_total <= 0 or not demand.quantity or demand.quantity <= 0:
-            return {"factor": Decimal("1"), "sample_count": 0, "samples": []}
-
-        current_unit_price = base_total / demand.quantity
-        weighted_factors = []
-        weights = []
-        cutoff = timezone.now() - timedelta(days=730)
-        # Some deployed scenarios retain the legacy quote_history schema while
-        # the Django audit model expects newer columns. Query only shared fields.
-        with connections[database].cursor() as cursor:
-            demand_columns = {
-                column.name
-                for column in connections[database].introspection.get_table_description(
-                    cursor, "demand"
-                )
-            }
-            accepted_filter = "and d.quote_accepted" if "quote_accepted" in demand_columns else ""
-            cursor.execute(
-                """%s""" % (
-                    """
-                select h.demand_id, h.quote_data, h.created_at, d.quantity,
-                       d.customer_id, d.status
-                from (
-                    select distinct on (demand_id)
-                           demand_id, quote_data, created_at, version
-                    from quote_history
-                    order by demand_id, version desc, created_at desc
-                ) h
-                join demand d on d.name = h.demand_id
-                where d.item_id = %%s and d.status = 'closed' %s
-                  and h.demand_id <> %%s and h.created_at >= %%s
-                order by h.created_at desc
-                limit 200
-                """ % accepted_filter
-                ),
-                [demand.item_id, demand.name, cutoff],
-            )
-            history = cursor.fetchall()
-        samples = []
-        for demand_id, quote_data, created_at, historical_quantity, customer_id, status in history:
-            quote = json.loads(quote_data) if isinstance(quote_data, str) else (quote_data or {})
-            try:
-                # Compare commercial totals on the same tax basis. Legacy data
-                # without an explicit tax rate is treated as a different rule.
-                if Decimal(str(quote.get("tax_rate_applied", "0")).rstrip("%")) != tax_rate:
-                    continue
-                if quote.get("calculation_method") != calculation_mode:
-                    continue
-                if quote.get("batch_cost_allocation", "full_batch") != batch_cost_allocation:
-                    continue
-                snapshot = quote.get("cost_snapshot") or {}
-                if snapshot.get("supplier_selection", "priority") != supplier_selection:
-                    continue
-                historical_total = Decimal(str(quote.get("total_with_tax", "0")))
-                historical_quantity = historical_quantity or Decimal("0")
-            except Exception:
-                continue
-            if historical_total <= 0 or historical_quantity <= 0:
-                continue
-            historical_unit_price = historical_total / historical_quantity
-            factor = historical_unit_price / current_unit_price
-            quantity_distance = abs(
-                math.log(float(demand.quantity)) - math.log(float(historical_quantity))
-            )
-            quantity_similarity = max(0.0, 1.0 - quantity_distance)
-            customer_weight = 1.0 if customer_id == demand.customer_id else 0.3
-            months_ago = (timezone.now() - created_at).days / 30.0
-            recency_weight = math.exp(-months_ago / 12.0)
-            weight = 0.5 * quantity_similarity + 0.3 * customer_weight + 0.2 * recency_weight
-            weights.append(weight)
-            weighted_factors.append(factor)
-            samples.append({
-                "demand": demand_id,
-                "customer": customer_id,
-                "status": status,
-                "quantity": str(historical_quantity),
-                "unit_price": str(round(historical_unit_price, 2)),
-                "quote_date": created_at.strftime("%Y-%m-%d"),
-                "quantity_similarity": round(quantity_similarity, 3),
-                "weight": round(weight, 3),
-                "price_factor": str(round(factor, 4)),
-            })
-
-        samples.sort(key=lambda sample: sample["weight"], reverse=True)
-        samples = samples[:20]
-
-        # A small history is informational only; three records are the minimum
-        # required before it can influence the generated customer quote.
-        if len(weighted_factors) < 3:
-            return {
-                "factor": Decimal("1"),
-                "sample_count": len(weighted_factors),
-                "samples": samples,
-            }
-        total_weight = sum(weights)
-        factor = (
-            sum(value * Decimal(str(weight)) for value, weight in zip(weighted_factors, weights))
-            / Decimal(str(total_weight))
-        )
-        return {
-            "factor": max(Decimal("0.85"), min(Decimal("1.15"), factor)),
-            "sample_count": len(weighted_factors),
-            "samples": samples,
-        }
-
-    @staticmethod
-    def _collect_upstream_plans(delivery, database):
-        import json
-        from decimal import Decimal
-        from ccAPPSdb.input.models import OperationPlan
-
-        visited = set()
-        result = []
-        queue = [(delivery, abs(delivery.quantity or Decimal("1")))]
-
-        while queue:
-            plan, required_qty = queue.pop(0)
-            if (plan.reference, str(required_qty)) in visited:
-                continue
-            visited.add((plan.reference, str(required_qty)))
-            result.append((plan, abs(required_qty)))
-
-            try:
-                plan_data = plan.plan
-                if isinstance(plan_data, str):
-                    plan_data = json.loads(plan_data)
-                if isinstance(plan_data, dict):
-                    for entry in plan_data.get("upstream_opplans", []):
-                        # Entry can be a string (reference) or a list [reference, ...ratios]
-                        ref = str(entry[0]) if isinstance(entry, list) else str(entry)
-                        upstream_qty = (
-                            Decimal(str(entry[1]))
-                            if isinstance(entry, list) and len(entry) > 1
-                            else abs(plan.quantity or Decimal("1"))
-                        )
-                        # Plan data stores the total quantity sourced from each
-                        # upstream plan. Scale it to the portion needed here.
-                        plan_qty = abs(plan.quantity or Decimal("1"))
-                        qty = upstream_qty * min(Decimal("1"), required_qty / plan_qty)
-                        up = OperationPlan.objects.using(database).filter(reference=ref).first()
-                        if up:
-                            queue.append((up, abs(qty)))
-                        elif " @ " in ref:
-                            item_name = ref.rsplit(" @ ", 1)[0]
-                            result.append((None, abs(qty), item_name))
-            except (json.JSONDecodeError, TypeError, AttributeError):
-                pass
-
-        return result
-
-    @staticmethod
-    def _get_quote_history_mode(database):
-        try:
-            with connections[database].cursor() as cursor:
-                cols = {
-                    c.name
-                    for c in connections[database].introspection.get_table_description(
-                        cursor, "quote_history"
-                    )
-                }
-        except Exception:
-            return "missing"
-
-        if {"source", "lastmodified"}.issubset(cols):
-            return "audit"
-        if {"demand_id", "version", "quote_data", "created_at"}.issubset(cols):
-            return "legacy"
-        return "unsupported"
-
-    @staticmethod
-    def _save_quote_history(database, demand, version, quote_data, mode):
-        if mode == "audit":
-            from ccAPPSdb.input.models import QuoteHistory
-
-            QuoteHistory.objects.using(database).create(
-                demand=demand,
-                version=version,
-                quote_data=quote_data,
-            )
-            return
-
-        if mode == "legacy":
-            import json
-
-            with connections[database].cursor() as cursor:
-                cursor.execute(
-                    """
-                    insert into quote_history
-                    (demand_id, version, quote_data, created_at)
-                    values (%s, %s, %s::jsonb, now())
-                    """,
-                    [demand.name, version, json.dumps(quote_data)],
-                )
-            return
-
-        raise ProgrammingError("Unsupported quote_history schema")
 
 
 @PlanTaskRegistry.register

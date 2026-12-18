@@ -24,6 +24,8 @@ size_t g_lastIncomplete = 0;
 size_t g_lastNamedLate = 0;
 size_t g_lastWindowLate = 0;
 std::string g_lastLocalMode;
+std::unordered_map<std::string, double> g_scheduleBaselineCoverage;
+std::unordered_map<Buffer*, double> g_scheduleBaselineSafetyShortfall;
 int g_lastUnlockInWindow = 0;
 std::string g_lastPreflightConflicts;
 
@@ -270,8 +272,20 @@ bool bufferHasMaterialShortage(Buffer* buffer) {
     if (problem->hasType<ProblemMaterialShortage>()) return true;
   for (auto flow = buffer->getFlowPlans().begin();
        flow != buffer->getFlowPlans().end(); ++flow)
-    if (flow->getOnhand() < -ROUNDING_ERROR) return true;
+    if (flow->isLastOnDate() && flow->getOnhand() < -ROUNDING_ERROR) return true;
   return false;
+}
+
+double maximumSafetyShortfall(Buffer* buffer) {
+  const Date origin = Plan::instance().getCurrent();
+  double shortage = std::max(0.0, buffer->getFlowPlans().getMin(origin) -
+                                     buffer->getOnHand(origin, false));
+  for (auto flow = buffer->getFlowPlans().begin();
+       flow != buffer->getFlowPlans().end(); ++flow)
+    if (flow->getDate() >= origin)
+      shortage = std::max(shortage,
+          buffer->getFlowPlans().getMin(flow->getDate()) - flow->getOnhand());
+  return shortage;
 }
 
 unordered_set<Buffer*> localMaterialProblems() {
@@ -686,9 +700,13 @@ size_t countGlobalOpenOrderIncomplete() {
   for (auto demand = Demand::begin(); demand != Demand::end(); ++demand) {
     const unsigned short status = demand->getStatus();
     if (!(status & (Demand::STATUS_OPEN | Demand::STATUS_QUOTE))) continue;
-    if (demand->getQuantity() > ROUNDING_ERROR &&
+    double required = demand->getQuantity();
+    const auto baseline = g_scheduleBaselineCoverage.find(demand->getName());
+    if (baseline != g_scheduleBaselineCoverage.end())
+      required = std::min(required, baseline->second);
+    if (required > ROUNDING_ERROR &&
         demandDeliveredOrPlanned(&*demand) + ROUNDING_ERROR <
-            demand->getQuantity())
+            required)
       ++incomplete;
   }
   return incomplete;
@@ -765,6 +783,21 @@ size_t countGlobalMaterialShortages() {
     if (purchasedInfiniteLedger(&*buffer)) continue;
     if (buffer->getDetectProblems()) buffer->updateProblems();
     if (bufferHasMaterialShortage(&*buffer)) {
+      const auto baseline = g_scheduleBaselineSafetyShortfall.find(&*buffer);
+      if (baseline != g_scheduleBaselineSafetyShortfall.end()) {
+        bool physicalShortage = false;
+        for (auto flow = buffer->getFlowPlans().begin();
+             flow != buffer->getFlowPlans().end(); ++flow)
+          if (flow->isLastOnDate() && flow->getOnhand() < -ROUNDING_ERROR) {
+            physicalShortage = true;
+            break;
+          }
+        // Existing safety-stock warnings are not new failures. Still reject
+        // every negative ledger and any increase in the safety shortfall.
+        if (!physicalShortage &&
+            maximumSafetyShortfall(&*buffer) <= baseline->second + ROUNDING_ERROR)
+          continue;
+      }
       ++shortages;
       bool described = false;
       for (auto problem = buffer->getProblems(); problem != Problem::end();
@@ -860,7 +893,8 @@ double calendarCapacityAt(Calendar* calendar, Date at, CalendarBucket** bucketOu
 
 // infinitePast means the interval already fits. Any other date is the next
 // start worth trying.
-Date capacityRetry(OperationPlan* plan, Date start, Date end) {
+Date capacityRetry(OperationPlan* plan, Date start, Date end,
+                   bool firmOnly = false) {
   if (!plan || end <= start) return Date::infinitePast;
   for (auto load = plan->beginLoadPlans(); load != plan->endLoadPlans();
        ++load) {
@@ -922,7 +956,8 @@ Date capacityRetry(OperationPlan* plan, Date start, Date end) {
                                        : staticMaximum;
       // Midnight bucket edges are one second of default value. They are not
       // a downtime the whole job has to jump over.
-      if (capacity <= ROUNDING_ERROR && next - cursor <= Duration(2L)) {
+      if (capacity <= ROUNDING_ERROR && next - cursor <= Duration(2L) &&
+          !g_lastChangedResources.count(resource)) {
         cursor = next;
         continue;
       }
@@ -932,7 +967,9 @@ Date capacityRetry(OperationPlan* plan, Date start, Date end) {
            other != resource->getLoadPlans().end(); ++other) {
         if (other->getEventType() != 1) continue;
         OperationPlan* op = other->getOperationPlan();
-        if (!op || op == plan) continue;
+        if (!op || op == plan || !static_cast<const LoadPlan*>(&*other)->isStart() ||
+            (firmOnly && (op->getProposed() || op->getApproved())))
+          continue;
         if (op->getStart() <= cursor && op->getEnd() > cursor) {
           used += fabs(other->getQuantity());
           release = min(release, op->getEnd());
@@ -1078,6 +1115,7 @@ void evaluateLocalRescheduleOutcome(const string& mode) {
   // is to drop the short lot. Combined allows that only when material is the
   // sole active family (no order/resource trigger).
   const bool allowZeroApplied =
+      (g_lastLocalStage == "local_scope_empty" && !hasOrderTrigger) ||
       mode == "material" ||
       (combined && hasMaterialTrigger && !hasOrderTrigger &&
        !hasResourceTrigger);
@@ -1086,6 +1124,43 @@ void evaluateLocalRescheduleOutcome(const string& mode) {
            << "\n"
            << flush;
     return;
+  }
+  if (envInt("LOCAL_SUPPLY_REBUILD", 0) == 1) {
+    // Validate the ledger that can be exported. A trial or hidden operation
+    // can still have a flow event, but that event won't back a saved delivery.
+    unordered_set<const OperationPlan*> exportable;
+    for (auto plan = OperationPlan::begin(); plan != OperationPlan::end(); ++plan) {
+      const auto* operation = plan->getOperation();
+      if (!operation->getHidden() ||
+          operation->hasType<OperationInventory, OperationItemSupplier,
+                             OperationItemDistribution>() ||
+          plan->getDemand() || (plan->getOwner() && plan->getOwner()->getDemand()))
+        exportable.insert(&*plan);
+    }
+    std::ostringstream conflicts;
+    for (auto& buffer : Buffer::all()) {
+      if (buffer.hasType<BufferInfinite>()) continue;
+      double onhand = 0;
+      for (auto flow = buffer.getFlowPlans().begin();
+           flow != buffer.getFlowPlans().end(); ++flow) {
+        if (flow->getEventType() == 1 && exportable.count(flow->getOperationPlan()))
+          onhand += flow->getQuantity();
+        if (!flow->isLastOnDate() || onhand >= -ROUNDING_ERROR)
+          continue;
+        ++g_lastIncomplete;
+        conflicts << "重建后出现负库存：" << buffer.getName() << "，时间："
+                  << flow->getDate() << "。\n";
+        break;
+      }
+    }
+    if (planEnforceCapacity()) g_lastIncomplete += countGlobalResourceOverloads();
+    if (g_lastIncomplete) {
+      g_lastLocalStage = "local_supply_rebuild_infeasible";
+      g_lastPreflightConflicts += conflicts.str();
+      logger << "Supply rebuild validation failed: " << g_lastIncomplete
+             << " material or capacity conflicts\n" << conflicts.str() << flush;
+      return;
+    }
   }
   if (combined) {
     size_t orderIncomplete = 0;
@@ -1153,10 +1228,29 @@ void evaluateLocalRescheduleOutcome(const string& mode) {
       return;
     }
     const size_t left = countNamedMaterialShortages(check);
-    g_lastIncomplete = left;
+    unordered_set<int> changedClusters;
+    for (auto* buffer : check) if (buffer) changedClusters.insert(buffer->getCluster());
+    size_t missingOrders = 0;
+    std::ostringstream missing;
+    for (auto demand = Demand::begin(); demand != Demand::end(); ++demand) {
+      if (demand->getStatus() != Demand::STATUS_OPEN ||
+          !changedClusters.count(demand->getCluster())) continue;
+      const double planned = demandDeliveredOrPlanned(&*demand);
+      double required = demand->getQuantity();
+      const auto baseline = g_scheduleBaselineCoverage.find(demand->getName());
+      if (baseline != g_scheduleBaselineCoverage.end())
+        required = std::min(required, baseline->second);
+      if (planned + ROUNDING_ERROR < required) {
+        ++missingOrders;
+        missing << "订单“" << demand->getName() << "”未完整满足：已计划 "
+                << planned << " / " << demand->getQuantity() << "。\n";
+      }
+    }
+    if (missingOrders) g_lastPreflightConflicts += missing.str();
+    g_lastIncomplete = left + missingOrders;
     g_lastNamedLate = 0;
     g_lastWindowLate = 0;
-    g_lastLocalOk = left == 0 ? 1 : 0;
+    g_lastLocalOk = left == 0 && missingOrders == 0 ? 1 : 0;
     logger << "CP local outcome: type=material applied=" << g_lastLocalApplied
            << " changed_materials=" << check.size()
            << " shortages_left=" << left
@@ -1169,16 +1263,20 @@ void evaluateLocalRescheduleOutcome(const string& mode) {
     // (容量×时段 via maximum_calendar; max=0 scalar is legacy fallback).
     // "loads_left==0" is wrong for personnel / timed downtime — work may
     // remain on the resource outside the outage or at reduced headcount.
-    const size_t overloads = countChangedResourceOverloads();
+    const bool supplyPlacement = g_lastLocalStage == "local_resource_placement";
+    const size_t overloads = supplyPlacement ? countGlobalResourceOverloads()
+                                             : countChangedResourceOverloads();
+    const size_t shortages = supplyPlacement ? countGlobalMaterialShortages() : 0;
     const size_t left = countLoadsOnChangedResources(
         g_lastChangedResources, g_lastLocalRangeStart, g_lastLocalRangeEnd);
-    g_lastIncomplete = overloads;
+    g_lastIncomplete = overloads + shortages;
     g_lastNamedLate = 0;
     g_lastWindowLate = 0;
-    g_lastLocalOk = overloads == 0 ? 1 : 0;
+    g_lastLocalOk = g_lastIncomplete == 0 ? 1 : 0;
     logger << "CP local outcome: type=resource applied=" << g_lastLocalApplied
            << " changed_resources=" << g_lastChangedResources.size()
            << " capacity_overloads=" << overloads
+           << " material_shortages=" << shortages
            << " loads_on_changed=" << left
            << (g_lastLocalOk ? " ok\n" : " unresolved\n")
            << flush;
@@ -1335,14 +1433,65 @@ void localSetPreflightConflicts(const std::string& text) {
 }
 std::string localLastPreflightConflicts() { return g_lastPreflightConflicts; }
 
+bool validateLocalOrderQuantities(bool approvedLocked) {
+  if (!localRescheduleEnabled()) return true;
+  std::ostringstream conflicts;
+  size_t count = 0;
+  for (const auto& name : localNewDemandNames()) {
+    Demand* demand = Demand::find(name);
+    if (!demand) continue;
+    double locked = 0;
+    std::unordered_set<OperationPlan*> seen;
+    for (auto* delivery : demand->getDelivery()) {
+      auto* root = delivery->getTopOwner();
+      if (!root) root = delivery;
+      if (!seen.insert(root).second) continue;
+      bool protectedTree = false;
+      std::vector<OperationPlan*> pending{root};
+      while (!pending.empty()) {
+        auto* node = pending.back();
+        pending.pop_back();
+        if (!node->getProposed() &&
+            (approvedLocked || !node->getApproved())) protectedTree = true;
+        for (OperationPlan::iterator child(node); child != node->end(); ++child)
+          pending.push_back(&*child);
+      }
+      if (protectedTree) locked += delivery->getQuantity();
+    }
+    if (locked > demand->getQuantity() + ROUNDING_ERROR) {
+      ++count;
+      conflicts << "订单“" << name << "”数量 " << demand->getQuantity()
+                << " 小于已锁定供应数量 " << locked
+                << "，请先处理锁定计划后再重排。\n";
+    }
+  }
+  if (!count) return true;
+  g_lastLocalOk = 0;
+  g_lastIncomplete = count;
+  g_lastLocalStage = "local_locked_quantity_conflict";
+  g_lastPreflightConflicts = conflicts.str();
+  return false;
+}
+
 LocalScopeGuard::LocalScopeGuard() = default;
 
 std::unordered_set<Buffer*> localChangedMaterials() {
   return localChangedMaterialsImpl();
 }
 
+double localSchedulingMinimum(Buffer* buffer, Date date) {
+  const auto baseline = g_scheduleBaselineSafetyShortfall.find(buffer);
+  const double allowed = baseline == g_scheduleBaselineSafetyShortfall.end()
+                             ? 0.0 : baseline->second;
+  return std::max(0.0, buffer->getFlowPlans().getMin(date) - allowed);
+}
+
 std::unordered_set<std::string> localNewDemands() {
   return localNewDemandNames();
+}
+
+std::unordered_set<std::string> localDeletedDemands() {
+  return localDeletedDemandNames();
 }
 
 std::unordered_set<std::string> localSupplyExpansionNames() {
@@ -1434,74 +1583,34 @@ LocalScopeGuard::~LocalScopeGuard() {
   if (active && !skipOptimization) evaluateLocalRescheduleOutcome(mode);
 }
 
-void applyLocalRescheduleScope(LocalScopeGuard& guard) {
-  if (!localRescheduleEnabled()) return;
-  if (envInt("CP_PARTITION_GROUP", 0) > 0) return;
+struct PreparedLocalReschedule {
+  Date rangeStart, rangeEnd;
+  unordered_set<Buffer*> materials;
+  unordered_set<Resource*> resources;
+  bool deleteOnly = false;
+};
+
+static bool prepareLocalReschedule(LocalScopeGuard& guard, bool restrictWindow,
+                                   PreparedLocalReschedule& prepared) {
+  g_scheduleBaselineCoverage.clear();
+  g_scheduleBaselineSafetyShortfall.clear();
+  if (!localRescheduleEnabled()) return false;
+  if (restrictWindow && envInt("CP_PARTITION_GROUP", 0) > 0) return false;
+  // A scheduler preserves existing supplies. It cannot fill an unrelated
+  // order that already lacked supply on input. Supply regeneration still
+  // requires full demand coverage, including after a supply reduction.
+  if (envInt("LOCAL_SUPPLY_REGEN", 0) == 0) {
+    for (auto demand = Demand::begin(); demand != Demand::end(); ++demand)
+      g_scheduleBaselineCoverage[demand->getName()] =
+          demandDeliveredOrPlanned(&*demand);
+    for (auto buffer = Buffer::begin(); buffer != Buffer::end(); ++buffer)
+      g_scheduleBaselineSafetyShortfall[&*buffer] = maximumSafetyShortfall(&*buffer);
+  }
   const Date origin = Plan::instance().getCurrent();
-  const int days =
-      max(1, envInt("CP_HORIZON_DAYS", envInt("CP_EARLY_DAYS", 3)));
   const Date rangeStart = origin;
-  const Date rangeEnd = origin + Duration(static_cast<long>(days) * 86400L);
-  const string levelSetting = envLocalString("LOCAL_RESCHEDULE_LEVEL", "CP_LOCAL_RESCHEDULE_LEVEL", "auto");
-  int explicitLevel = 0;
-  auto relaxHas = [](const string& relaxCsv, const char* token) -> bool {
-    if (!token || !*token || relaxCsv.empty()) return false;
-    string cur;
-    for (size_t i = 0; i <= relaxCsv.size(); ++i) {
-      const char ch = i < relaxCsv.size() ? relaxCsv[i] : ',';
-      if (ch == ',' || ch == ';' || ch == '|' || ch == ' ') {
-        if (!cur.empty()) {
-          for (char& c : cur) c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
-          if (cur == token) return true;
-          cur.clear();
-        }
-      } else {
-        cur.push_back(ch);
-      }
-    }
-    return false;
-  };
-  // custom + relax=window: keep L1/L2 outside policy, but also put in-window
-  // non-seeds into hot (do not freeze them). relax=all is true L3.
-  bool unlockInWindowNonSeeds = false;
-  if (levelSetting == "custom") {
-    // Customer-defined freeze: start from scope_base, then apply 松绑 tokens.
-    //   neighbors / personnel → at least L2 (+ personnel neighbor links)
-    //   window               → unlock in-window non-seeds (not full L3)
-    //   all / global / l3    → L3 global (no freeze)
-    explicitLevel = max(1, min(3, envLocalInt("LOCAL_SCOPE_BASE", "CP_LOCAL_SCOPE_BASE", 1)));
-    const string relax = envLocalString("LOCAL_SCOPE_RELAX", "CP_LOCAL_SCOPE_RELAX", "");
-    if (relaxHas(relax, "all") || relaxHas(relax, "global") ||
-        relaxHas(relax, "l3")) {
-      explicitLevel = 3;
-    } else {
-      if (relaxHas(relax, "neighbors") || relaxHas(relax, "neighbor") ||
-          relaxHas(relax, "personnel") || relaxHas(relax, "person") ||
-          relaxHas(relax, "l2")) {
-        explicitLevel = max(explicitLevel, 2);
-      }
-      if (relaxHas(relax, "window") || relaxHas(relax, "in_window") ||
-          relaxHas(relax, "in-window")) {
-        unlockInWindowNonSeeds = true;
-      }
-    }
-    if (relaxHas(relax, "personnel") || relaxHas(relax, "person")) {
-      // Prefer explicit env if already set; otherwise enable for this solve.
-      if (getenv("CP_LOCAL_L2_INCLUDE_PERSONNEL") == nullptr)
-        setenv("CP_LOCAL_L2_INCLUDE_PERSONNEL", "1", 0);
-    }
-    logger << "CP local custom scope: base="
-           << envLocalInt("LOCAL_SCOPE_BASE", "CP_LOCAL_SCOPE_BASE", 1) << " relax='" << relax
-           << "' -> level=" << explicitLevel
-           << (unlockInWindowNonSeeds ? " unlock_in_window=1" : "")
-           << "\n"
-           << flush;
-  } else if (levelSetting != "auto")
-    try {
-      explicitLevel = max(1, min(3, stoi(levelSetting)));
-    } catch (...) {
-      explicitLevel = 0;
-    }
+  const Date rangeEnd = restrictWindow
+      ? origin + Duration(static_cast<long>(max(1, envInt("CP_HORIZON_DAYS", envInt("CP_EARLY_DAYS", 3)))) * 86400L)
+      : Date::infiniteFuture;
   string mode = envLocalString("LOCAL_RESCHEDULE_TYPE", "CP_LOCAL_RESCHEDULE_TYPE", "order");
   transform(mode.begin(), mode.end(), mode.begin(),
             [](unsigned char ch) { return static_cast<char>(tolower(ch)); });
@@ -1516,7 +1625,7 @@ void applyLocalRescheduleScope(LocalScopeGuard& guard) {
   guard.active = true;
   guard.mode = mode;
   g_lastLocalMode = mode;
-  g_lastUnlockInWindow = unlockInWindowNonSeeds ? 1 : 0;
+  g_lastUnlockInWindow = 0;
   g_lastLocalLevel = 0;
   g_lastIncomplete = 0;
   g_lastNamedLate = 0;
@@ -1539,17 +1648,8 @@ void applyLocalRescheduleScope(LocalScopeGuard& guard) {
              << " demand(s) still exist; delete demand and operationplans "
                 "before rescheduling\n"
              << flush;
-      return;
+      return false;
     }
-  }
-  // Local repair defaults change-rate on (minimize churn). Disable with
-  // CP_LOCAL_CHANGE_RATE=0.
-  if (envLocalInt("LOCAL_CHANGE_RATE", "CP_LOCAL_CHANGE_RATE", 1) != 0) {
-    setenv("CP_CHANGE_RATE_ENABLED", "1", 1);
-    setenv("CP_ANCHOR_SEED", "1", 1);
-    logger << "CP local: change-rate + anchor-seed enabled "
-              "(CP_LOCAL_CHANGE_RATE=1)\n"
-           << flush;
   }
   // Material: named supply-change buffers; material-only also allows 自制
   // shortage auto-seed. Combined requires an explicit material list.
@@ -1617,6 +1717,205 @@ void applyLocalRescheduleScope(LocalScopeGuard& guard) {
     logger << "CP local history boundary: frozen " << historicalFrozen
            << " started operationplan(s) before " << origin << "\n"
            << flush;
+  prepared.rangeStart = rangeStart;
+  prepared.rangeEnd = rangeEnd;
+  prepared.materials = affectedMaterials;
+  prepared.resources = affectedResources;
+  prepared.deleteOnly = hasOrderDeleteOnly;
+  return true;
+}
+
+void applySupplyRescheduleProtection(LocalScopeGuard& guard) {
+  PreparedLocalReschedule prepared;
+  if (!prepareLocalReschedule(guard, false, prepared)) return;
+  const bool placementOnly = envInt("LOCAL_SUPPLY_REGEN", 1) == 0;
+  const bool rebuild = envInt("LOCAL_SUPPLY_REBUILD", 0) == 1;
+  if (guard.mode == "resource" && (placementOnly || rebuild)) {
+    vector<OperationPlan*> roots;
+    unordered_set<OperationPlan*> hot;
+    for (auto plan = OperationPlan::begin(); plan != OperationPlan::end(); ++plan)
+      if (placementOnly && !plan->getOwner()) roots.push_back(&*plan);
+    for (auto plan = OperationPlan::begin(); plan != OperationPlan::end(); ++plan) {
+      bool affected = false;
+      for (auto load = plan->beginLoadPlans(); load != plan->endLoadPlans(); ++load)
+        if (load->isStart() && prepared.resources.count(load->getResource())) {
+          affected = true;
+          break;
+        }
+      if (!affected) continue;
+      const bool movable = plan->getProposed() || plan->getApproved();
+      if ((!placementOnly && movable) ||
+          capacityRetry(&*plan, plan->getStart(), plan->getEnd(), !movable) ==
+          Date::infinitePast)
+        continue;
+      if (!movable) {
+        guard.skipOptimization = true;
+        g_lastLocalOk = 0;
+        g_lastIncomplete = 1;
+        g_lastLocalStage = "local_locked_capacity_conflict";
+        g_lastPreflightConflicts =
+            "已锁定工单 " + plan->getReference() + " 与设备产能变化冲突。";
+        return;
+      }
+      hot.insert(plan->getTopOwner());
+    }
+    if (!placementOnly) {
+      g_lastLocalStage = "local_supply_resource_rebuild";
+      return;
+    }
+    // Separate MO roots can form one BOM chain. Releasing only the machine
+    // root freezes its consumers at dates preceding the delayed receipt.
+    // Close over dated material links in both directions before freezing.
+    bool expanded = true;
+    while (expanded) {
+      expanded = false;
+      unordered_set<Buffer*> linked;
+      for (auto* root : hot) {
+        vector<OperationPlan*> pending{root};
+        while (!pending.empty()) {
+          auto* node = pending.back();
+          pending.pop_back();
+          for (auto flow = node->beginFlowPlans(); flow != node->endFlowPlans(); ++flow)
+            if (fabs(flow->getQuantity()) > ROUNDING_ERROR)
+              linked.insert(flow->getBuffer());
+          for (auto children = node->getSubOperationPlans(); auto* child = children.next();)
+            pending.push_back(child);
+        }
+      }
+      for (auto* root : roots) {
+        if (hot.count(root) || (!root->getProposed() && !root->getApproved()) ||
+            root->getOperation()->hasType<OperationItemSupplier, OperationInventory>())
+          continue;
+        vector<OperationPlan*> pending{root};
+        bool connected = false;
+        while (!pending.empty() && !connected) {
+          auto* node = pending.back();
+          pending.pop_back();
+          for (auto flow = node->beginFlowPlans(); flow != node->endFlowPlans(); ++flow)
+            if (fabs(flow->getQuantity()) > ROUNDING_ERROR &&
+                linked.count(flow->getBuffer())) {
+              connected = true;
+              break;
+            }
+          for (auto children = node->getSubOperationPlans(); auto* child = children.next();)
+            pending.push_back(child);
+        }
+        if (connected) {
+          hot.insert(root);
+          expanded = true;
+        }
+      }
+    }
+    unlockDeliveriesOfHotSupply(hot, roots);
+    guard.hotRoots = hot.size();
+    for (auto* root : roots) {
+      if (hot.count(root)) continue;
+      vector<OperationPlan*> nodes{root};
+      while (!nodes.empty()) {
+        auto* node = nodes.back();
+        nodes.pop_back();
+        if (node->getProposed() || node->getApproved()) {
+          guard.frozen.emplace_back(node, node->getStatus());
+          node->setStatusRaw("confirmed");
+        }
+        for (auto child = node->getSubOperationPlans(); auto* next = child.next();)
+          nodes.push_back(next);
+      }
+    }
+    g_lastLocalStage = "local_resource_placement";
+    return;
+  }
+  for (auto plan = OperationPlan::begin(); plan != OperationPlan::end(); ++plan)
+    if (!plan->getOwner() && (plan->getProposed() || plan->getApproved()))
+      ++guard.hotRoots;
+  g_lastUnlockInWindow = 1;
+  g_lastLocalStage = "local_unrestricted";
+  logger << "Supply reschedule: all " << guard.hotRoots
+         << " future movable roots eligible; no CP/GA scope processing; "
+            "firm and started work remain frozen\n" << flush;
+}
+
+void applyLocalRescheduleScope(LocalScopeGuard& guard) {
+  PreparedLocalReschedule prepared;
+  if (!prepareLocalReschedule(guard, true, prepared)) return;
+  const Date origin = Plan::instance().getCurrent();
+  const Date rangeStart = prepared.rangeStart, rangeEnd = prepared.rangeEnd;
+  const auto& affectedMaterials = prepared.materials;
+  const auto& affectedResources = prepared.resources;
+  const string mode = guard.mode;
+  const bool combined = isCombinedLocalMode(mode);
+  const bool deletedOrderResourceScope = prepared.deleteOnly;
+  const bool hasOrderDeleteOnly = prepared.deleteOnly;
+  const string levelSetting = envLocalString("LOCAL_RESCHEDULE_LEVEL", "CP_LOCAL_RESCHEDULE_LEVEL", "auto");
+  int explicitLevel = 0;
+  auto relaxHas = [](const string& relaxCsv, const char* token) -> bool {
+    if (!token || !*token || relaxCsv.empty()) return false;
+    string cur;
+    for (size_t i = 0; i <= relaxCsv.size(); ++i) {
+      const char ch = i < relaxCsv.size() ? relaxCsv[i] : ',';
+      if (ch == ',' || ch == ';' || ch == '|' || ch == ' ') {
+        if (!cur.empty()) {
+          for (char& c : cur) c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
+          if (cur == token) return true;
+          cur.clear();
+        }
+      } else {
+        cur.push_back(ch);
+      }
+    }
+    return false;
+  };
+  // custom + relax=window: keep L1/L2 outside policy, but also put in-window
+  // non-seeds into hot (do not freeze them). relax=all is true L3.
+  bool unlockInWindowNonSeeds = false;
+  if (levelSetting == "custom") {
+    // Customer-defined freeze: start from scope_base, then apply 松绑 tokens.
+    //   neighbors / personnel → at least L2 (+ personnel neighbor links)
+    //   window               → unlock in-window non-seeds (not full L3)
+    //   all / global / l3    → L3 global (no freeze)
+    explicitLevel = max(1, min(3, envLocalInt("LOCAL_SCOPE_BASE", "CP_LOCAL_SCOPE_BASE", 1)));
+    const string relax = envLocalString("LOCAL_SCOPE_RELAX", "CP_LOCAL_SCOPE_RELAX", "");
+    if (relaxHas(relax, "all") || relaxHas(relax, "global") ||
+        relaxHas(relax, "l3")) {
+      explicitLevel = 3;
+    } else {
+      if (relaxHas(relax, "neighbors") || relaxHas(relax, "neighbor") ||
+          relaxHas(relax, "personnel") || relaxHas(relax, "person") ||
+          relaxHas(relax, "l2")) {
+        explicitLevel = max(explicitLevel, 2);
+      }
+      if (relaxHas(relax, "window") || relaxHas(relax, "in_window") ||
+          relaxHas(relax, "in-window")) {
+        unlockInWindowNonSeeds = true;
+      }
+    }
+    if (relaxHas(relax, "personnel") || relaxHas(relax, "person")) {
+      // Prefer explicit env if already set; otherwise enable for this solve.
+      if (getenv("CP_LOCAL_L2_INCLUDE_PERSONNEL") == nullptr)
+        setenv("CP_LOCAL_L2_INCLUDE_PERSONNEL", "1", 0);
+    }
+    logger << "CP local custom scope: base="
+           << envLocalInt("LOCAL_SCOPE_BASE", "CP_LOCAL_SCOPE_BASE", 1) << " relax='" << relax
+           << "' -> level=" << explicitLevel
+           << (unlockInWindowNonSeeds ? " unlock_in_window=1" : "")
+           << "\n"
+           << flush;
+  } else if (levelSetting != "auto")
+    try {
+      explicitLevel = max(1, min(3, stoi(levelSetting)));
+    } catch (...) {
+      explicitLevel = 0;
+    }
+  g_lastUnlockInWindow = unlockInWindowNonSeeds ? 1 : 0;
+  // Local repair defaults change-rate on (minimize churn). Disable with
+  // CP_LOCAL_CHANGE_RATE=0.
+  if (envLocalInt("LOCAL_CHANGE_RATE", "CP_LOCAL_CHANGE_RATE", 1) != 0) {
+    setenv("CP_CHANGE_RATE_ENABLED", "1", 1);
+    setenv("CP_ANCHOR_SEED", "1", 1);
+    logger << "CP local: change-rate + anchor-seed enabled "
+              "(CP_LOCAL_CHANGE_RATE=1)\n"
+           << flush;
+  }
   if ((mode == "material" || combined) && !affectedMaterials.empty()) {
     logger << "CP local material-change set:";
     for (Buffer* buf : affectedMaterials)
@@ -1676,7 +1975,13 @@ void applyLocalRescheduleScope(LocalScopeGuard& guard) {
     if (selected) hot.insert(root);
   }
   const size_t directRoots = hot.size();
-  if (directRoots == 0) {
+  // A new demand has no root yet. Supply-generating solvers must still
+  // enter the scoped solve: existing in-window roots can be frozen while
+  // the new work is created and placed around their reservations.
+  const bool needsNewSupply =
+      envInt("LOCAL_SUPPLY_REGEN", 0) != 0 &&
+      !localSupplyExpansionNames().empty();
+  if (directRoots == 0 && !needsNewSupply) {
     // A deleted order with no resource assignments has no meaningful local
     // neighbor scope. The deletion itself is complete, so keep it a no-op.
     if (hasOrderDeleteOnly && !wantMaterialSeeds &&
@@ -1693,6 +1998,11 @@ void applyLocalRescheduleScope(LocalScopeGuard& guard) {
            << " affected_resources=" << affectedResources.size()
            << " matched no root work orders; skip local freeze\n"
            << flush;
+    // A resource/material change can affect no existing work. Validate the
+    // changed constraints before accepting that as a successful no-op.
+    // A missing named order remains a failure through the normal qty gate.
+    g_lastLocalStage = "local_scope_empty";
+    evaluateLocalRescheduleOutcome(mode);
     guard.skipOptimization = true;
     return;
   }

@@ -1,0 +1,205 @@
+=== hard_seed 2026-10-30 14:36:28 ===
+WARNING Warning: parameter forecast.calendar not set. No forecast will be calculated.
+INFO Start step 75 'Checking Measures'
+INFO Finished 'Checking Measures' in 0:00:00 
+
+INFO Start step 76 'Sanity check on the database'
+INFO Analyzed database
+INFO Finished 'Sanity check on the database' in 0:00:00 
+
+INFO Start step 78 'Check broken supply paths'
+INFO skipping search of broken supply
+INFO Finished 'Check broken supply paths' in 0:00:00 
+
+INFO Start step 79 'Checking Buckets'
+INFO Finished 'Checking Buckets' in 0:00:00 
+
+INFO Start step 90 'Importing parameters'
+INFO Current date: 2026-10-16 08:00:00
+INFO Finished 'Importing parameters' in 0:00:00 
+
+INFO Start step 90.25 'Load measures'
+INFO Loaded 12 measures in 0.00 seconds
+INFO Successfully compiled expressions
+INFO Finished 'Load measures' in 0:00:00 
+
+INFO Start step 90.5 'Setting database connection and cache'
+INFO Finished 'Setting database connection and cache' in 0:00:00 
+
+INFO Start step 91 'Importing locations'
+INFO Loaded 2 locations in 0.00 seconds
+INFO Finished 'Importing locations' in 0:00:00 
+
+INFO Start step 92 'Importing calendars'
+INFO Loaded 426 calendars in 0.00 seconds
+INFO Finished 'Importing calendars' in 0:00:00 
+
+INFO Start step 93 'Importing calendar buckets'
+INFO Loaded 14117 calendar buckets in 0.13 seconds
+INFO Finished 'Importing calendar buckets' in 0:00:00 
+
+INFO Start step 94 'Importing customers'
+INFO Loaded 1 customers in 0.00 seconds
+INFO Finished 'Importing customers' in 0:00:00 
+
+INFO Start step 94.5 'Importing resources'
+INFO Loaded 1042 resources in 0.53 seconds
+INFO Finished 'Importing resources' in 0:00:00 
+
+INFO Start step 95 'Importing suppliers'
+INFO Loaded 0 suppliers in 0.00 seconds
+INFO Finished 'Importing suppliers' in 0:00:00 
+
+INFO Start step 96 'Importing operations'
+INFO Loaded 4133 operations in 0.05 seconds
+INFO Finished 'Importing operations' in 0:00:00 
+
+INFO Start step 97 'Importing suboperations'
+INFO Loaded 2360 suboperations in 0.01 seconds
+INFO Finished 'Importing suboperations' in 0:00:00 
+
+INFO Start step 97.5 'Importing operation dependencies'
+INFO Loaded 0 operation dependencies in 0.00 seconds
+INFO Finished 'Importing operation dependencies' in 0:00:00 
+
+INFO Start step 98 'Importing items'
+INFO Loaded 11931 items in 0.10 seconds
+INFO Finished 'Importing items' in 0:00:00 
+
+INFO Start step 99 'Importing item suppliers'
+INFO Loaded 0 item suppliers in 0.00 seconds
+INFO Finished 'Importing item suppliers' in 0:00:00 
+
+INFO Start step 100 'Importing item distributions'
+INFO Loaded 0 item distributions in 0.00 seconds
+INFO Finished 'Importing item distributions' in 0:00:00 
+
+INFO Start step 101 'Importing buffers'
+INFO Loaded 11930 buffers in 0.23 seconds
+INFO Finished 'Importing buffers' in 0:00:00 
+
+INFO Start step 102 'Importing setup matrix rules'
+INFO Loaded 0 setup matrices in 0.00 seconds
+INFO Loaded 0 setup matrix rules in 0.00 seconds
+INFO Finished 'Importing setup matrix rules' in 0:00:00 
+
+INFO Start step 104 'Importing resources skills'
+INFO Loaded 0 resource skills in 0.00 seconds
+INFO Finished 'Importing resources skills' in 0:00:00 
+
+INFO Start step 105 'Importing operation materials'
+INFO Loaded 17059 operation materials in 0.08 seconds
+INFO Auto-update operation items...
+INFO Auto-update of 0 operation items in 0.00 seconds
+INFO Finished 'Importing operation materials' in 0:00:00 
+
+INFO Start step 105.5 'Associate calendars to the buffers'
+INFO Finished 'Associate calendars to the buffers' in 0:00:00 
+
+INFO Start step 106 'Importing operation resources'
+INFO Loaded 8199 resource loads in 0.03 seconds
+INFO Finished 'Importing operation resources' in 0:00:00 
+
+INFO Start step 107 'Importing demands'
+INFO Loaded 84 demands in 0.00 seconds
+INFO Finished 'Importing demands' in 0:00:00 
+
+INFO Start step 107.46 'Aggregate demand'
+INFO Aggregate - creating temp tables in 0.05 seconds
+INFO Aggregate - deleted 0 obsolete forecast buckets in 0.00 seconds
+INFO Aggregate - deleted 0 invalid combinations in 0.00 seconds
+INFO Aggregate - updating orders open/total in 0.02 seconds
+INFO Aggregate - pruned 0 empty records in 0.00 seconds
+INFO Aggregate - wrapping up in 0.01 seconds
+INFO Finished 'Aggregate demand' in 0:00:00 
+
+INFO Start step 108 'Importing operationplans'
+WARNING **** Can't create operationplan ****
+WARNING **** Can't create operationplan ****
+INFO Loaded 159 manufacturing orders, 0 purchase orders, 0 distribution orders and 70 deliveries in 0.23 seconds
+INFO Finished 'Importing operationplans' in 0:00:00 
+
+INFO Start step 109 'Importing operationplanmaterials'
+INFO Loaded 0 operationplanmaterials in 0.00 seconds
+INFO Finished 'Importing operationplanmaterials' in 0:00:00 
+
+INFO Start step 199 'Initial plan problems'
+INFO Propagating work-in-progress status information
+Initial problems:
+     invalid data: 9013
+     material shortage: 2
+     overload: 8
+INFO Finished 'Initial plan problems' in 0:00:00 
+
+INFO Start step 200 '生成供应计划'
+INFO Applied FC SNP/lifecycle policy to 3301 operations (economic batch enabled)
+INFO Supply planning window ends at 2026-10-30 00:00:00
+INFO FAS minshipment assign kinds: complete=25, economic_whole=46, exact_whole=13
+INFO Complete-order priority window ends at 2026-10-19 08:00:00; later bottleneck-scope orders may split (61 pulled into window as fillers); FAS lot_split=off; demand rank 预警>未入库>备库
+INFO Loaded generic SNP partial-shipment policy for 11930 materials (84 due-date searches)
+INFO Preserving imported demand priority; complete orders are attempted first
+INFO CP local skip-supply: keeping loaded plan, running CP only (no FAS/MRP rebuild)
+INFO FAS baseline for CP: expanding demand supply and scheduling forward
+INFO Plan type: 1
+INFO Constraints: capa,mfg_lt,po_lt
+INFO Supply solve skipped (cp.local_skip_supply); existing operationplans kept for local CP
+INFO Lifecycle production limits verified for 456 materials
+INFO Skip-supply path: no FAS/MRP commit; CP will repair the loaded schedule
+WARNING CP soft preflight: engine problems before CP: {'material shortage': 2, 'overload': 8} (advisory; hard gate is model preflight)
+INFO Starting CP-SAT on the FAS manufacturing plan
+INFO Running CP-SAT after FAS (throughput, horizon 3 days, objective lexicographic, throughput=personnel, lot_split=0)
+INFO CP entry: run_cp (no partition)
+INFO CP result validation: applied=0 local_ok=False stage=preflight_blocked schedule_problems={'material shortage': 2, 'overload': 8}
+ERROR CP preflight hard blocked; conflicts: overlap resource='PERSON_制造部3工段' cat='人员' ref=91 op='FC_OP_SYNC_G_FC-W-03112_1__E09' [2026-10-16T08:00:00,2026-10-16T08:32:04) vs ref=90 op='FC_OP_SYNC_G_FCM-W2405_1__E10' [2026-10-16T08:00:00,2026-10-16T08:17:00) | overlap resource='PERSON_制造部3工段' cat='人员' ref=90 op='FC_OP_SYNC_G_FCM-W2405_1__E10' [2026-10-16T08:00:00,2026-10-16T08:17:00) vs ref=93 op='FC_OP_SYNC_G_FCM-W2404_1__E08' [2026-10-16T08:00:00,2026-10-16T08:22:00) | overlap resource='PERSON_制造部3工段' cat='人员' ref=93 op='FC_OP_SYNC_G_FCM-W2404_1__E08' [2026-10-16T08:00:00,2026-10-16T08:22:00) vs ref=94 op='FC_OP_SYNC_G_FCM-Q39-0111-1123_1__F05' [2026-10-16T08:00:00,2026-10-16T08:15:36) | overlap resource='PERSON_制造部3工段' cat='人员' ref=94 op='FC_OP_SYNC_G_FCM-Q39-0111-1123_1__F05' [2026-10-16T08:00:00,2026-10-16T08:15:36) vs ref=16 op='FC_OP_SYNC_G_FCM-1149_1__F06' [2026-10-16T08:00:00,2026-10-16T08:00:37) | overlap resource='PERSON_制造部3工段' cat='人员' ref=16 op='FC_OP_SYNC_G_FCM-1149_1__F06' [2026-10-16T08:00:00,2026-10-16T08:00:37) vs ref=89 op='FC_OP_03.01.03839__E11' [2026-10-16T08:00:00,2026-10-16T08:12:00) | overlap resource='PERSON_制造部3工段' cat='人员' ref=89 op='FC_OP_03.01.03839__E11' [2026-10-16T08:00:00,2026-10-16T08:12:00) vs ref=18 op='FC_OP_SYNC_G_FCM-1149_1__F04' [2026-10-16T08:00:37,2026-10-16T08:11:06) | overlap resource='PERSON_制造部3工段' cat='人员' ref=139 op='FC_OP_SYNC_G_FC-W-03158_1__E11' [2026-10-16T08:17:00,2026-10-16T08:25:52) vs ref=159 op='FC_OP_SYNC_G_FCM-W2405_1__E08' [2026-10-16T08:22:00,2026-10-16T08:56:00) | overlap resource='PERSON_制造部3工段' cat='人员' ref=159 op='FC_OP_SYNC_G_FCM-W2405_1__E08' [2026-10-16T08:22:00,2026-10-16T08:56:00) vs ref=157 op='FC_OP_SYNC_G_FCM-W2404_1__E10' [2026-10-16T08:25:52,2026-10-16T09:31:52) | overlap resource='PERSON_制造部3工段' cat='人员' ref=157 op='FC_OP_SYNC_G_FCM-W2404_1__E10' [2026-10-16T08:25:52,2026-10-16T09:31:52) vs ref=85 op='FC_OP_SYNC_G_FC-W-03112_1__E09' [2026-10-16T08:32:04,2026-10-16T08:36:23) | overlap resource='PERSON_制造部3工段' cat='人员' ref=134 op='FC_OP_SYNC_G_FC-W-03112_1__E09' [2026-10-16T08:49:20,2026-10-16T13:57:40) vs ref=20 op='FC_OP_SYNC_G_FCM-W2405_1__E08' [2026-10-16T08:56:00,2026-10-16T09:13:00) | overlap resource='PERSON_制造部3工段' cat='人员' ref=50 op='FC_OP_SYNC_G_FCM-W2404_1__E08' [2026-10-16T09:31:52,2026-10-16T09:53:52) vs ref=21 op='FC_OP_SYNC_G_FCM-W2405_1__E10' [2026-10-16T09:31:52,2026-10-16T09:48:52) | overlap resource='PERSON_制造部3工段' cat='人员' ref=88 op='FC_OP_SYNC_G_FCM-W2404_1__E10' [2026-10-16T09:53:52,2026-10-16T10:37:52) vs ref=87 op='FC_OP_SYNC_G_FCM-W2405_1__E08' [2026-10-16T09:53:52,2026-10-16T10:44:52) | overlap resource='PERSON_制造部3工段' cat='人员' ref=87 op='FC_OP_SYNC_G_FCM-W2405_1__E08' [2026-10-16T09:53:52,2026-10-16T10:44:52) vs ref=51 op='FC_OP_SYNC_G_FCM-W2404_1__E10' [2026-10-16T10:37:52,2026-10-16T10:59:52) | overlap resource='PERSON_制造部3工段' cat='人员' ref=137 op='FC_OP_SYNC_G_FC-W-03112_1__E11' [2026-10-16T19:15:15,2026-10-16T21:02:33) vs ref=173 op='FC_UNIN_OP_R00415_03.01.03846_1P1' [2026-10-16T20:00:00,2026-10-16T20:22:12) | overlap resource='PERSON_制造部4工段' cat='人员' ref=92 op='FC_OP_SYNC_G_FCM-W2422_3__H03__P4' [2026-10-16T08:00:00,2026-10-16T08:18:00) vs ref=22 op='FC_OP_SYNC_G_FC-W-02611_1__H04__P3' [2026-10-16T08:00:00,2026-10-16T20:28:28) | overlap resource='PERSON_制造部4工段' cat='人员' ref=22 op='FC_OP_SYNC_G_FC-W-02611_1__H04__P3' [2026-10-16T08:00:00,2026-10-16T20:28:28) vs ref=3 op='FC_OP_SYNC_G_FCM-W2357_1__H02__P1' [2026-10-16T08:00:00,2026-10-16T10:16:24) | overlap resource='PERSON_制造部4工段' cat='人员' ref=3 op='FC_OP_SYNC_G_FCM-W2357_1__H02__P1' [2026-10-16T08:00:00,2026-10-16T10:16:24) vs ref=150 op='FC_OP_SYNC_G_FCM-W2238_1__H01__P3' [2026-10-16T08:00:01,2026-10-16T08:12:03) | overlap resource='PERSON_制造部4工段' cat='人员' ref=146 op='FC_OP_SYNC_G_FCM-W1182_2__H03__P5' [2026-10-16T08:31:01,2026-10-16T08:50:31) vs ref=86 op='FC_OP_01.04.00789__H01__P6' [2026-10-16T08:32:04,2026-10-16T09:37:56) | overlap resource='PERSON_制造部4工段' cat='人员' ref=86 op='FC_OP_01.04.00789__H01__P6' [2026-10-16T08:32:04,2026-10-16T09:37:56) vs ref=49 op='FC_OP_SYNC_G_FCM-W2466_1__H03__P3' [2026-10-16T08:50:31,2026-10-16T13:08:31) | overlap resource='PERSON_制造部4工段' cat='人员' ref=49 op='FC_OP_SYNC_G_FCM-W2466_1__H03__P3' [2026-10-16T08:50:31,2026-10-16T13:08:31) vs ref=111 op='FC_OP_01.04.00956__H01__P3' [2026-10-16T09:38:31,2026-10-16T10:02:31) | overlap resource='PERSON_制造部4工段' cat='人员' ref=113 op='FC_OP_01.04.00957__H01__P3' [2026-10-16T10:02:31,2026-10-16T10:26:31) vs ref=142 op='FC_OP_SYNC_G_FCM-QY-003_11__H02__P1' [2026-10-16T10:16:24,2026-10-16T10:47:24) | overlap resource='PERSON_制造部4工段' cat='人员' ref=142 op='FC_OP_SYNC_G_FCM-QY-003_11__H02__P1' [2026-10-16T10:16:24,2026-10-16T10:47:24) vs ref=52 op='FC_UNIN_OP_R00122_01.04.00800_1P1' [2026-10-16T10:26:31,2026-10-16T19:08:21) | overlap resource='PERSON_制造部4工段' cat='人员' ref=52 op='FC_UNIN_OP_R00122_01.04.00800_1P1' [2026-10-16T10:26:31,2026-10-16T19:08:21) vs ref=123 op='FC_OP_SYNC_G_FC-W-03093_3__H02__P3' [2026-10-16T10:47:24,2026-10-16T11:01:24) | overlap resource='PERSON_制造部4工段' cat='人员' ref=44 op='FC_OP_SYNC_G_FCM-W2422_3__H02__P3' [2026-10-16T11:01:24,2026-10-16T21:25:24) vs ref=168 op='FC_UNIN_OP_R00268_01.04.00652' demand='FC_UNIN_QYJG_01.04.00652_WWDDQYJG2610106592_R00268' [2026-10-16T13:08:31,2026-10-16T20:43:11) | overlap resource='PERSON_制造部4工段' cat='人员' ref=168 op='FC_UNIN_OP_R00268_01.04.00652' demand='FC_UNIN_QYJG_01.04.00652_WWDDQYJG2610106592_R00268' [2026-10-16T13:08:31,2026-10-16T20:43:11) vs ref=103 op='FC_OP_01.04.00789__H01__P3' [2026-10-16T19:08:21,2026-10-16T19:26:05) | overlap resource='PERSON_制造部4工段' cat='人员' ref=36 op='FC_UNIN_OP_R00366_01.04.00648_1P1' demand='FC_UNIN_QYJG_01.04.00648_WWDDQYJG2610106592_R00366' [2026-10-16T19:26:05,2026-10-17T07:26:05) vs ref=106 op='FC_OP_01.04.00789__H04__P6' [2026-10-16T20:28:28,2026-10-16T20:37:20) | overlap resource='PERSON_制造部4工段' cat='人员' ref=23 op='FC_OP_SYNC_G_FC-W-02611_1__H04__P3' [2026-10-16T20:37:20,2026-10-17T07:38:50) vs ref=45 op='FC_OP_SYNC_G_FCM-W2422_3__H02__P4' [2026-10-16T21:25:24,2026-10-17T06:25:24) | overlap resource='PERSON_制造部4工段' cat='人员' ref=45 op='FC_OP_SYNC_G_FCM-W2422_3__H02__P4' [2026-10-16T21:25:24,2026-10-17T06:25:24) vs ref=47 op='FC_OP_SYNC_G_FCM-W2466_1__H03__P3' [2026-10-16T22:01:43,2026-10-17T04:53:43) | overlap resource='PERSON_制造部4工段' cat='人员' ref=171 op='FC_UNIN_OP_R00302_01.04.00646_1P1' [2026-10-17T06:25:24,2026-10-17T13:42:44) vs ref=148 op='FC_OP_SYNC_G_FCM-W1441_3__H02__P4' [2026-10-17T06:32:12,2026-10-17T06:57:09) | overlap resource='PERSON_制造部4工段' cat='人员' ref=27 op='FC_OP_SYNC_G_FCM-W1973_1__H02__P4' [2026-10-17T06:57:10,2026-10-17T08:00:46) vs ref=13 op='FC_OP_SYNC_G_FCM-W2356_1__H01__P3' [2026-10-17T07:26:05,2026-10-17T08:02:14) | overlap resource='PERSON_制造部4工段' cat='人员' ref=13 op='FC_OP_SYNC_G_FCM-W2356_1__H01__P3' [2026-10-17T07:26:05,2026-10-17T08:02:14) vs ref=6 op='FC_OP_SYNC_G_FC-W-03106_2__H04__P4' [2026-10-17T07:38:50,2026-10-17T18:24:50) | overlap resource='PERSON_制造部4工段' cat='人员' ref=6 op='FC_OP_SYNC_G_FC-W-03106_2__H04__P4' [2026-10-17T07:38:50,2026-10-17T18:24:50) vs ref=1 op='FC_OP_SYNC_G_FC-W-03371_1__H02__P5' [2026-10-17T08:08:05,2026-10-17T11:18:13) | overlap resource='PERSON_制造部4工段' cat='人员' ref=1 op='FC_OP_SYNC_G_FC-W-03371_1__H02__P5' [2026-10-17T08:08:05,2026-10-17T11:18:13) vs ref=95 op='FC_OP_01.04.00954__H01__P4' [2026-10-17T08:08:05,2026-10-17T08:32:05) | overlap resource='PERSON_制造部4工段' cat='人员' ref=29 op='FC_OP_SYNC_G_FC-W-03105_4__H01__P6' [2026-10-17T10:12:05,2026-10-17T21:04:25) vs ref=41 op='FC_OP_SYNC_G_FC-W-03080_2__H02__P4' [2026-10-17T11:18:13,2026-10-17T22:04:13) | overlap resource='PERSON_制造部4工段' cat='人员' ref=41 op='FC_OP_SYNC_G_FC-W-03080_2__H02__P4' [2026-10-17T11:18:13,2026-10-17T22:04:13) vs ref=24 op='FC_OP_SYNC_G_FC-W-02611_1__H04__P3' [2026-10-17T18:24:50,2026-10-18T05:26:20) | overlap resource='PERSON_制造部4工段' cat='人员' ref=24 op='FC_OP_SYNC_G_FC-W-02611_1__H04__P3' [2026-10-17T18:24:50,2026-10-18T05:26:20) vs ref=166 op='FC_OP_SYNC_G_FCM-W2466_4__H03__P3' [2026-10-17T19:15:18,2026-10-17T20:17:18) | overlap resource='PERSON_制造部4工段' cat='人员' ref=4 op='FC_UNIN_OP_R00286_01.04.00608_1P1' demand='FC_UNIN_QYJG_01.04.00608_WWDDQYJG2610106638_R00286' [2026-10-17T20:25:34,2026-10-18T01:35:34) vs ref=154 op='FC_OP_SYNC_G_FCM-W2356_1__H01__P3' [2026-10-17T21:07:41,2026-10-17T21:43:50) | overlap resource='PERSON_制造部4工段' cat='人员' ref=11 op='FC_OP_SYNC_G_FCM-W2356_1__H01__P3' [2026-10-17T21:43:50,2026-10-17T22:56:09) vs ref=35 op='FC_OP_SYNC_G_FCM-W2444_2__H02__P3' [2026-10-17T22:04:13,2026-10-18T00:19:13) | overlap resource='PERSON_制造部4工段' cat='人员' ref=35 op='FC_OP_SYNC_G_FCM-W2444_2__H02__P3' [2026-10-17T22:04:13,2026-10-18T00:19:13) vs ref=32 op='FC_UNIN_OP_R00373_01.04.00978_1P1' demand='FC_UNIN_QY_01.04.00978_SCQY2610000165_R00373' [2026-10-17T22:56:09,2026-10-19T00:16:09) | overlap resource='PERSON_制造部4工段' cat='人员' ref=32 op='FC_UNIN_OP_R00373_01.04.00978_1P1' demand='FC_UNIN_QY_01.04.00978_SCQY2610000165_R00373' [2026-10-17T22:56:09,2026-10-19T00:16:09) vs ref=48 op='FC_OP_SYNC_G_FCM-W2466_1__H03__P3' [2026-10-18T01:35:34,2026-10-18T08:11:34) | ... truncated
+INFO CP result problem details: [{'type': 'material shortage', 'owner': '01.04.00115B @ FC_FACTORY', 'start': '2026-10-19 08:00:00', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.04.00115B @ FC_FACTORY' has material shortage of 0.00600601"}, {'type': 'material shortage', 'owner': '01.04.00534 @ FC_FACTORY', 'start': '2026-10-19 08:00:00', 'end': '2030-12-31 00:00:00', 'description': "Buffer '01.04.00534 @ FC_FACTORY' has material shortage of 0.00460825"}, {'type': 'overload', 'owner': 'H01', 'start': '2026-10-16 08:00:01', 'end': '2026-10-16 08:12:04', 'description': "Resource 'H01' has capacity shortage of 1"}, {'type': 'overload', 'owner': 'H01', 'start': '2026-10-16 08:12:05', 'end': '2026-10-16 08:17:05', 'description': "Resource 'H01' has capacity shortage of 1"}, {'type': 'overload', 'owner': 'H01', 'start': '2026-10-16 08:32:04', 'end': '2026-10-16 09:37:56', 'description': "Resource 'H01' has capacity shortage of 1"}, {'type': 'overload', 'owner': 'H01', 'start': '2026-10-16 09:38:31', 'end': '2026-10-17 08:02:14', 'description': "Resource 'H01' has capacity shortage of 1"}, {'type': 'overload', 'owner': 'H01', 'start': '2026-10-17 08:08:05', 'end': '2026-10-17 21:04:25', 'description': "Resource 'H01' has capacity shortage of 1"}, {'type': 'overload', 'owner': 'H01', 'start': '2026-10-17 21:07:41', 'end': '2026-10-19 00:16:09', 'description': "Resource 'H01' has capacity shortage of 1"}, {'type': 'overload', 'owner': 'H01', 'start': '2026-10-19 00:59:16', 'end': '2026-10-19 06:44:58', 'description': "Resource 'H01' has capacity shortage of 1"}, {'type': 'overload', 'owner': 'H01', 'start': '2026-10-19 06:46:44', 'end': '2026-10-19 07:58:43', 'description': "Resource 'H01' has capacity shortage of 1"}]
+INFO Finished '生成供应计划' in 0:00:00 
+
+INFO Start step 400 'Erasing previous plan'
+INFO Finished 'Erasing previous plan' in 0:00:00 
+
+INFO Start step 401 'G'
+INFO Start step export2 1 'Exporting resource plans'
+INFO Start step export1 1 'Exporting operationplans'
+INFO Finished 'Exporting operationplans' in 0:00:00 
+INFO Start step export1 2 'Exporting operationplan materials'
+INFO Finished 'Exporting operationplan materials' in 0:00:00 
+INFO Start step export1 3 'Exporting operationplan resources'
+INFO Finished 'Exporting operationplan resources' in 0:00:00 
+INFO Start step export1 4 'Exporting demand pegging'
+INFO Finished 'Exporting demand pegging' in 0:00:00 
+INFO Start step export1 5 'Compute period of cover'
+INFO Finished 'Exporting resource plans' in 0:00:00 
+INFO Start step export2 2 'Exporting problems'
+INFO Finished 'Exporting problems' in 0:00:00 
+INFO Start step export2 3 'Exporting constraints'
+INFO Finished 'Exporting constraints' in 0:00:00 
+INFO Finished 'Compute period of cover' in 0:00:00 
+INFO Finished 'G' in 0:00:01 
+
+INFO Start step 401.95 'Generate quote from plan costs'
+INFO Generating quotes for quotation demands...
+INFO No quotation demands found.
+INFO Finished 'Generate quote from plan costs' in 0:00:00 
+
+INFO Start step 402 'Show plan statistics'
+INFO Table operationplan: 2631 records
+INFO Table operationplanmaterial: 2990 records
+INFO Table operationplanresource: 257 records
+INFO Table out_constraint: 0 records
+INFO Table out_problem: 9023 records
+INFO Table out_resourceplan: 65496 records
+INFO Finished 'Show plan statistics' in 0:00:00 
+
+INFO Start step 403 'Archiving of data snapshot'
+Skipping archiving: missing or invalid 'archive.frequency' parameter
+INFO Finished 'Archiving of data snapshot' in 0:00:00 
+
+INFO Start step 450 'Updates last_currentdate parameter'
+INFO Finished 'Updates last_currentdate parameter' in 0:00:00 
+
+INFO Start step 530 'Update item and resource metrics'
+INFO Finished 'Update item and resource metrics' in 0:00:00 
+
+INFO Finished planning at 14:36:35
+
+EXIT:0

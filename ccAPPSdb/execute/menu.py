@@ -13,6 +13,14 @@ menu.addItem(
 
 menu.addItem(
     "execute",
+    "simulation",
+    url="/execute/simulation/",
+    label=_("仿真"),
+    index=105,
+)
+
+menu.addItem(
+    "execute",
     "execute",
     url="/execute/",
     label=_("Execute"),
@@ -24,7 +32,7 @@ menu.addItem(
     "execute",
     "planningboard",
     url="/execute/planningboard/",
-    label=_("计划编辑器"),
+    label=_("甘特图"),
     report=PlanEdit,
     index=110,
 )

@@ -54,6 +54,10 @@ class Command(loaddata.Command):
             help="Task identifier (generated automatically if not provided)",
         )
         parser.add_argument("--user", dest="user", help="User running the command")
+        parser.add_argument(
+            "--keep-dates", action="store_true",
+            help="Keep fixture business dates instead of moving demo dates to today",
+        )
 
     def handle(self, *fixture_labels, **options):
         # get the database object
@@ -124,7 +128,7 @@ class Command(loaddata.Command):
             # if the fixture doesn't contain the 'demo' word, let's not apply loaddata post-treatments
             if "CCAPPS_TEST" in os.environ:
                 return
-            if not any("demo" in f.lower() for f in fixture_labels):
+            if options.get("keep_dates") or not any("demo" in f.lower() for f in fixture_labels):
                 # Task update
                 task.status = "Done"
                 task.finished = datetime.now()

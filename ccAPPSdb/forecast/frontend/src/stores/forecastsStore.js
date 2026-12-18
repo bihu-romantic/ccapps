@@ -657,7 +657,7 @@ export const useForecastsStore = defineStore('forecasts', {
     },
 
     async setForecastMethod(forecastMethod) {
-      if (forecastMethod === this.forecastAttributes.oldForecastmethod) return;
+      if (forecastMethod === this.forecastAttributes.forecastmethod) return;
 
       this.hasChanges = true;
       this.forecastAttributes.forecastmethod = forecastMethod;

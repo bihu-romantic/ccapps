@@ -72,6 +72,40 @@ int OperationPlan::initialize() {
               "returs a pair<double color, IP buffer>");
   x.addMethod("restoreOwner", &restoreOwnerPython, METH_VARARGS,
               "restore a persisted owner relationship without rescheduling");
+  x.addMethod(
+      "restoreSavedPlan",
+      +[](PyObject* self, PyObject* args) -> PyObject* {
+        PyObject *start, *end;
+        double quantity;
+        if (!PyArg_ParseTuple(args, "OOd:restoreSavedPlan", &start, &end, &quantity))
+          return nullptr;
+        try {
+          auto* plan = static_cast<OperationPlan*>(self);
+          plan->quantity = quantity;
+          plan->dates.setStartAndEnd(PythonData(start).getDate(), PythonData(end).getDate());
+          plan->update();
+          Py_RETURN_NONE;
+        } catch (...) {
+          PythonType::evalException();
+          return nullptr;
+        }
+      },
+      METH_VARARGS, "restore persisted dates and quantity without rescheduling");
+  x.addMethod(
+      "setStatusForSupplyRepair",
+      +[](PyObject* self, PyObject* args) -> PyObject* {
+        const char* status;
+        if (!PyArg_ParseTuple(args, "s:setStatusForSupplyRepair", &status))
+          return nullptr;
+        try {
+          static_cast<OperationPlan*>(self)->setStatus(status, false, false);
+          Py_RETURN_NONE;
+        } catch (...) {
+          PythonType::evalException();
+          return nullptr;
+        }
+      },
+      METH_VARARGS, "temporarily change plan status without updating dates");
   metadata->setPythonClass(x);
   return x.typeReady();
 }

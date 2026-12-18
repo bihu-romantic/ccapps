@@ -668,6 +668,7 @@ function assistantSend() {
 
   var sendPayload = function(fileContents) {
     var payload = {
+      agent: (function(){try{return window.parent.document.body.dataset.assistantAgent||'overview';}catch(ignore){return 'overview';}})(),
       message: msg,
       page_url: window.location.href,
       page_title: document.title,

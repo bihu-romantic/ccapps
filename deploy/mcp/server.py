@@ -21,9 +21,14 @@ from ccapps_client import (
 mcp = FastMCP("ccapps")
 client = CcappsClient.from_env()
 DEFAULT = client.default_scenario
+from access import ToolAccess, profiles
+
+TOOL_ACCESS = ToolAccess(profiles(DEFAULT), DEFAULT)
+mcp.add_middleware(TOOL_ACCESS)
 
 _OP_ENDPOINTS = {
     "manufacturing": "api/input/manufacturingorder/",
+    "workorder": "api/input/workorder/",
     "purchase": "api/input/purchaseorder/",
     "distribution": "api/input/distributionorder/",
     "delivery": "api/input/deliveryorder/",
@@ -34,15 +39,20 @@ _OP_ENDPOINTS = {
 @mcp.tool
 def list_scenarios() -> dict:
     """List accessible ccAPPS scenarios by probing each (scenario0..scenario8)."""
-    out = []
-    for i in range(int(os.environ.get("MAX_SCENARIO", "8")) + 1):
-        name = "scenario0" if i == 0 else f"scenario{i}"
-        try:
-            client.request("GET", f"{name}/api/input/item/?format=json", params={"rows": 1})
-            out.append(name)
-        except CcappsError:
-            pass
-    return {"scenarios": out, "default": DEFAULT, "count": len(out)}
+    return {"scenarios": TOOL_ACCESS.profile()["scenarios"], "default": DEFAULT}
+
+
+@mcp.tool
+def get_business_data(scenario: str | None = None) -> dict:
+    """Read current agent's business results; agent identity is bound to credentials."""
+    profile = TOOL_ACCESS.profile()
+    scenario = scenario or DEFAULT
+    keys = ("forecast", "inventory", "supply", "schedule", "quote") if profile["agent"] == "overview" else (profile["agent"],)
+    result = {}
+    for key in keys:
+        path = "api/quote/ctp/?page_size=30" if key == "quote" else "assistant/operations/" + key + "/results/"
+        result[key] = client.request("GET", client.scen(scenario, path))
+    return {"scenario": scenario, "agent": profile["agent"], "results": result}
 
 
 # ----------------------------- planning -----------------------------
@@ -223,8 +233,10 @@ def _local_reschedule_parameters(
 def run_reschedule(
     category: str,
     scenario: str | None = None,
-    solver: str = "mrp",
-    level: str = "auto",
+    mode: str | None = None,
+    solver: str | None = None,
+    scheduler: str | None = None,
+    level: str | None = None,
     orders: list[dict] | None = None,
     new_orders: list[str] | None = None,
     deleted_orders: list[str] | None = None,
@@ -240,14 +252,18 @@ def run_reschedule(
       1) write_order /api/input/demand/ — make insert/change/delete targets ready
       2) this tool — validates names, atomically applies pure deletion, and schedules
 
-    solver: mrp (default)|cp|fas|ga — one entry for all algorithms; scope is shared.
+    mode: plan (生产计划, FAS/MRP only) | schedule (生产调度).
+      schedule + order/material → FAS/MRP supply repair, then optional ga|cp;
+      schedule + resource-only → ga|cp directly on existing work orders.
+    solver/scheduler defaults follow mode+category when omitted.
     category: order|material|resource|all. all combines multiple trigger types.
     Order: pass orders=[{name, action}] with action insert|delete|change.
     One call may mix actions. insert requires no existing operationplans;
     delete captures the resource scope and removes the demand/plan tree;
     change keeps the demand row and replans it.
     new_orders/deleted_orders still work when orders is omitted.
-    Level: auto|1|2|3. Custom reschedule scope is not currently supported.
+    Level: auto|1|2|3, for CP/GA scheduling only. Omit for FAS/MRP supply repair.
+    Custom reschedule scope is not currently supported.
     """
     s = scenario or DEFAULT
     expanded_new = list(new_orders or [])
@@ -276,10 +292,16 @@ def run_reschedule(
         resources,
     )
     payload = {
-        "solver": solver,
         "category": parameters["cp.local_reschedule_type"],
-        "level": parameters["cp.local_reschedule_level"],
     }
+    if level is not None:
+        payload["level"] = parameters["cp.local_reschedule_level"]
+    if mode:
+        payload["mode"] = mode
+    if solver:
+        payload["solver"] = solver
+    if scheduler:
+        payload["scheduler"] = scheduler
     if orders:
         payload["orders"] = orders
     else:
@@ -383,271 +405,109 @@ def list_demands(
 
 # ----------------------------- quotes -----------------------------
 def _quote_summary(demand: dict, detail: bool = False) -> dict:
-    """Normalize the quote JSON embedded on a ccAPPS demand response."""
-    # The standard demand API doesn't expose the internal JSON quote field on
-    # all ccAPPS deployments. The caller may provide it after querying the
-    # dedicated quote API; otherwise preserve the order-level information.
-    quote = demand.get("_quote") or demand.get("quote") or {}
+    """Present current C++ quotation records to MCP clients."""
+    quote = demand.get("quote_data") or demand.get("quote") or {}
     result = {
-        "order_number": demand.get("name"),
-        "customer": demand.get("customer"),
-        "item": demand.get("item"),
-        "quantity": demand.get("quantity"),
-        "due": demand.get("due"),
-        "order_status": demand.get("status"),
-        "quote_enabled": demand.get("quote_enabled", False),
-        "quote_status": quote.get("quote_status"),
-        "calculation_method": quote.get("calculation_method"),
-        "quote_complete": quote.get("quote_complete"),
-        "total_cost": quote.get("total_cost"),
-        "total_with_tax": quote.get("total_with_tax"),
+        "id": demand.get("id"), "order_number": demand.get("name"),
+        "customer": demand.get("customer"), "item": demand.get("item"),
+        "quantity": demand.get("quantity"), "due": demand.get("due"),
+        "order_status": demand.get("status"), "quote_enabled": demand.get("quote_enabled", False),
+        "quote_status": "confirmed" if demand.get("pricing_status") == "confirmed" else "draft",
+        "calculation_method": quote.get("calculation_method"), "quote_complete": quote.get("cost_complete"),
+        "total_cost": quote.get("total_cost"), "total_with_tax": quote.get("total_with_tax"),
         "quote_generated_at": quote.get("quote_generated_at"),
     }
     if detail:
-        result.update({
-            "material_cost": quote.get("material_cost"),
-            "resource_cost": quote.get("resource_cost"),
-            "operation_cost": quote.get("operation_cost"),
-            "overhead_cost": quote.get("overhead_cost"),
-            "scrap_cost": quote.get("scrap_cost"),
-            "profit_amount": quote.get("profit_amount"),
-            "tax_amount": quote.get("tax_amount"),
-            "subtotal_cost": quote.get("subtotal_cost"),
-            "quote_valid_until": quote.get("quote_valid_until"),
-            "quote_warnings": quote.get("quote_warnings", []),
-            "history_calibration_enabled": quote.get("history_calibration_enabled"),
-            "history_sample_count": quote.get("history_sample_count", 0),
-            "history_calibration_factor": quote.get("history_calibration_factor"),
-            "history_suggested_total": quote.get("history_suggested_total"),
-            "cost_snapshot": quote.get("cost_snapshot", {}),
-        })
+        for key in ("material_cost", "resource_cost", "operation_cost", "overhead_cost", "scrap_cost",
+                    "transport_cost", "discount_amount", "profit_amount", "tax_amount", "quote_valid_until",
+                    "quote_warnings", "cost_source", "cost_snapshot_id", "referenced_snapshot_id"):
+            result[key] = quote.get(key)
+        result["subtotal_cost"] = quote.get("cost_total")
     return result
 
 
+def _quote_rows(scenario, keyword=None, limit=None):
+    """Read stable database pages before any batch mutations begin."""
+    rows, page = [], 1
+    while True:
+        payload = client.request("GET", client.scen(scenario, "api/quote/ctp/"),
+                                 params={"page": page, "page_size": 100, "q": keyword or "", "sort": "due"})
+        if not isinstance(payload, dict):
+            raise CcappsError(502, "Invalid quotation API response")
+        rows.extend(payload.get("records", []))
+        if page >= payload.get("pages", 1) or (limit is not None and len(rows) >= limit):
+            return rows[:limit] if limit is not None else rows
+        page += 1
+
+
 def _get_demand(scenario: str, order_number: str) -> dict:
-    # Prefer the quote API: unlike the standard demand serializer it exposes
-    # quote_enabled and all generated quote values.
-    try:
-        quote_payload = client.request(
-            "GET", client.scen(scenario, "api/quote/orders/%s/" % order_number)
-        )
-        quote_order = quote_payload.get("order") if isinstance(quote_payload, dict) else None
-        if isinstance(quote_order, dict):
-            demand = dict(quote_order)
-            demand["name"] = quote_order.get("order_number")
-            demand["status"] = quote_order.get("order_status")
-            demand["quote"] = quote_order
-            demand["_quote"] = quote_order
-            return demand
-    except CcappsError:
-        pass
-    payload = client.request(
-        "GET", client.scen(scenario, "api/input/demand/"),
-        params={"format": "json", "rows": 1, "name": order_number},
-    )
-    rows = parse_list(payload)
-    for demand in rows:
-        if demand.get("name") == order_number:
-            return _enrich_quote(scenario, demand)
-    # The standard list API doesn't guarantee name filtering on all releases.
-    payload = client.request("GET", client.scen(scenario, "api/input/demand/"), params={"format": "json", "rows": 500})
-    for demand in parse_list(payload):
-        if demand.get("name") == order_number:
-            return _enrich_quote(scenario, demand)
+    matches = [row for row in _quote_rows(scenario, order_number) if row.get("name") == order_number]
+    if len(matches) > 1:
+        raise CcappsError(409, "Multiple quotation records share this name; use the order quotation page to select one")
+    if matches:
+        return matches[0]
+    # Formal sales-order tools still use the demand API for their own records.
+    rows = parse_list(client.request("GET", client.scen(scenario, "api/input/demand/"),
+                                     params={"name": order_number}))
+    for row in rows:
+        if row.get("name") == order_number:
+            return row
     raise CcappsError(404, "quote order not found: %s" % order_number)
 
 
-def _enrich_quote(scenario: str, demand: dict) -> dict:
-    """Load quote data through the public quote endpoint when available."""
-    try:
-        payload = client.request("GET", client.scen(scenario, "api/quote/orders/%s/" % demand["name"]))
-        quote = payload.get("order") if isinstance(payload, dict) else None
-        if isinstance(quote, dict):
-            demand = dict(demand)
-            demand["name"] = quote.get("order_number", demand.get("name"))
-            demand["status"] = quote.get("order_status", demand.get("status"))
-            demand["quote"] = quote
-            demand["_quote"] = quote
-    except CcappsError:
-        pass
-    return demand
-
-
 @mcp.tool
-def list_quote_orders(
-    scenario: str | None = None,
-    keyword: str | None = None,
-    limit: int = 50,
-) -> dict:
-    """List active quote-enabled orders, ordered by due date, for a customer quote conversation."""
+def list_quote_orders(scenario: str | None = None, keyword: str | None = None, limit: int = 50) -> dict:
+    """List current independent order quotation records and their C++ prices."""
     s = scenario or DEFAULT
-    # This endpoint is the authoritative source for quote state. The general
-    # demand API deliberately omits the quote JSON on some ccAPPS versions.
-    payload = client.request("GET", client.scen(s, "api/quote/orders/"))
-    quote_orders = payload.get("orders") if isinstance(payload, dict) else None
-    rows = []
-    needle = (keyword or "").lower()
-    for quote_order in quote_orders or []:
-        demand = dict(quote_order)
-        demand["name"] = quote_order.get("order_number")
-        demand["status"] = quote_order.get("order_status")
-        demand["quote"] = quote_order
-        demand["_quote"] = quote_order
-        if not demand.get("quote_enabled"):
-            continue
-        if needle and needle not in str(demand.get("name", "")).lower():
-            continue
-        rows.append(_quote_summary(_enrich_quote(s, demand)))
-    rows.sort(key=lambda item: (str(item.get("due") or ""), str(item.get("order_number") or "")))
-    return {"scenario": s, "count": len(rows), "orders": rows[:limit]}
+    limit = max(1, min(1000, limit))
+    rows = [_quote_summary(row) for row in _quote_rows(s, keyword, limit) if row.get("quote_enabled")]
+    return {"scenario": s, "count": len(rows), "orders": rows}
 
 
 @mcp.tool
-def get_quote(
-    order_number: str,
-    scenario: str | None = None,
-    detail: bool = False,
-) -> dict:
-    """Get one order's quote. detail=False is a compact customer-facing quote; true includes cost snapshots."""
+def get_quote(order_number: str, scenario: str | None = None, detail: bool = False) -> dict:
+    """Read an order quotation, including its C++ cost components when requested."""
     s = scenario or DEFAULT
-    return {"scenario": s, "order": _quote_summary(_get_demand(s, order_number), detail=detail)}
+    return {"scenario": s, "order": _quote_summary(_get_demand(s, order_number), detail)}
 
 
 @mcp.tool
-def get_quote_history_calibration(order_number: str, scenario: str | None = None) -> dict:
-    """Get similar confirmed quote samples and their historical calibration impact for an order."""
-    s = scenario or DEFAULT
-    demand = _get_demand(s, order_number)
-    quote = demand.get("_quote") or demand.get("quote") or {}
-    # Similar quotes are maintained by the quote service separately from the
-    # compact order payload.
-    similar = client.request("GET", client.scen(s, "api/quote/similar/%s/" % order_number))
-    return {
-        "scenario": s,
-        "order_number": order_number,
-        "history_calibration_enabled": quote.get("history_calibration_enabled"),
-        "sample_count": similar.get("sample_count", quote.get("history_sample_count", 0)),
-        "calibration_factor": quote.get("history_calibration_factor"),
-        "suggested_total": similar.get("suggested_total", quote.get("history_suggested_total")),
-        "suggested_adjustment": similar.get("suggested_adjustment", quote.get("history_suggested_adjustment")),
-        "samples": similar.get("samples", quote.get("history_samples", [])),
-    }
+def batch_quote(scenario: str | None = None, confirmed: bool = False, poll_timeout: float = 600.0) -> dict:
+    """Price pending quote-enabled records with the current C++ service, without MRP.
 
-
-@mcp.tool
-def batch_quote(
-    scenario: str | None = None,
-    confirmed: bool = False,
-    poll_timeout: float = 600.0,
-) -> dict:
-    """Generate or refresh quotes for every quote-enabled order without running MRP.
-
-    The ccAPPS quote step selects its own quote-enabled orders. When the
-    scenario parameter `quote.history_calibration` is `true`, each quote is
-    calibrated by the existing historical-quote engine. This writes quote
-    records, so set confirmed=true only after explicit approval.
+    This writes quotation records; confirmed=true requires explicit approval.
+    poll_timeout is retained for client compatibility; pricing is synchronous.
     """
     if not confirmed:
-        return {
-            "status": "confirmation_required",
-            "message": "This will refresh quotes for all quote-enabled orders without running MRP. Set confirmed=true after explicit approval.",
-        }
+        return {"status": "confirmation_required", "message": "This refreshes pending quotation amounts. Set confirmed=true after explicit approval."}
     s = scenario or DEFAULT
-    calibration_enabled = False
-    try:
-        parameter = client.request(
-            "GET",
-            client.scen(s, "api/common/parameter/quote.history_calibration/"),
-            params={"format": "json"},
-        )
-        calibration_enabled = str(parameter.get("value", "false")).lower() == "true"
-    except CcappsError:
-        pass
-    before = client.request("GET", client.scen(s, "api/quote/orders/"))
-    before_orders = before.get("orders", []) if isinstance(before, dict) else []
-    response = client.launch_runplan(s, "", 1, "quote")
-    taskid = response.get("taskid") if isinstance(response, dict) else None
-    if not taskid:
-        return {"status": "no_task", "scenario": s, "response": response}
-    task = client.poll_task(s, taskid, interval=2.0, timeout=poll_timeout)
-    if task.get("status") != "Done":
-        return {
-            "status": task.get("status"), "scenario": s, "taskid": taskid,
-            "timed_out": bool(task.get("timed_out")), "message": task.get("message"),
-        }
-    after = client.request("GET", client.scen(s, "api/quote/orders/"))
-    orders = after.get("orders", []) if isinstance(after, dict) else []
-    result_orders = []
-    for order in orders:
-        result = dict(order)
-        calibration = {
-            "enabled": calibration_enabled,
-            "sample_count": 0,
-            "suggested_total": None,
-            "suggested_adjustment": None,
-            "similar_quotes": [],
-        }
-        if calibration_enabled and order.get("order_number"):
-            try:
-                similar = client.request(
-                    "GET",
-                    client.scen(s, "api/quote/similar/%s/" % order["order_number"]),
-                )
-                if isinstance(similar, dict):
-                    calibration.update({
-                        "sample_count": similar.get("sample_count", 0),
-                        "suggested_total": similar.get("suggested_total"),
-                        "suggested_adjustment": similar.get("suggested_adjustment"),
-                        "similar_quotes": (similar.get("samples") or [])[:5],
-                    })
-            except CcappsError:
-                pass
-        result["history_calibration"] = calibration
-        result_orders.append(result)
-    return {
-        "status": "Done",
-        "scenario": s,
-        "taskid": taskid,
-        "calculation": "quote_only_no_mrp",
-        "history_calibration_enabled": calibration_enabled,
-        "quote_order_count": len(orders),
-        "orders": result_orders,
-        "previous_quote_order_count": len(before_orders),
-    }
+    ids = [row["id"] for row in _quote_rows(s) if row.get("quote_enabled") and row.get("status") in ("inquiry", "quoted")]
+    orders, failures = [], []
+    for offset in range(0, len(ids), 50):
+        result = client.request_csrf("POST", client.scen(s, "api/quote/ctp/"),
+                                     body={"action": "quote_selected", "ids": ids[offset:offset+50]})
+        orders.extend(_quote_summary(row, True) for row in result.get("records", []))
+        failures.extend(result.get("failures", []))
+    return {"status": "Partial" if failures else "Done", "scenario": s,
+            "calculation": "cpp_bom_routing", "quote_order_count": len(orders), "orders": orders, "failures": failures}
 
 
 @mcp.tool
-def confirm_quote(
-    order_number: str,
-    scenario: str | None = None,
-    confirmed: bool = False,
-) -> dict:
-    """Mark a generated quote as confirmed. This writes business data; set confirmed=true only after explicit customer confirmation."""
+def confirm_quote(order_number: str, scenario: str | None = None, confirmed: bool = False) -> dict:
+    """Confirm the current financial quote version; this does not create a sales order.
+
+    Set confirmed=true only after explicit customer confirmation.
+    """
     if not confirmed:
-        return {"status": "confirmation_required", "message": "Set confirmed=true only after the customer explicitly confirms submission."}
+        return {"status": "confirmation_required", "message": "Set confirmed=true only after the customer explicitly confirms the quotation."}
     s = scenario or DEFAULT
-    demand = _get_demand(s, order_number)
-    quote = demand.get("quote") or {}
-    if not quote:
-        raise CcappsError(400, "no generated quote exists for: %s" % order_number)
-    # quote_status 必须走 demand grid 的 parseJSONupload(input/views/sales.py):
-    # /api/input/demand/ 的 quote 字段只读,直接 PATCH 写不进去。grid 接收
-    # [{"id": <demand 主键=name>, "quote_status": <status>}],status ∈ {draft,confirmed,sent,expired,rejected}。
-    import httpx
-    base = client.base_url.rstrip("/")
-    grid_url = f"{base}/{s}/data/input/demand/"
-    headers = client._headers()
-    with httpx.Client(headers=headers, timeout=client.timeout) as session:
-        session.get(f"{base}/{s}/api/input/demand/", params={"format": "json", "rows": 1})
-        write_headers = {
-            **headers,
-            "X-CSRFToken": session.cookies.get("csrftoken") or "",
-            "Referer": f"{base}/",
-        }
-        response = session.post(grid_url, json=[{"id": order_number, "quote_status": "confirmed"}], headers=write_headers)
-        if response.status_code >= 400:
-            raise CcappsError(response.status_code, response.text)
-    return {"status": "confirmed", "scenario": s, "order_number": order_number}
+    quote = _get_demand(s, order_number)
+    snapshot = (quote.get("quote_data") or {}).get("cost_snapshot_id")
+    if not quote.get("id") or not snapshot:
+        raise CcappsError(400, "no generated C++ quotation exists for this record")
+    row = client.request_csrf("POST", client.scen(s, "api/quote/ctp/"),
+                             body={"action": "history_status", "id": quote["id"], "snapshot_id": snapshot, "status": "confirmed", "version": quote.get("version")})
+    return {"status": "confirmed", "scenario": s, "order_number": order_number, "order": _quote_summary(row, True)}
 
 
 def _parse_delay_days(delay) -> int:
@@ -686,18 +546,11 @@ def _collect_quote_html_data(scenario: str, order_number: str | None = None) -> 
     names = [order.get("order_number") for order in orders if order.get("order_number")]
     chosen = order_number or (names[0] if names else None)
     current = next((order for order in orders if order.get("order_number") == chosen), orders[0] if orders else None)
-    hist = None
-    if chosen:
-        try:
-            hist = get_quote_history_calibration.fn(order_number=chosen, scenario=scenario)
-        except CcappsError:
-            hist = None
     return {
         "scenario": listed.get("scenario") or scenario,
         "orders": orders,
         "order": current,
         "order_names": names,
-        "hist": hist,
         "delay": (current or {}).get("delay_days", 0),
     }
 
@@ -1080,8 +933,8 @@ MCP_PORT = int(os.environ.get("MCP_PORT", "9000"))
 from starlette.middleware.cors import CORSMiddleware
 
 app = mcp.http_app(path="/mcp", transport="streamable-http")
-if MCP_TOKEN:
-    app = BearerMiddleware(app, MCP_TOKEN)
+if TOOL_ACCESS.registry:
+    app = BearerMiddleware(app, MCP_TOKEN, tokens=list(TOOL_ACCESS.registry))
 app = CORSMiddleware(
     app,
     allow_origins=["*"],

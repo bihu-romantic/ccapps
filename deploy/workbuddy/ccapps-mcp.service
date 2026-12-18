@@ -1,0 +1,19 @@
+[Unit]
+Description=ccAPPS WorkBuddy Remote MCP
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=c
+WorkingDirectory=/home/c/ccapps
+Environment=CCAPPS_MCP_ENV_FILE=/home/c/ccapps/deploy/workbuddy/remote.env
+ExecStart=/home/c/ccapps/deploy/workbuddy/run.sh
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

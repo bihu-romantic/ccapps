@@ -10,7 +10,7 @@ import requests
 
 
 def _config():
-    return {
+    config = {
         "base_url": os.environ.get(
             "ANTHROPIC_BASE_URL", "https://open.bigmodel.cn/api/anthropic"
         ).rstrip("/"),
@@ -22,6 +22,10 @@ def _config():
         ),
     }
 
+    from .configuration import read_config
+    config.update(read_config())
+    return config
+
 
 def is_configured():
     """Return True when the model endpoint has the required credentials."""
@@ -29,17 +33,17 @@ def is_configured():
 
 
 def config_error_message():
-    return "未配置 ANTHROPIC_API_KEY，AI助手无法连接 GLM 模型服务。请在启动 8001 服务前设置该环境变量。"
+    return "未配置 ANTHROPIC_API_KEY，AI助手无法连接 GLM 模型服务。请由管理员在 AI 助手配置页面设置密钥，或设置服务环境变量。"
 
 
-def stream_message(messages, tools=None, system=None, max_tokens=4096, timeout=600):
+def stream_message(messages, tools=None, system=None, max_tokens=4096, timeout=600, config=None):
     """调用 GLM streaming API。
 
     生成器：逐 SSE 事件 yield (event_type, data_dict)。
     data_dict 是 `data:` 行 JSON 解析结果。
     非 200 响应抛 RuntimeError。
     """
-    cfg = _config()
+    cfg = config if config is not None else _config()
     if not cfg["api_key"]:
         raise RuntimeError(config_error_message())
     url = cfg["base_url"] + "/v1/messages"

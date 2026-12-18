@@ -1,0 +1,80 @@
+{
+  "database": "ccapps8",
+  "ok": true,
+  "checks": [
+    {
+      "name": "FAS工单都有结果",
+      "ok": true,
+      "total_mo": 3221,
+      "missing_dates": 0,
+      "bad_quantity": 0,
+      "end_before_start": 0,
+      "samples": {
+        "missing_dates": [],
+        "bad_quantity": [],
+        "end_before_start": []
+      }
+    },
+    {
+      "name": "开放需求足额排上",
+      "ok": true,
+      "open": 1222,
+      "fully_planned": 1222,
+      "zero_planned": 0,
+      "partial": 0,
+      "samples": {
+        "zero": [],
+        "partial": []
+      }
+    },
+    {
+      "name": "设备不重叠",
+      "ok": true,
+      "conflict_count": 0,
+      "samples": []
+    },
+    {
+      "name": "模具不超并行",
+      "ok": true,
+      "conflict_count": 0,
+      "samples": []
+    },
+    {
+      "name": "人员不超班次容量",
+      "ok": true,
+      "violation_count": 0,
+      "resources": [
+        {
+          "resource": "PERSON_制造部1工段",
+          "peak": 37.0,
+          "violation_count": 0,
+          "violations": []
+        },
+        {
+          "resource": "PERSON_制造部2工段",
+          "peak": 37.0,
+          "violation_count": 0,
+          "violations": []
+        },
+        {
+          "resource": "PERSON_制造部3工段",
+          "peak": 32.0,
+          "violation_count": 0,
+          "violations": []
+        },
+        {
+          "resource": "PERSON_制造部4工段",
+          "peak": 16.5,
+          "violation_count": 0,
+          "violations": []
+        },
+        {
+          "resource": "PERSON_制造部5工段",
+          "peak": 42.0,
+          "violation_count": 0,
+          "violations": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{% extends "admin/base_site_nav.html" %}
+{% block content_title %}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:760px;margin:20px auto">
+  <div class="card-body p-4">
+    <h2 style="font-size:20px">模型连接</h2>
+    <p class="text-muted">配置适用于此部署的所有场景。支持 Anthropic Messages 兼容接口，地址填写到接口前缀，系统自动添加 /v1/messages。</p>
+    {% if notice %}<div class="alert alert-success" role="status">{{ notice }}</div>{% endif %}
+    {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+    <form method="post">{% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+      <div style="margin:20px 0">
+        <label for="{{ field.id_for_label }}" style="display:block;font-weight:600;margin-bottom:6px">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<div class="text-muted mt-1">{{ field.help_text }}</div>{% endif %}
+        {{ field.errors }}
+      </div>
+      {% endfor %}
+      <p class="text-muted">密钥状态：{% if has_key %}已配置{% else %}未配置{% endif %}。页面保存的配置优先于环境变量。</p>
+      <button class="btn btn-primary" name="action" value="save">保存配置</button>
+      <button class="btn btn-outline-secondary ms-2" name="action" value="test">测试连接</button>
+    </form>
+    <p class="text-muted mt-4 mb-0">配置与密钥保存在服务器受限文件中，迁移或容器部署时请保留该文件。可通过 CCAPPS_ASSISTANT_CONFIG_FILE 指定持久化路径。</p>
+  </div>
+</div>
+<style>.card input{width:100%;padding:9px 12px;border:1px solid #cbd5e1;border-radius:6px}.errorlist{color:#b42318;margin-top:6px}</style>
+{% endblock %}

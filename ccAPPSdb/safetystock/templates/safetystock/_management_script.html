@@ -1,0 +1,151 @@
+<script>
+(() => {
+ 'use strict';
+ const data=JSON.parse(document.getElementById('ip-management-data').textContent);
+ const inventory=JSON.parse(document.getElementById('ip-data').textContent).rows;
+ const el=id=>document.getElementById(id), esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const num=value=>Number(value).toLocaleString('zh-CN',{maximumFractionDigits:2});
+ const labels={replenishment_mode:'补货策略 (0 自动 / 1 MRP / 2 分销)',order_minimum:'补货最小批量',order_multiple:'整箱 / 补货倍数',storage_capacity:'仓储容量 (0 不限制)',service_level:'周期服务水平 (%)',leadtime_days:'补货提前期 (天)',leadtime_deviation:'提前期标准差 (天)',demand_deviation:'日需求标准差',ss_min_qty:'SS 最小数量',ss_max_qty:'SS 最大数量',ss_min_poc:'SS 最小覆盖天数',ss_max_poc:'安全库存最大覆盖天数',roq_min_qty:'ROQ 最小数量',roq_max_qty:'ROQ 最大数量',roq_min_poc:'补货批量最小覆盖天数',roq_max_poc:'ROQ 最大覆盖天数',fixed_order_cost:'固定补货成本',holding_cost:'年持有成本率',do_not_stock:'不备库存 (0 / 1)'};
+ labels.distribution_source='分销需求来源';
+ const sourceNames={0:'自动判断',1:'历史日均与实际订单',2:'仅实际订单',3:'实际订单与净预测'};
+ const showValue=(key,v)=>key==='distribution_source'?sourceNames[v]:num(v);
+ const fields={'item.name':'商品名称','item.category':'商品类别','item.subcategory':'商品子类别','item.cost':'商品成本','item.description':'商品描述','location.name':'库存地点','location.category':'地点类别','location.subcategory':'地点子类别'};
+ const names={segment:'分组',rule:'业务规则',override:'单品覆盖',calendar:'补货日历',assignment:'补货日历指定'};
+ const keys={segment:'segments',rule:'rules',override:'overrides',calendar:'calendars',assignment:'assignments'};
+ const weekdays=[['monday','周一'],['tuesday','周二'],['wednesday','周三'],['thursday','周四'],['friday','周五'],['saturday','周六'],['sunday','周日']];
+ function gapText(gaps){const list=gaps&&gaps.length?gaps:[1];return list.every(gap=>gap===list[0])?`${list[0]} 天`:`${list.join('、')} 天`;}
+ let editor={entity:null,record:null};
+ function switchPage(name){if(name==='override')name='segment';document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===name));for(const key of ['overview','segment','rule'])el('ip-page-'+key).hidden=key!==name;sessionStorage.setItem('inventoryPage',name);}
+ document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>switchPage(b.dataset.page)));
+ for(const [model,page] of [['segment','segment'],['businessrule','rule']])document.querySelectorAll(`.ip-workspace a[href$="/data/safetystock/${model}/"]`).forEach(link=>link.addEventListener('click',event=>{event.preventDefault();switchPage(page);}));
+ function actions(entity,id,options={}){const perm=data.permissions[entity];return `<div class="im-row-actions">${perm.change?`<button type="button" data-edit="${entity}" data-id="${esc(id)}">编辑</button>`:''}${perm.delete&&!options.noDelete?`<button type="button" data-delete="${entity}" data-id="${esc(id)}">删除</button>`:''}</div>`;}
+ function table(headers,rows){return `<table class="ip-table im-table"><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows||`<tr><td class="ip-empty" colspan="${headers.length}">暂无记录，点击右上角按钮添加。</td></tr>`}</tbody></table>`;}
+ function render(){
+  for(const entity of ['segment','rule']){
+   const query=el('im-search-'+entity).value.toLowerCase();
+   const records=data[keys[entity]].filter(r=>JSON.stringify(r).toLowerCase().includes(query));
+   let rows='';
+   if(entity==='segment')rows=records.map(r=>`<tr><td><strong>${esc(r.name)}</strong><small>${esc(r.description||'')}</small></td><td><code>${esc(r.query)}</code></td><td>${r.count}</td><td>${data.rules.filter(x=>x.segment===r.name).length}</td><td>${actions(entity,r.id)}</td></tr>`).join('');
+   if(entity==='rule')rows=records.map(r=>`<tr><td><span class="im-priority">${r.priority}</span></td><td>${esc(r.segment)}</td><td>${esc(labels[r.rule]||r.rule)}<small>${esc(r.description||'')}</small></td><td><strong>${showValue(r.rule,r.value)}</strong></td><td>${actions(entity,r.id)}</td></tr>`).join('');
+   el('im-list-'+entity).innerHTML=table(entity==='segment'?['分组','条件','成员','规则','操作']:['优先级','分组','参数','值','操作'],rows);
+  }
+ }
+ function inheritedText(row,key){
+  const value=row.inherited[key];
+  if(row.sources[key])return '分组 '+showValue(key,value);
+  if(value===null||value===undefined)return '自动';
+  return '默认 '+showValue(key,value);
+ }
+ function renderPolicies(query){
+  const all=data.policies||[];
+  const overridden=all.filter(r=>Object.keys(r.overrides||{}).length);
+  const rows=query?all.filter(r=>(r.item+' '+r.location).toLowerCase().includes(query)):overridden;
+  const body=rows.map(row=>{
+   const chips=Object.entries(row.overrides||{}).map(([k,v])=>`<span class="im-param-chip">${esc(labels[k]||k)}：${showValue(k,v)}</span>`).join('')||'继承分组和默认值';
+   return `<tr><td><strong>${esc(row.item)}</strong><small>${esc(row.location)}</small></td><td>${chips}</td><td class="im-row-actions">${data.permissions.override.change||data.permissions.override.add?`<button type="button" data-edit-policy="${row.buffer}">设置</button>`:''}</td></tr>`;
+  }).join('');
+  const empty=query?'没有匹配的库存点':'还没有单品覆盖。搜索物料或地点，只填写需要例外的参数。';
+  el('im-list-override').innerHTML=table(['物料 / 地点','已覆盖参数','操作'],body||`<tr><td class="ip-empty" colspan="3">${empty}</td></tr>`);
+ }
+ function policyByBuffer(buffer){return (data.policies||[]).find(row=>String(row.buffer)===String(buffer));}
+ const options=(obj,selected)=>Object.entries(obj).map(([value,label])=>`<option value="${esc(value)}" ${String(value)===String(selected)?'selected':''}>${esc(label)}</option>`).join('');
+ const input=(id,label,value='',extra='')=>`<label class="im-field" for="${id}"><span>${label}</span><input id="${id}" value="${esc(value)}" ${extra}></label>`;
+ function addCondition(condition={field:'location.name',op:'=',value:''}){
+  const div=document.createElement('div');div.className='im-condition';
+  div.innerHTML=`<select aria-label="条件字段" class="im-c-field">${options(fields,condition.field)}</select><select aria-label="比较方式" class="im-c-op">${options({'=':'等于','!=':'不等于','>':'大于','>=':'大于等于','<':'小于','<=':'小于等于',like:'包含模式'},condition.op)}</select><input aria-label="条件值" class="im-c-value" required value="${esc(condition.value)}" placeholder="输入条件值"><button type="button" class="im-remove" aria-label="移除此条件">×</button>`;
+  div.querySelector('button').onclick=()=>div.remove();el('im-conditions').append(div);
+ }
+ function refreshInheritHints(){
+  const row=policyByBuffer(el('im-buffer')?.value);
+  document.querySelectorAll('.im-override-row').forEach(line=>{
+   const key=line.querySelector('.im-o-key').value;
+   const hint=line.querySelector('.im-o-inherit');
+   hint.textContent=row?'不填则'+inheritedText(row,key):'先选择库存点';
+  });
+ }
+ function bindSourceField(key,field){
+  function update(initial){
+   if(key.value==='distribution_source' && field.tagName==='INPUT'){
+    const select=document.createElement('select');
+    select.innerHTML=(field.required?'':'<option value="">继承</option>')+options(sourceNames,initial?field.value:0);
+    for(const attr of ['id','class','aria-label','required']) if(field.hasAttribute(attr)) select.setAttribute(attr,field.getAttribute(attr));
+    field.replaceWith(select);
+    field=select;
+   }else if(key.value!=='distribution_source' && field.tagName==='SELECT'){
+    const input=document.createElement('input');
+    input.type='number';input.step='any';input.min='0';
+    for(const attr of ['id','class','aria-label','required']) if(field.hasAttribute(attr)) input.setAttribute(attr,field.getAttribute(attr));
+    field.replaceWith(input);
+    field=input;
+   }
+  }
+  update(true);
+  key.addEventListener('change',()=>update(false));
+ }
+ function addOverride(key='service_level',value=''){
+  const div=document.createElement('div');div.className='im-override-row';div.innerHTML=`<select class="im-o-key" aria-label="覆盖参数">${options(labels,key)}</select><input class="im-o-value" type="number" step="any" min="0" placeholder="留空继承" value="${esc(value??'')}" aria-label="覆盖值"><button type="button" class="im-remove" aria-label="移除此覆盖">×</button><small class="im-o-inherit"></small>`;div.querySelector('button').onclick=()=>div.remove();div.querySelector('.im-o-key').addEventListener('change',refreshInheritHints);el('im-overrides').append(div);bindSourceField(div.querySelector('.im-o-key'),div.querySelector('.im-o-value'));refreshInheritHints();
+ }
+ function openEditor(entity,record=null){
+  editor={entity,record};el('im-editor-title').textContent=(record?'编辑':'新建')+names[entity];el('im-editor-error').hidden=true;
+  el('im-preview').hidden=entity==='calendar'||entity==='assignment';
+  el('im-preview-content').innerHTML='<p class="im-preview-note">填写后点「试算影响」。</p>';
+  let html='';
+  if(entity==='segment') html=input('im-name','分组名称',record?.name||'','required maxlength="200" '+(record?'readonly':''))+input('im-description','业务说明',record?.description||'')+'<div class="im-field"><span>成员匹配条件 <small>满足以下全部条件 (AND)</small></span><div id="im-conditions"></div><button type="button" id="im-add-condition" class="im-add">＋ 添加条件</button><small>包含模式使用 % 通配符，例如 %shop%。商品成本按数字比较。</small></div>';
+  if(entity==='rule') html=`<label class="im-field" for="im-rule-segment"><span>适用分组</span><select id="im-rule-segment" required><option value="">请选择分组</option>${options(Object.fromEntries(data.segments.map(s=>[s.name,s.name])),record?.segment)}</select></label><label class="im-field" for="im-rule-key"><span>政策参数</span><select id="im-rule-key">${options(labels,record?.rule||'service_level')}</select></label>`+input('im-rule-value','配置值',record?.value??95,'type="number" min="0" step="any" required')+input('im-priority','优先级',record?.priority??10,'type="number" step="1" min="-100000" max="100000" required')+'<p class="im-editor-hint">数值越小越优先；同优先级按规则ID。服务水平填写95表示95%，年持有成本率填写0.05表示5%。</p>'+input('im-description','业务说明',record?.description||'');
+  if(entity==='override') html=`<label class="im-field" for="im-buffer"><span>物料 × 地点</span><select id="im-buffer" required><option value="">请选择库存点</option>${options(Object.fromEntries(inventory.map(r=>[r.id,r.item+' · '+r.location])),record?.buffer)}</select></label><div class="im-field"><span>覆盖参数 <small>只填写需要例外处理的参数</small></span><div id="im-overrides"></div><button type="button" id="im-add-override" class="im-add">＋ 添加覆盖参数</button></div><p class="im-editor-hint">留空的参数继续继承。明确填0表示覆盖为0；删除这条单品记录后恢复全部继承。</p>`;
+  if(entity==='calendar'){const chosen=new Set(record?.weekdays||['monday','tuesday','wednesday','thursday','friday']);html=input('im-name','日历名称',record?.name||'','required maxlength="200" '+(record?'readonly':''))+`<div class="im-field"><span>可补货日</span><div class="im-days">${weekdays.map(([key,label])=>`<label><input type="checkbox" class="im-day" value="${key}" ${chosen.has(key)?'checked':''}>${label}</label>`).join('')}</div><small>审查期是上一个补货日到下一个补货日的间隔。只选周一，每段都是 7 天；周一和周四则是 3 天和 4 天，业务日期落在哪一段就用哪一段。未勾选的日期不能下补货单，提前期也只计算开放日。</small></div>`;}
+  if(entity==='assignment') html=`<label class="im-field" for="im-buffer"><span>物料 × 地点</span><select id="im-buffer" required ${record?'disabled':''}><option value="">请选择库存点</option>${options(Object.fromEntries(inventory.map(r=>[r.id,r.item+' · '+r.location])),record?.buffer)}</select></label><label class="im-field" for="im-calendar"><span>补货日历</span><select id="im-calendar" required><option value="">请选择日历</option>${options(Object.fromEntries((data.calendars||[]).map(r=>[r.name,r.name+' · '+r.days])),record?.calendar)}</select></label><p class="im-editor-hint">指定后，这个库存点只在该日历的开放日补货。取消指定后恢复为每天都可以补货。</p>`;
+  el('im-editor-fields').innerHTML=html;
+  if(entity==='rule') bindSourceField(el('im-rule-key'),el('im-rule-value'));
+  if(entity==='segment'){(record?.conditions||[{field:'location.name',op:'=',value:''}]).forEach(addCondition);el('im-add-condition').onclick=()=>addCondition();}
+  if(entity==='override'){const values=Object.entries(record?.overrides||{});if(values.length)values.forEach(([k,v])=>addOverride(k,v));else addOverride();el('im-add-override').onclick=()=>addOverride();el('im-buffer').addEventListener('change',refreshInheritHints);refreshInheritHints();}
+  el('im-editor').showModal();
+ }
+ function readEditor(){
+  const entity=editor.entity;
+  if(entity==='segment'){
+   const conditions=[...document.querySelectorAll('.im-condition')];if(!conditions.length)throw Error('请至少添加一个分组条件');
+   const query=conditions.map(row=>{const field=row.querySelector('.im-c-field').value,op=row.querySelector('.im-c-op').value,raw=row.querySelector('.im-c-value').value;if(field==='item.cost'){const v=Number(raw);if(raw===''||!Number.isFinite(v))throw Error('商品成本请输入有效数字');return `${field} ${op} ${v}`;}return `${field} ${op} '${raw.replaceAll("'","''")}'`;}).join(' AND ');
+   return {name:el('im-name').value.trim(),description:el('im-description').value,query};
+  }
+  if(entity==='rule')return {segment:el('im-rule-segment').value,rule:el('im-rule-key').value,value:Number(el('im-rule-value').value),priority:Number(el('im-priority').value),description:el('im-description').value};
+  if(entity==='calendar'){const days=[...document.querySelectorAll('.im-day:checked')].map(box=>box.value);if(!days.length)throw Error('请至少选择一个补货日');return {name:el('im-name').value.trim(),weekdays:days};}
+  if(entity==='assignment')return {buffer:Number(el('im-buffer').value),calendar:el('im-calendar').value};
+  const overrides={};document.querySelectorAll('.im-override-row').forEach(row=>{const key=row.querySelector('.im-o-key').value,raw=row.querySelector('.im-o-value').value;if(raw!==''){if(key in overrides)throw Error('同一个参数请只设置一次');overrides[key]=Number(raw);}});
+  return {buffer:Number(el('im-buffer').value),overrides};
+ }
+ async function request(body){
+  const token=document.querySelector('[name=csrfmiddlewaretoken]').value;
+  const response=await fetch(document.querySelector('.ip-workspace').dataset.manageUrl,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRFToken':token},body:JSON.stringify(body)});
+  let result;try{result=await response.json();}catch{throw Error('请求未完成，请检查登录状态或刷新后重试');}
+  if(!response.ok)throw Error(result.error||'没有权限或请求失败');return result;
+ }
+ function preview(result){
+  const changeTable=result.changes.length?table(['库存点','SS','ROQ'],result.changes.map(r=>`<tr><td>${esc(r.item)}<small>${esc(r.location)}</small></td><td>${num(r.before_ss)} → <b>${num(r.after_ss)}</b></td><td>${num(r.before_roq)} → <b>${num(r.after_roq)}</b></td></tr>`).join('')):'<p class="im-preview-note">无参数变化。</p>';
+  const members=result.members.length?'<h4>成员 '+result.member_count+'</h4><div class="im-member-list">'+result.members.map(r=>`<div>${esc(r.item)}<small>${esc(r.location)}</small></div>`).join('')+'</div>':'';
+  el('im-preview-content').innerHTML=`<p class="im-preview-note">变化 ${result.changed_count} 个库存点</p><div class="ip-horizontal-scroll">${changeTable}</div>${members}`;
+ }
+ async function submit(mode){
+  if(!el('im-editor-form').reportValidity())return;
+  const buttons=[el('im-preview'),el('im-save')];buttons.forEach(b=>b.disabled=true);el('im-editor-error').hidden=true;
+  try{const result=await request({entity:editor.entity,mode,id:editor.record?.id??null,revision:editor.record?.revision,data:readEditor()});if(mode==='preview')preview(result);else {sessionStorage.setItem('inventoryMessage',result.message);location.reload();}}
+  catch(error){el('im-editor-error').textContent=error.message;el('im-editor-error').hidden=false;}
+  finally{buttons.forEach(b=>b.disabled=false);}
+ }
+ el('im-editor-form').addEventListener('submit',event=>{event.preventDefault();submit('save');});el('im-preview').onclick=()=>submit('preview');
+ el('im-editor-close').onclick=()=>el('im-editor').close();
+ el('im-editor-form').addEventListener('input',()=>{el('im-preview-content').innerHTML='<p class="im-preview-note">内容已修改，请重新试算。</p>';});
+ document.querySelectorAll('[data-create]').forEach(button=>{button.hidden=!data.permissions[button.dataset.create].add;button.onclick=()=>openEditor(button.dataset.create);});
+ document.querySelectorAll('[id^="im-search-"]').forEach(input=>input.addEventListener('input',render));
+ document.querySelectorAll('[id^="im-list-"]').forEach(list=>list.addEventListener('click',async event=>{
+  const button=event.target.closest('[data-edit],[data-delete],[data-edit-policy]');if(!button)return;
+  if(button.dataset.editPolicy){const row=policyByBuffer(button.dataset.editPolicy);if(row)openEditor('override',{id:row.id,buffer:row.buffer,overrides:row.overrides,revision:row.revision});return;}
+  const entity=button.dataset.edit||button.dataset.delete,record=data[keys[entity]].find(r=>String(r.id)===button.dataset.id);
+  if(button.dataset.edit){openEditor(entity,record);return;}
+  if(!confirm(`确定删除这条${names[entity]}？${entity==='segment'?'该分组关联的规则也会删除。':entity==='calendar'?'请先取消仍在使用它的库存点。':''}现有库存目标不会直接更改。`))return;
+  button.disabled=true;try{const result=await request({entity,mode:'delete',id:record.id,revision:record.revision});sessionStorage.setItem('inventoryMessage',result.message);location.reload();}catch(error){el('im-message').textContent=error.message;el('im-message').hidden=false;button.disabled=false;}
+ }));
+ const message=sessionStorage.getItem('inventoryMessage');if(message){el('im-message').textContent=message;el('im-message').hidden=false;sessionStorage.removeItem('inventoryMessage');}
+ render();const savedPage=sessionStorage.getItem('inventoryPage');switchPage(['overview','segment','rule','override'].includes(savedPage)?savedPage:'overview');
+})();
+</script>

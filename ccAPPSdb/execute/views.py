@@ -64,7 +64,7 @@ from ccAPPSdb.common.utils import get_databases
 
 from ccAPPSdb.common.utils import forceWsgiReload
 from ccAPPSdb.common.views import sendStaticFile
-from .utils import updateScenarioCount
+from .utils import updateScenarioCount, scenario_count_lock
 from .models import Task, ScheduledTask, DataExport
 from .management.commands.runworker import launchWorker
 from .management.commands.runplan import parseConstraints, constraintString
@@ -380,6 +380,13 @@ class TaskReport(GridReport):
 
 @csrf_exempt
 def APITask(request, action):
+    if not request.user.is_authenticated:
+        return JsonResponse({"status": "error", "message": "Authentication required"}, status=401)
+    if action in ("status", "log") and not (
+        request.user.has_perm("execute.view_task")
+        or request.user.has_perm("auth.auth.generate_plan")
+    ):
+        return JsonResponse({"status": "error", "message": "Missing task access privileges"}, status=403)
     try:
         if action == "status":
             response = {}
@@ -716,15 +723,6 @@ def _reschedule_values(body):
     }.get(category, category)
     if category not in ("order", "material", "resource", "all"):
         raise ValidationError("category must be order, material, resource, or all")
-    level = str(body.get("level") or "auto").strip().lower()
-    level = {"l1": "1", "l2": "2", "l3": "3"}.get(level, level)
-    if level not in ("auto", "1", "2", "3"):
-        raise ValidationError("level must be auto, 1, 2, or 3; custom is not supported yet")
-    if any(key in body for key in ("scope", "scope_base", "relax")):
-        raise ValidationError(
-            "custom reschedule scope is not supported yet; use level auto, 1, 2, or 3"
-        )
-
     def names(key):
         value = body.get(key) or []
         if isinstance(value, str):
@@ -768,20 +766,136 @@ def _reschedule_values(body):
     include_order = category in ("order", "all")
     include_material = category in ("material", "all")
     include_resource = category in ("resource", "all")
-    solver = str(body.get("solver") or "mrp").strip().lower()
-    solver = {
-        "cpsat": "cp",
-        "cp-sat": "cp",
-        "局部cp": "cp",
-        "fas": "fas",
-        "forward": "fas",
-        "heuristic": "mrp",
-        "solver_mrp": "mrp",
-        "nsga": "ga",
-        "genetic": "ga",
-    }.get(solver, solver)
-    if solver not in ("cp", "fas", "mrp", "ga"):
+    needs_supply = bool(
+        (include_order and (new_orders or deleted_orders))
+        or (include_material and materials)
+    )
+    resource_only = include_resource and not needs_supply
+
+    def _norm_solver(raw, default=""):
+        text = str(raw if raw not in (None, "") else default).strip().lower()
+        return {
+            "cpsat": "cp",
+            "cp-sat": "cp",
+            "局部cp": "cp",
+            "fas": "fas",
+            "forward": "fas",
+            "heuristic": "mrp",
+            "solver_mrp": "mrp",
+            "nsga": "ga",
+            "genetic": "ga",
+        }.get(text, text)
+
+    raw_solver = body.get("solver")
+    solver_omitted = raw_solver in (None, "")
+    solver = _norm_solver(raw_solver, "")
+    if not solver_omitted and solver not in ("cp", "fas", "mrp", "ga"):
         raise ValidationError("solver must be cp, fas, mrp, or ga")
+
+    scheduler = _norm_solver(body.get("scheduler"), "")
+    if scheduler and scheduler not in ("cp", "ga"):
+        raise ValidationError("scheduler must be cp or ga")
+
+    mode = str(body.get("mode") or "").strip().lower()
+    mode = {
+        "计划": "plan",
+        "生产计划": "plan",
+        "供应": "plan",
+        "supply": "plan",
+        "planning": "plan",
+        "调度": "schedule",
+        "生产调度": "schedule",
+        "排产": "schedule",
+        "scheduling": "schedule",
+    }.get(mode, mode)
+    if not mode:
+        # Infer from solver/category: resource sequencing → schedule; else plan.
+        if resource_only or solver in ("cp", "ga") or scheduler:
+            mode = "schedule"
+        else:
+            mode = "plan"
+    if mode not in ("plan", "schedule"):
+        raise ValidationError("mode must be plan or schedule")
+
+    # Policy:
+    #   plan      → always FAS/MRP (order/material/resource supply repair)
+    #   schedule  → pure resource: direct cp|ga on existing work orders;
+    #               order/material: fas|mrp supply repair, then optional ga|cp
+    if mode == "plan":
+        if solver in ("cp", "ga"):
+            raise ValidationError(
+                "mode=plan only allows solver fas or mrp; "
+                "use mode=schedule for cp/ga resource sequencing"
+            )
+        if scheduler:
+            raise ValidationError(
+                "mode=plan does not use scheduler; omit scheduler or use mode=schedule"
+            )
+        if solver_omitted:
+            solver = "mrp"
+        elif solver not in ("fas", "mrp"):
+            raise ValidationError("mode=plan only allows solver fas or mrp")
+    elif resource_only:
+        if solver == "ga" and scheduler == "cp" or solver == "cp" and scheduler == "ga":
+            raise ValidationError("CP and GA cannot both be selected for one schedule request")
+        if solver_omitted:
+            solver = scheduler or "ga"
+        elif solver in ("fas", "mrp"):
+            raise ValidationError(
+                "mode=schedule with resource-only triggers requires solver ga or cp; "
+                "existing work orders are resequenced directly"
+            )
+        if solver not in ("cp", "ga"):
+            raise ValidationError(
+                "mode=schedule resource-only solver must be cp or ga"
+            )
+        scheduler = ""
+    else:
+        # Order/material (or mixed with resources): supply first, then optional schedule.
+        if solver == "ga" and scheduler == "cp" or solver == "cp" and scheduler == "ga":
+            raise ValidationError("CP and GA cannot both be selected for one schedule request")
+        if solver_omitted:
+            solver = "fas"
+        elif solver in ("ga", "cp"):
+            if not scheduler:
+                scheduler = solver
+            elif scheduler != solver:
+                raise ValidationError(
+                    f"when solver is {solver} under mode=schedule order/material, "
+                    "scheduler must match or be omitted"
+                )
+            solver = "fas"
+        if solver not in ("fas", "mrp"):
+            raise ValidationError(
+                "mode=schedule order/material supply stage requires solver fas or mrp "
+                "(optionally set scheduler=ga or scheduler=cp for sequencing afterward)"
+            )
+        if scheduler and scheduler not in ("cp", "ga"):
+            raise ValidationError("scheduler must be cp or ga")
+    scope_keys = {
+        "level", "scope", "scope_base", "scope_relax", "relax",
+        "window", "window_start", "window_end", "window_days", "horizon_days",
+    }
+    supplied_scope = sorted(scope_keys.intersection(body))
+    uses_scope = solver in ("cp", "ga") or scheduler in ("cp", "ga")
+    if supplied_scope and not uses_scope:
+        raise ValidationError(
+            f"算法 {solver.upper()} 不支持重调度范围参数：{', '.join(supplied_scope)}；"
+            "请移除这些参数。资源条目中的 start/end 仍用于描述停机或产能变化。"
+        )
+    unsupported_scope = [key for key in supplied_scope if key != "level"]
+    if unsupported_scope:
+        raise ValidationError(
+            "当前接口仅支持 level=auto/1/2/3；不支持范围参数："
+            + ", ".join(unsupported_scope)
+        )
+    level = ""
+    if uses_scope:
+        level = str(body.get("level") or "auto").strip().lower()
+        level = {"l1": "1", "l2": "2", "l3": "3"}.get(level, level)
+        if level not in ("auto", "1", "2", "3"):
+            raise ValidationError("level must be auto, 1, 2, or 3; custom is not supported yet")
+
     new_demands = ",".join(new_orders) if include_order else ""
     deleted_demands = ",".join(deleted_orders) if include_order else ""
     material_names = list(dict.fromkeys(row["name"] for row in materials))
@@ -794,8 +908,10 @@ def _reschedule_values(body):
         "plan.solver": solver,
         "plan.skip_supply": "1",
         "local.reschedule": "1",
-        "local.insert_candidates": "1",
+        "local.insert_candidates": "0" if solver == "cp" else "1",
         "local.one_shot": "1",
+        "local.mode": mode,
+        "local.scheduler": scheduler or "",
         "local.reschedule_type": category,
         "local.reschedule_level": level,
         "local.new_demands": new_demands,
@@ -804,7 +920,7 @@ def _reschedule_values(body):
         "local.changed_resources": changed_resources,
         "cp.local_reschedule": "1",
         "cp.local_skip_supply": "1",
-        "cp.local_insert_candidates": "1",
+        "cp.local_insert_candidates": "0" if solver == "cp" else "1",
         "cp.local_one_shot": "1",
         "cp.local_reschedule_type": category,
         "cp.local_reschedule_level": level,
@@ -818,6 +934,8 @@ def _reschedule_values(body):
         "_materials": materials if include_material else [],
         "_resources": resources if include_resource else [],
         "_solver": solver,
+        "_mode": mode,
+        "_scheduler": scheduler or "",
     }
     values["local.scope_base"] = ""
     values["local.scope_relax"] = ""
@@ -1042,6 +1160,30 @@ def _apply_resource_changes(database, resources):
             raise ValidationError(f"resources not found in resource: {row['name']}")
         normal = resource.maximum if resource.maximum is not None else Decimal("1")
         calendar = resource.maximum_calendar
+        if calendar is not None and Resource.objects.using(database).filter(
+            maximum_calendar_id=calendar.pk
+        ).exclude(pk=resource.pk).exists():
+            from uuid import uuid4
+
+            # A downtime request targets one machine. Fork its shared
+            # calendar before adding the exception.
+            original = calendar
+            calendar = Calendar.objects.using(database).create(
+                name=f"reschedule-capacity-{uuid4().hex}",
+                defaultvalue=original.defaultvalue,
+                description=f"Capacity calendar for {resource.name}",
+            )
+            copied_buckets = list(
+                CalendarBucket.objects.using(database)
+                .filter(calendar=original)
+                .order_by("pk")
+            )
+            for bucket in copied_buckets:
+                bucket.pk = None
+                bucket.calendar = calendar
+            CalendarBucket.objects.using(database).bulk_create(copied_buckets)
+            resource.maximum_calendar = calendar
+            resource.save(using=database, update_fields=["maximum_calendar"])
         if calendar is None:
             calendar, _created = Calendar.objects.using(database).get_or_create(
                 name=f"{resource.name} capacity",
@@ -1088,6 +1230,7 @@ def _prepare_pure_order_deletes(database, values):
     if not pure_deleted:
         return []
 
+    from ccAPPSdb.common.report import getCurrentDate
     from ccAPPSdb.input.models.demand import Demand
 
     # Lock the rows after validation so a concurrent writer can't change or
@@ -1118,14 +1261,27 @@ def _prepare_pure_order_deletes(database, values):
               FROM operationplan child
               JOIN deleted_tree parent ON child.owner_id = parent.reference
             )
-            SELECT DISTINCT resource_id
-            FROM operationplanresource
-            WHERE operationplan_id IN (SELECT reference FROM deleted_tree)
-              AND resource_id IS NOT NULL
+            SELECT
+              ARRAY(
+                SELECT p.reference FROM operationplan p JOIN deleted_tree t USING (reference)
+                WHERE p.status IN ('approved', 'confirmed', 'completed', 'closed')
+                   OR p.startdate < %s
+                ORDER BY p.reference LIMIT 10
+              ),
+              ARRAY(
+                SELECT DISTINCT r.resource_id FROM operationplanresource r
+                JOIN deleted_tree t ON t.reference = r.operationplan_id
+                WHERE r.resource_id IS NOT NULL
+              )
             """,
-            [pure_deleted],
+            [pure_deleted, getCurrentDate(database=database)],
         )
-        affected_resources = [row[0] for row in cursor.fetchall()]
+        protected, affected_resources = cursor.fetchone()
+    if protected:
+        raise ValidationError(
+            "删除订单涉及已批准、已确认或已开工的计划，请先处理以下计划："
+            + "、".join(protected)
+        )
 
     for demand in demands:
         demand.delete(using=database)
@@ -1158,10 +1314,19 @@ def RescheduleAPI(request):
     Category: ``order`` | ``material`` | ``resource`` | ``all``.
     ``all`` combines triggers from multiple problem types in one solve.
 
-    Solver: ``mrp`` (default) | ``cp`` | ``fas`` | ``ga``. Shared scope
-    (triggers + hot/freeze); the chosen solver only repairs the movable set.
+    Mode: ``plan`` (生产计划) | ``schedule`` (生产调度).
+      - plan → always FAS/MRP
+      - schedule + CP → CP directly on existing work orders, all trigger types
+      - schedule + order/material + GA → FAS/MRP first, then GA
+      - schedule + resource-only → CP/GA directly on existing work orders
 
-    Scope: ``level`` = auto|1|2|3. Custom scope is not currently supported.
+    Solver: ``mrp`` | ``fas`` | ``cp`` | ``ga`` (defaults depend on mode/category).
+    Shared scope (triggers + hot/freeze); the chosen solver repairs the movable set.
+
+    Scope: ``level`` = auto|1|2|3 applies only to CP/GA. FAS/MRP ignore
+    neighborhood/time-window freezes and can replan all future movable work;
+    firm documents and already-started work stay protected.
+    Custom scope is not currently supported.
 
     After Done, ``GET .../execute/api/status/?id=<taskid>`` includes
     boolean ``status`` plus ``local_outcome`` diagnostics (level_used, applied,
@@ -1234,6 +1399,10 @@ def RescheduleAPI(request):
                     },
                     status=409,
                 )
+            # A terminal task may still be unwinding its process. Retire its
+            # one-shot settings under the same lock before creating a new owner.
+            from ccAPPSdb.execute.management.commands.runplan import clear_one_shot_local_reschedule
+            clear_one_shot_local_reschedule(request.database)
             _validate_reschedule_refs(request.database, values)
             _apply_reschedule_changes(request.database, values)
             # Pure deletes record freed resources internally. Callers do not
@@ -1247,6 +1416,8 @@ def RescheduleAPI(request):
             )
             # Internal list helpers are not plan parameters.
             solver = values.pop("_solver", "mrp")
+            mode = values.pop("_mode", "plan")
+            scheduler = values.pop("_scheduler", "")
             orders = list(values.get("_orders") or [])
             materials = list(values.get("_materials") or [])
             resources = list(values.get("_resources") or [])
@@ -1277,6 +1448,9 @@ def RescheduleAPI(request):
                 arguments=arguments,
             )
             task.save(using=request.database)
+            Parameter.objects.using(request.database).update_or_create(
+                name="local.trigger_task", defaults={"value": str(task.id)}
+            )
         launchWorker(database=request.database)
         return JsonResponse(
             {
@@ -1284,9 +1458,11 @@ def RescheduleAPI(request):
                 "taskid": task.id,
                 "scenario": request.database,
                 "trigger": {
+                    "mode": mode,
                     "solver": solver,
+                    "scheduler": scheduler or None,
                     "category": values["cp.local_reschedule_type"],
-                    "level": values["cp.local_reschedule_level"],
+                    "level": values["cp.local_reschedule_level"] or None,
                     "orders": orders,
                     "materials": materials,
                     "resources": resources,
@@ -1608,7 +1784,7 @@ def wrapTask(request, action):
 
     # A
     # TODO remove special case - call runwebservice or runplan instead
-    if action in ("runplan", "runwebservice"):
+    if action in ("runplan", "runschedule", "runwebservice"):
         if not request.user.has_perm("auth.auth.generate_plan"):
             raise Exception("Missing execution privileges")
         constraint = parseConstraints(",".join(args.getlist("constraint")))
@@ -1642,6 +1818,18 @@ def wrapTask(request, action):
             )
         else:
             # Create a new plan
+            solver = args.get("solver")
+            if action == "runschedule":
+                solver = Parameter.getValue("plan.scheduler", request.database, "cp").lower().strip()
+            if not solver and action == "runplan":
+                solver = Parameter.getValue("plan.solver", request.database, "mrp").lower().strip()
+                if solver in ("cp", "ga"):
+                    solver = Parameter.getValue(solver + ".baseline", request.database, "mrp")
+                if solver == "heuristic":
+                    solver = "mrp"
+            allowed = ("cp", "ga") if action == "runschedule" else ("mrp", "fas", "distribution")
+            if solver not in allowed:
+                raise ValueError("请选择有效的%s算法" % ("排产调度" if action == "runschedule" else "供应计划"))
             task.arguments = "--constraint=%s --plantype=%s" % (
                 constraintString(constraint),
                 args.get("plantype", 1),
@@ -1649,6 +1837,21 @@ def wrapTask(request, action):
             env = []
             for value in args.getlist("env"):
                 env.append(value)
+            if action == "runschedule":
+                env = ["supply"]
+            scheduler = None
+            schedule_only = action == "runschedule"
+            if action == "runplan" and "schedule" in env:
+                scheduler = Parameter.getValue("plan.scheduler", request.database, "cp").lower().strip()
+                if scheduler not in ("cp", "ga"):
+                    raise ValueError("请在系统管理 → 参数中将 plan.scheduler 配置为 cp 或 ga")
+                if "supply" not in env:
+                    solver = scheduler
+                    scheduler = None
+                    schedule_only = True
+                    env.append("supply")
+                elif solver not in ("mrp", "fas"):
+                    raise ValueError("排产调度需要 MRP 或 FAS 生成的生产计划")
             task.arguments = "--constraint=%s --plantype=%s" % (
                 constraintString(constraint),
                 args.get("plantype", 1),
@@ -1659,9 +1862,15 @@ def wrapTask(request, action):
             ):
                 task.arguments += " --background"
                 background = True
+        if action in ("runplan", "runschedule"):
+            task.arguments += " --solver=%s" % solver
+            if schedule_only:
+                task.arguments += " --schedule-only"
+            if scheduler:
+                task.arguments += " --scheduler=%s" % scheduler
         if background:
             # Avoid getting multiple waiting tasks in background mode
-            cnt = Task.objects.all().filter(name="runplan", status="Waiting").count()
+            cnt = Task.objects.using(request.database).filter(name="runplan", status="Waiting").count()
             if cnt > 0:
                 return None
         if env:
@@ -2358,6 +2567,7 @@ def scheduletasks(request):
 @csrf_exempt
 @staff_member_required
 @never_cache
+@scenario_count_lock()
 def scenario_add(request):
     if request.method not in ("POST",):
         return HttpResponseNotAllowed("Only post requests are allowed")
@@ -2400,6 +2610,7 @@ def scenario_add(request):
 @csrf_exempt
 @staff_member_required
 @never_cache
+@scenario_count_lock()
 def scenario_delete(request):
     if request.method not in ("POST",):
         return HttpResponseNotAllowed("Only post requests are allowed")
@@ -3029,7 +3240,7 @@ class PlanEdit(GridReport):
     """Consolidated plan review and editing view across all operation plan types."""
 
     template = "execute/planedit.html"
-    title = _("计划编辑器")
+    title = _("甘特图")
     model = OperationPlan
     basequeryset = (
         OperationPlan.objects.all()
@@ -3529,12 +3740,6 @@ class PlanEdit(GridReport):
             )
             from django.db.models import Exists, OuterRef, Q
 
-            personnel_loads = OperationPlanResource.objects.using(
-                request.database
-            ).filter(operationplan_id=OuterRef("operationplan_id")).filter(
-                Q(resource__category="人员") | Q(resource__name__startswith="PERSON_")
-            )
-
             opr_qs = (
                 OperationPlanResource.objects.using(request.database)
                 .filter(
@@ -3549,11 +3754,6 @@ class PlanEdit(GridReport):
                     "operationplan__supplier",
                     "operationplan__demand",
                     "operationplan__operation",
-                )
-                .annotate(has_personnel=Exists(personnel_loads))
-                .exclude(
-                    Q(operationplan__type__in=("MO", "WO"))
-                    & Q(has_personnel=False)
                 )
                 .order_by(
                     "resource__owner_id",
@@ -3598,10 +3798,19 @@ class PlanEdit(GridReport):
                     return cat
                 # Fallback when category is empty: infer from naming convention.
                 rid = getattr(resource, "name", "") or ""
-                if rid.startswith("PERSON_"):
+                if rid.startswith("PERSON_") or "人员" in rid:
                     return "人员"
                 if rid.startswith("MOLD_"):
                     return "模具"
+                owner = getattr(resource, "owner", None)
+                if owner:
+                    owner_category = (owner.category or "").strip()
+                    if owner_category in CATEGORY_ORDER:
+                        return owner_category
+                    if owner.name.startswith("PERSON_") or "人员" in owner.name:
+                        return "人员"
+                    if owner.name.startswith("MOLD_"):
+                        return "模具"
                 return "设备"
 
             def display_resource(resource, operation):
@@ -3616,12 +3825,7 @@ class PlanEdit(GridReport):
                 if cat == "模具":
                     code = rid.replace("MOLD_", "", 1) if rid.startswith("MOLD_") else rid
                     return "%s %s" % (code, desc) if desc and desc != code else (desc or code)
-                # 设备: keep machine code visible (B01), append model/workshop
-                # only when it adds information. CCPL names already embed the
-                # equipment label after " | " (eg. OP-03 | 全自动热压机-01),
-                # so repeating description in parentheses is redundant.
-                if desc and desc != rid and desc not in rid:
-                    return "%s（%s）" % (rid, desc)
+                # 设备/设备组：甘特泳道只显示设备名，日历与产能说明留在资源主数据。
                 return rid or desc
 
             def display_workorder(opplan):
@@ -3742,11 +3946,11 @@ class PlanEdit(GridReport):
                         }
                     )
 
-            personnel_for_plan = OperationPlanResource.objects.using(
+            from ccAPPSdb.input.models import OperationResource
+
+            allocations_for_plan = OperationPlanResource.objects.using(
                 request.database
-            ).filter(operationplan_id=OuterRef("reference")).filter(
-                Q(resource__category="人员") | Q(resource__name__startswith="PERSON_")
-            )
+            ).filter(operationplan_id=OuterRef("reference"))
 
             # Alternate/routing parents have no loadplans by design; their
             # chosen time_per / step children already appear on 设备/人员/模具
@@ -3761,8 +3965,11 @@ class PlanEdit(GridReport):
                     startdate__year__gte=2000,
                 )
                 .exclude(status="closed")
-                .annotate(has_personnel=Exists(personnel_for_plan))
-                .filter(has_personnel=False)
+                .annotate(
+                    has_resources=Exists(allocations_for_plan),
+                    requires_resources=Exists(OperationResource.objects.using(request.database).filter(operation_id=OuterRef("operation_id"))),
+                )
+                .filter(has_resources=False)
                 .exclude(operation__type__in=("alternate", "routing"))
                 .select_related(
                     "item", "location", "supplier", "demand", "operation"
@@ -3772,8 +3979,8 @@ class PlanEdit(GridReport):
             unassigned_total = unassigned_qs.count()
             records_total = (records_total or 0) + unassigned_total
             remaining = max(limit - len(all_oprs), 0)
-            unassigned_label = "未分配资源"
             for opplan in unassigned_qs[:remaining]:
+                unassigned_label = "未分配资源" if opplan.requires_resources else "无资源工序"
                 records.append(
                     {
                         "operationplan__reference": opplan.reference,
@@ -3867,6 +4074,17 @@ class GanttEmbed(PlanEdit):
     title = "Gantt Chart"
 
 
+@never_cache
+@staff_member_required
+def simulation(request):
+    """Layout canvas that replays the saved schedule (FlexSim-style)."""
+    return render(
+        request,
+        "execute/simulation.html",
+        {"title": _("仿真"), "active_tab": "simulation"},
+    )
+
+
 @staff_member_required
 def data_management(request):
     """Data import/export management page."""
@@ -3901,7 +4119,7 @@ def data_management(request):
     # Exclude commands already shown on the main execute page, plus FAS which is
     # only invoked programmatically (MCP / ccpl adapter), not from this page.
     _exclude = {
-        "runplan", "scheduletasks", "scenario_copy", "runproductionplan", "runworker",
+        "runplan", "runschedule", "scheduletasks", "scenario_copy", "runproductionplan", "runworker",
         "forward_schedule",
     }
     all_commands = [c for c in all_commands if c["command"].name not in _exclude]

@@ -80,7 +80,6 @@ class SupplierList(GridReport):
             field_name="available__name",
             formatter="detail",
             extra='"role":"input/calendar"',
-            initially_hidden=True,
         ),
     )
 
@@ -1165,7 +1164,10 @@ class PurchaseOrderList(OperationPlanMixin):
         ),
     )
 
-    if settings.ERP_CONNECTOR:
+    if settings.ERP_CONNECTOR and not settings.ERP_EXPORT_BUTTON:
+        # ERP is connected but its export action is hidden: show no action menu
+        actions = []
+    elif settings.ERP_CONNECTOR:
         actions = [
             {
                 "name": "erp_incr_export",

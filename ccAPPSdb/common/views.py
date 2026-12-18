@@ -327,17 +327,17 @@ def ScenarioView(request):
 
 @staff_member_required
 def cockpit(request):
-    return render(
-        request,
-        "index.html",
-        context={
-            "title": _("home"),
-            "bucketnames": Bucket.objects.order_by("-level").values_list(
-                "name", flat=True
-            ),
-            "currency": getCurrency(),
-        },
+    from .business_dashboards import dashboard_context
+    try:
+        context = dashboard_context(request.GET.get("dashboard"))
+    except ValueError as exc:
+        return HttpResponse(str(exc), status=400)
+    context.setdefault("title", _("home"))
+    context.update(
+        bucketnames=Bucket.objects.order_by("-level").values_list("name", flat=True),
+        currency=getCurrency(),
     )
+    return render(request, "index.html", context=context)
 
 
 def handler404(request, exception):
@@ -620,15 +620,51 @@ def saveSettings(request):
         return HttpResponseServerError("Error saving report settings")
 
 
+def _safe_login_next(request):
+    """Return a safe absolute-path next URL from login ?next= / POST next."""
+    from django.contrib.auth import REDIRECT_FIELD_NAME
+    from django.utils.http import url_has_allowed_host_and_scheme
+
+    redirect_to = request.POST.get(REDIRECT_FIELD_NAME) or request.GET.get(
+        REDIRECT_FIELD_NAME
+    )
+    if not redirect_to:
+        return None
+    # MCP links encode ?/& inside next; GET may still leave %3F in the value.
+    from urllib.parse import unquote
+
+    redirect_to = unquote(redirect_to)
+    if not redirect_to.startswith("/") or redirect_to.startswith("//"):
+        return None
+    allowed = {request.get_host(), *settings.ALLOWED_HOSTS}
+    if not url_has_allowed_host_and_scheme(
+        url=redirect_to,
+        allowed_hosts=allowed,
+        require_https=request.is_secure(),
+    ):
+        return None
+    return redirect_to
+
+
 def login(request, extra_context=None):
+    # AdminSite.login ignores ?next= for already-authenticated GET and sends
+    # users to /data/. MCP workspace links use /data/login/?next=/scenarioN/...
+    # so honor next first.
+    if request.method == "GET" and getattr(request.user, "is_authenticated", False):
+        redirect_to = _safe_login_next(request)
+        if redirect_to:
+            return HttpResponseRedirect(redirect_to)
     response = data_site.login(request, extra_context)
     if "remember_me" in request.POST and settings.SESSION_COOKIE_AGE:
         request.session.set_expiry(settings.SESSION_COOKIE_AGE)
+    redirect_to = _safe_login_next(request)
     if (
         request.path == "/data/login/"
         and isinstance(response, HttpResponseRedirect)
         and response.url in ("/", "/data/")
     ):
+        if redirect_to:
+            return HttpResponseRedirect(redirect_to)
         sc = getattr(request.user, "default_scenario", None)
         if sc not in get_databases() or (
             request.user.databases and sc not in request.user.databases
@@ -724,21 +760,59 @@ class GroupList(GridReport):
 
 
 class ParameterList(GridReport):
-    title = _("parameters")
-    basequeryset = Parameter.objects.all()
+    title = "参数配置"
+    template = "common/parameter_list.html"
+
+    @classmethod
+    def getSortName(cls, request):
+        if not request.GET.get("sidx"):
+            return ("parameter_priority asc, name", "asc")
+        return super().getSortName(request)
+
+    @classmethod
+    def _validate_rows(cls, request, prefs):
+        rows = super()._validate_rows(request, prefs)
+        name_index = next(i for i, field in enumerate(request.rows) if field.name == "name")
+        # 已保存的旧布局可能隐藏了参数标识；英文名统一放在首列。
+        return [(name_index, False, 300)] + [row for row in rows if row[0] != name_index]
+
+    @classmethod
+    def basequeryset(cls, request, *args, **kwargs):
+        from .parameter_catalog import parameter_queryset
+
+        return parameter_queryset(request)
+
+    @classmethod
+    def extra_context(cls, request, *args, **kwargs):
+        from .parameter_catalog import GROUPS
+
+        group = request.GET.get("group", "all")
+        return {
+            "parameter_groups": GROUPS,
+            "parameter_active_group": group,
+            "parameter_scoped": request.GET.get("scope") == "workspace" and group != "all",
+            "title": GROUPS.get(group, "全部参数") + ("参数" if group != "all" else ""),
+        }
+
     model = Parameter
     adminsite = "admin"
-    frozenColumns = 1
+    frozenColumns = 0
     help_url = "model-reference/parameters.html"
 
     rows = (
         GridFieldText(
             "name",
-            title=_("name"),
+            title="参数英文名",
             key=True,
+            editable=False,
+            width=300,
             formatter="detail",
             extra='"role":"common/parameter"',
         ),
+        GridFieldText("display_name", title="参数名称", editable=False, width=290),
+        GridFieldText("parameter_group", title="所属功能", editable=False, width=110),
+        GridFieldText("parameter_section", title="参数分类", editable=False, width=170),
+        GridFieldInteger("parameter_priority", title="显示顺序", editable=False, hidden=True),
         GridFieldText("value", title=_("value")),
         GridFieldText("description", title=_("description"), formatter="longstring"),
         GridFieldText("source", title=_("source"), initially_hidden=True),

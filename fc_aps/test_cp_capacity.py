@@ -4,12 +4,12 @@ import sys
 import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
+from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import ccAPPS
 
 os.environ['CP_TIME_LIMIT_SECONDS'] = '5'
 os.environ['CP_OBJECTIVE_METHOD'] = 'weighted'
-os.environ['CP_KEEP_MRP'] = '0'
 
 class CpCapacityTests(unittest.TestCase):
     def setUp(self):
@@ -27,9 +27,9 @@ class CpCapacityTests(unittest.TestCase):
                                    start=self.origin, end=self.origin+timedelta(seconds=seconds))
 
     def partial(self):
-        os.environ['CP_PLANNING_MODE'] = 'throughput'
-        os.environ['CP_HORIZON_DAYS'] = '3'
-        ccAPPS.run_cp()
+        with patch.dict(os.environ, CP_OBJECTIVE_METHOD="throughput",
+                        CP_PLANNING_MODE="throughput", CP_HORIZON_DAYS="3"):
+            ccAPPS.run_cp()
 
     def test_three_days_selects_three_of_four_lots(self):
         machine = ccAPPS.resource(name='machine',maximum=1)
@@ -82,7 +82,7 @@ class CpCapacityTests(unittest.TestCase):
         self.partial()
         self.assertEqual([p.operation.name for p in ccAPPS.operationplans()],['other'])
 
-    def test_partial_delivery_does_not_claim_missing_lots(self):
+    def check_partial_delivery(self, minshipment, expected):
         location = ccAPPS.location(name='factory')
         item = ccAPPS.item(name='product')
         machine = ccAPPS.resource(name='machine',maximum=1)
@@ -91,14 +91,79 @@ class CpCapacityTests(unittest.TestCase):
         ccAPPS.load(operation=op,resource=machine,quantity=1)
         ccAPPS.flow(operation=op,item=item,location=location,quantity=1,type='flow_end')
         demand = ccAPPS.demand(name='order',item=item,location=location,quantity=4,
-                               due=self.origin+timedelta(days=4),status='open')
+                               due=self.origin+timedelta(days=4),status='open',
+                               minshipment=minshipment)
         ccAPPS.solver_mrp(constraints=0,plantype=1,loglevel=0).solve()
+        self.assertEqual(sum(p.quantity for p in ccAPPS.operationplans() if p.demand is not None),4)
         self.partial()
         production = [p for p in ccAPPS.operationplans() if p.operation.name == 'make']
         deliveries = [p for p in ccAPPS.operationplans() if p.demand is not None]
         self.assertEqual(sum(p.quantity for p in production),3)
-        self.assertEqual(sum(p.quantity for p in deliveries),3)
+        self.assertEqual(sum(p.quantity for p in deliveries),expected)
         self.assertEqual(demand.quantity,4)
+        self.assertEqual(demand.due,self.origin+timedelta(days=4))
+        self.assertFalse(any('material shortage' in p.description for p in ccAPPS.problems()))
+
+    def test_partial_delivery_does_not_claim_missing_lots(self):
+        self.check_partial_delivery(minshipment=1, expected=3)
+
+    def test_partial_delivery_keeps_uncovered_whole_order_open(self):
+        self.check_partial_delivery(minshipment=4, expected=0)
+
+    def test_on_time_orders_outrank_staffing_and_ignore_outside_due_dates(self):
+        location = ccAPPS.location(name='factory')
+        machine = ccAPPS.resource(name='machine', maximum=1)
+        people = ccAPPS.resource(name='PERSON_shop', maximum=2, category='人员')
+        for name, hours, headcount, due_hours in (
+            ('early', 24, 1, 24), ('later', 48, 1, 72),
+            ('outside', 72, 2, 96),
+        ):
+            item = ccAPPS.item(name=name)
+            operation = ccAPPS.operation_fixed_time(
+                name='make_' + name, item=item, location=location, duration=hours*3600)
+            ccAPPS.load(operation=operation, resource=machine, quantity=1)
+            ccAPPS.load(operation=operation, resource=people, quantity=headcount)
+            ccAPPS.flow(operation=operation, item=item, location=location,
+                        quantity=1, type='flow_end')
+            ccAPPS.demand(name=name, item=item, location=location, quantity=1,
+                          due=self.origin+timedelta(hours=due_hours), status='open')
+        ccAPPS.solver_mrp(constraints=0, plantype=1, loglevel=0).solve()
+        with patch.dict(os.environ, CP_THROUGHPUT_OBJECTIVE='on_time_orders'):
+            self.partial()
+        shipments = {p.demand.name: p for p in ccAPPS.operationplans() if p.demand}
+        self.assertEqual(set(shipments), {'early', 'later'})
+        for plan in shipments.values():
+            self.assertEqual(plan.quantity, 1)
+            self.assertLessEqual(plan.end, plan.demand.due)
+
+    def test_on_time_orders_cannot_double_count_shared_opening_stock(self):
+        location = ccAPPS.location(name='factory')
+        item = ccAPPS.item(name='shared')
+        ccAPPS.buffer(name='shared @ factory', item=item, location=location, onhand=1)
+        machine = ccAPPS.resource(name='machine', maximum=1)
+        operation = ccAPPS.operation_fixed_time(
+            name='make_shared', item=item, location=location, duration=86400)
+        ccAPPS.load(operation=operation, resource=machine, quantity=1)
+        ccAPPS.flow(operation=operation, item=item, location=location,
+                    quantity=1, type='flow_end')
+        for name in ('first', 'second'):
+            ccAPPS.demand(name=name, item=item, location=location, quantity=1,
+                          due=self.origin+timedelta(hours=2), status='open')
+        ccAPPS.solver_mrp(constraints=0, plantype=1, loglevel=0).solve()
+        with patch.dict(os.environ, CP_THROUGHPUT_OBJECTIVE='on_time_orders'):
+            self.partial()
+        shipments = [p for p in ccAPPS.operationplans() if p.demand
+                     and p.end <= p.demand.due]
+        self.assertEqual(sum(p.quantity for p in shipments), 1)
+
+    def test_on_time_orders_uses_staff_hours_to_break_ties(self):
+        machine = ccAPPS.resource(name='machine', maximum=1)
+        people = ccAPPS.resource(name='PERSON_shop', maximum=2, category='人员')
+        self.make('low_staff', [(machine, 1), (people, 1)], 3*86400)
+        self.make('high_staff', [(machine, 1), (people, 2)], 3*86400)
+        with patch.dict(os.environ, CP_THROUGHPUT_OBJECTIVE='on_time_orders'):
+            self.partial()
+        self.assertEqual([p.operation.name for p in ccAPPS.operationplans()], ['high_staff'])
 
     def test_partial_includes_unconstrained_material_supplier(self):
         item = ccAPPS.item(name='component')
@@ -250,10 +315,16 @@ class CpCapacityTests(unittest.TestCase):
             ccAPPS.demand(name=name,item=item,location=location,quantity=1,
                           due=self.origin+timedelta(days=due),status='open')
         ccAPPS.solver_mrp(constraints=0,plantype=1,loglevel=0).solve()
+        assembly = next(p for p in ccAPPS.operationplans() if p.operation.name == 'finish')
+        assembly.status = 'confirmed'
+        assembly_start = assembly.start
         self.partial()
-        deliveries = [p for p in ccAPPS.operationplans() if p.demand is not None and p.quantity>0]
+        deliveries = {p.demand.name:p for p in ccAPPS.operationplans() if p.demand is not None and p.quantity>0}
         self.assertEqual(len(deliveries),2)
-        self.assertTrue(all(p.start >= self.origin+timedelta(days=3) for p in deliveries))
+        latest_receipt = max(p.end for p in ccAPPS.operationplans() if p.operation.name == 'make')
+        self.assertGreaterEqual(deliveries['part'].start,latest_receipt)
+        self.assertGreaterEqual(deliveries['order'].start,assembly.end)
+        self.assertEqual(assembly.start,assembly_start)
         self.assertFalse(any('material shortage' in p.description for p in ccAPPS.problems()))
 
     def test_shared_mold_serializes_different_machines(self):

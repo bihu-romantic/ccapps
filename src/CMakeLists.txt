@@ -78,17 +78,28 @@ add_library(solver STATIC
   "solver/solverexact.cpp"
   "solver/solverautofix.cpp"
   "solver/solverfas.cpp"
+  "solver/solverdistribution.cpp"
   "solver/solverlocal.cpp"
   "solver/solvercp.cpp"
   "solver/solvercp_partition.cpp"
   "solver/solvercp_alns.cpp"
+  "solver/inventorypolicy.cpp"
+  "solver/inventorybalance.cpp"
+  "solver/inventoryreplenishment.cpp"
+  "solver/inventorybom.cpp"
+  "solver/distributionpolicy.cpp"
   "${CMAKE_SOURCE_DIR}/include/ccAPPS/solver.h"
+  "${CMAKE_SOURCE_DIR}/include/ccAPPS/inventorypolicy.h"
+  "${CMAKE_SOURCE_DIR}/include/ccAPPS/inventoryreplenishment.h"
+  "${CMAKE_SOURCE_DIR}/include/ccAPPS/inventorybom.h"
+  "${CMAKE_SOURCE_DIR}/include/ccAPPS/distributionpolicy.h"
   "${CMAKE_SOURCE_DIR}/include/ccAPPS/solveraco.h"
   "${CMAKE_SOURCE_DIR}/include/ccAPPS/solverga.h"
   "${CMAKE_SOURCE_DIR}/include/ccAPPS/solvervns.h"
   "${CMAKE_SOURCE_DIR}/include/ccAPPS/solverexact.h"
   "${CMAKE_SOURCE_DIR}/include/ccAPPS/solverautofix.h"
   "${CMAKE_SOURCE_DIR}/include/ccAPPS/solverfas.h"
+  "${CMAKE_SOURCE_DIR}/include/ccAPPS/solverdistribution.h"
   "${CMAKE_SOURCE_DIR}/include/ccAPPS/solverlocal.h"
   "${CMAKE_SOURCE_DIR}/include/ccAPPS/solvercp.h"
 )
@@ -182,3 +193,23 @@ add_custom_command(
   TARGET ccAPPS-main POST_BUILD VERBATIM
   COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:ccAPPS-main>" "${CMAKE_SOURCE_DIR}/bin"
 )
+
+# Explicit native regression target; excluded from the normal application build.
+add_executable(distribution_inventory_tests EXCLUDE_FROM_ALL
+  "${CMAKE_SOURCE_DIR}/test/distribution_inventory/native.cpp"
+)
+target_link_libraries(distribution_inventory_tests PRIVATE ccAPPS pq ${Python3_LIBRARIES})
+
+add_executable(inventory_bom_tests EXCLUDE_FROM_ALL
+  "${CMAKE_SOURCE_DIR}/test/distribution_inventory/bom.cpp"
+)
+target_link_libraries(inventory_bom_tests PRIVATE ccAPPS pq ${Python3_LIBRARIES})
+
+# Pure C++ commercial quotation; no planning side effects or Python dependency.
+add_executable(quote-cost quote/cost.cpp)
+target_include_directories(quote-cost PRIVATE "${CMAKE_SOURCE_DIR}/include")
+target_compile_features(quote-cost PRIVATE cxx_std_17)
+set_target_properties(quote-cost PROPERTIES OUTPUT_NAME "ccapps-quote-cost")
+install(TARGETS quote-cost DESTINATION "${CMAKE_INSTALL_BINDIR}")
+add_custom_command(TARGET quote-cost POST_BUILD VERBATIM
+  COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:quote-cost>" "${CMAKE_SOURCE_DIR}/bin")

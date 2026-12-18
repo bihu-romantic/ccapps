@@ -1197,6 +1197,11 @@ class ForecastBase {
 
   static HashTable& getForecasts() { return table; }
 
+  /* Force-load forecastplan and create open ForecastBucket demands for
+   * future forecastnet. Called by SolverDistribution before collecting
+   * demand. Returns number of buckets with positive open quantity. */
+  static size_t ensureDemandsForPlanning();
+
   virtual bool isAggregate() const { return true; }
 
   virtual bool isLeaf() const { return false; }

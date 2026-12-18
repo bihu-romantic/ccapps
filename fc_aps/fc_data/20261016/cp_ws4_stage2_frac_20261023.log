@@ -1,0 +1,138 @@
+=== STAGE2 fractional (no ceil) 2026-10-23 16:07:45 ===
+warm-continue: loading seed tasks from scenario8
+  load seq=75.0 Checking Measures
+  load seq=76.0 Sanity check on the database
+INFO Analyzed database
+  load seq=79.0 Checking Buckets
+  load seq=90.0 Importing parameters
+INFO Current date: 2026-10-16 08:00:00
+  load seq=90.25 Load measures
+INFO Loaded 12 measures in 0.00 seconds
+INFO Successfully compiled expressions
+  load seq=90.5 Setting database connection and cache
+  load seq=91.0 Importing locations
+INFO Loaded 2 locations in 0.00 seconds
+  load seq=92.0 Importing calendars
+INFO Loaded 425 calendars in 0.00 seconds
+  load seq=93.0 Importing calendar buckets
+INFO Loaded 14115 calendar buckets in 0.13 seconds
+  load seq=94.0 Importing customers
+INFO Loaded 1 customers in 0.00 seconds
+  load seq=94.5 Importing resources
+INFO Loaded 1042 resources in 0.55 seconds
+  load seq=95.0 Importing suppliers
+INFO Loaded 0 suppliers in 0.00 seconds
+  load seq=96.0 Importing operations
+INFO Loaded 4133 operations in 0.04 seconds
+  load seq=97.0 Importing suboperations
+INFO Loaded 2360 suboperations in 0.01 seconds
+  load seq=97.5 Importing operation dependencies
+INFO Loaded 0 operation dependencies in 0.00 seconds
+  load seq=98.0 Importing items
+INFO Loaded 11931 items in 0.11 seconds
+  load seq=99.0 Importing item suppliers
+INFO Loaded 0 item suppliers in 0.00 seconds
+  load seq=100.0 Importing item distributions
+INFO Loaded 0 item distributions in 0.00 seconds
+  load seq=101.0 Importing buffers
+INFO Loaded 11930 buffers in 0.08 seconds
+  load seq=102.0 Importing setup matrix rules
+INFO Loaded 0 setup matrices in 0.00 seconds
+INFO Loaded 0 setup matrix rules in 0.00 seconds
+  load seq=104.0 Importing resources skills
+INFO Loaded 0 resource skills in 0.00 seconds
+  load seq=105.0 Importing operation materials
+INFO Loaded 17059 operation materials in 0.08 seconds
+INFO Auto-update operation items...
+INFO Auto-update of 0 operation items in 0.00 seconds
+  load seq=105.5 Associate calendars to the buffers
+  load seq=106.0 Importing operation resources
+INFO Loaded 8199 resource loads in 0.03 seconds
+  load seq=107.0 Importing demands
+INFO Loaded 84 demands in 0.00 seconds
+  load seq=108.0 Importing operationplans
+ERROR **** Can't create operationplan ****
+ERROR **** Can't create operationplan ****
+ERROR **** Can't create operationplan ****
+ERROR **** Can't create operationplan ****
+ERROR **** Can't create operationplan ****
+ERROR **** Can't create operationplan ****
+INFO Loaded 141 manufacturing orders, 0 purchase orders, 0 distribution orders and 63 deliveries in 0.22 seconds
+  load seq=109.0 Importing operationplanmaterials
+ERROR **** Missing operation field ****
+ERROR **** Missing operation field ****
+ERROR **** Missing operation field ****
+ERROR **** Missing operation field ****
+ERROR **** Missing operation field ****
+ERROR **** Missing operation field ****
+ERROR **** Missing operation field ****
+ERROR **** Missing operation field ****
+ERROR **** Missing operation field ****
+ERROR **** Missing operation field ****
+ERROR **** Missing operation field ****
+ERROR **** Missing operation field ****
+INFO Loaded 478 operationplanmaterials in 0.00 seconds
+  load seq=112.0 Loading constraints
+INFO Loaded 0 constraints in 0.00 seconds
+warm-continue: operationplans=2602; run_cp...
+CP XOR split: off (cp.lot_split=0)
+CP-SAT input: 73 jobs, 73 operations, 13 machines, 0 fixed intervals
+CP demand dues: 66 demands from 64/73 lots
+CP planning mode: throughput, window=2026-10-16T08:00:00 to 2026-10-19T08:00:00, candidate lots=73
+CP throughput+lex: window select, Tardiness(window) >> EarlyPersonnel
+CP objective method: lexicographic
+CP lex util-window=2026-10-16T08:00:00 to 2026-10-19T08:00:00 (3d)
+CP lex baseline (FAS/MRP) tardiness=13183200 earlyPersonnel=2246
+CP lexicographic: soft-lex Tardiness >> EarlyPersonnel (single solve, no hint repair, window-select 3d)
+CP tardiness window=3d demands=17/66 missPenalty=17
+CP personnel bound resource='PERSON_制造部3工段' available=2160.01h terms=41
+CP personnel bound resource='PERSON_制造部4工段' available=648.081h terms=293
+CP model calendar=3 changeover=0 personnelBounds=2 transfer=0 material=54 inventory=0 producerOnlySkipped=13 lockedMaterial=63
+CP lex soft: build early-personnel days=3 resource='PERSON_制造部4工段' cap=9154182 (objective finalized after seed)
+CP seeded 73 lots from the MRP baseline
+CP window-select seed: complete-tree lots=73/73
+CP lex soft objective: tardiness >> early-personnel resource='PERSON_制造部4工段' days=3 tardyUnit=1s earlyScale=60s earlyCapMin=152570 tardyPrimary=152571
+CP preflight model check: status=3 wall=0.00522944s seed_feasible=0 conflicts=1
+CP preflight: window seed not feasible; continuing with advisory subset search (not aborting)
+CP progress trace: csv=fc_data/20261016/cp_progress_stage2_frac_20261023.csv
+CP progress: n=1 wall=0.094s obj=2011373970280.000000 tardiness=13183200 earlyPersonnel=2215245 earlyFill=24.20%
+CP progress: n=2 wall=0.109s obj=2008451932965.000000 tardiness=13164048 earlyPersonnel=2066589 earlyFill=22.58%
+CP progress: n=3 wall=0.123s obj=-36920.000000 tardiness=0 earlyPersonnel=2215245 earlyFill=24.20%
+CP progress trace: solutions=3 csv=fc_data/20261016/cp_progress_stage2_frac_20261023.csv
+warm-continue: exporting plan...
+warm-continue: done
+CP-SAT status=4 wall=0.13s goal=lex_tardy_early
+CP-SAT point makespan=259166 maxLoad=201930 tardiness=0 earlyPersonnel=2215245
+CP baseline has 1 preflight conflicts; accepting the feasible CP repair instead of retaining the conflicting baseline
+CP partial omitted unsupported/empty trees=0
+CP partial deferred=2 production trees
+CP partial deliveries reduced=3; unmet demand remains open
+CP-SAT placed 71 operation plans on calendars
+CP post-check material=0 inventory=0 capacity=0 resource=0 mo_missing_result=0/71
+STAGE2_EXIT:0
+84:CP lex util-window=2026-10-16T08:00:00 to 2026-10-19T08:00:00 (3d)
+89:CP personnel bound resource='PERSON_制造部4工段' available=648.081h terms=293
+103:warm-continue: done
+105:CP-SAT point makespan=259166 maxLoad=201930 tardiness=0 earlyPersonnel=2215245
+stage2|prod_day|window|load_h|avail_h|idle_h|util
+stage2|2026-10-16|10-16 08:00→10-17 08:00|199.3|216.0|16.7|92.3
+stage2|2026-10-17|10-17 08:00→10-18 08:00|209.6|216.0|6.4|97.0
+stage2|2026-10-18|10-18 08:00→10-19 08:00|206.5|216.0|9.5|95.6
+stage2-3d|95.0|615.3|648.0|32.7
+BEGIN
+TRUNCATE TABLE
+TRUNCATE TABLE
+INSERT 0 2608
+INSERT 0 2945
+INSERT 0 233
+INSERT 0 65496
+COMMIT
+STAGE2_EARLY=2215245 n=3
+COMPARE util3d stage1=97.5 stage2=95.0
+RESTORE bak — stage2 util worse
+final|prod_day|window|load_h|avail_h|idle_h|util
+final|2026-10-16|10-16 08:00→10-17 08:00|209.6|216.0|6.4|97.1
+final|2026-10-17|10-17 08:00→10-18 08:00|210.5|216.0|5.5|97.4
+final|2026-10-18|10-18 08:00→10-19 08:00|211.4|216.0|4.6|97.9
+final-3d|97.5|631.5|648.0|16.5
+=== DONE 2026-10-23 16:07:50 ===

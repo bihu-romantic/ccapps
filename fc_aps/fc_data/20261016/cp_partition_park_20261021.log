@@ -1,0 +1,445 @@
+=== start partition park 2026-10-21 11:04:14 ===
+WARNING Warning: parameter forecast.calendar not set. No forecast will be calculated.
+INFO Start step 75 'Checking Measures'
+INFO Finished 'Checking Measures' in 0:00:00 
+
+INFO Start step 76 'Sanity check on the database'
+INFO Analyzed database
+INFO Finished 'Sanity check on the database' in 0:00:00 
+
+INFO Start step 78 'Check broken supply paths'
+INFO skipping search of broken supply
+INFO Finished 'Check broken supply paths' in 0:00:00 
+
+INFO Start step 79 'Checking Buckets'
+INFO Finished 'Checking Buckets' in 0:00:00 
+
+INFO Start step 90 'Importing parameters'
+INFO Current date: 2026-10-16 08:00:00
+INFO Finished 'Importing parameters' in 0:00:00 
+
+INFO Start step 90.25 'Load measures'
+INFO Loaded 12 measures in 0.00 seconds
+INFO Successfully compiled expressions
+INFO Finished 'Load measures' in 0:00:00 
+
+INFO Start step 90.5 'Setting database connection and cache'
+INFO Finished 'Setting database connection and cache' in 0:00:00 
+
+INFO Start step 91 'Importing locations'
+INFO Loaded 2 locations in 0.00 seconds
+INFO Finished 'Importing locations' in 0:00:00 
+
+INFO Start step 92 'Importing calendars'
+INFO Loaded 425 calendars in 0.00 seconds
+INFO Finished 'Importing calendars' in 0:00:00 
+
+INFO Start step 93 'Importing calendar buckets'
+INFO Loaded 14115 calendar buckets in 0.13 seconds
+INFO Finished 'Importing calendar buckets' in 0:00:00 
+
+INFO Start step 94 'Importing customers'
+INFO Loaded 1 customers in 0.00 seconds
+INFO Finished 'Importing customers' in 0:00:00 
+
+INFO Start step 94.5 'Importing resources'
+INFO Loaded 1042 resources in 0.55 seconds
+INFO Finished 'Importing resources' in 0:00:00 
+
+INFO Start step 95 'Importing suppliers'
+INFO Loaded 0 suppliers in 0.00 seconds
+INFO Finished 'Importing suppliers' in 0:00:00 
+
+INFO Start step 96 'Importing operations'
+INFO Loaded 4133 operations in 0.05 seconds
+INFO Finished 'Importing operations' in 0:00:00 
+
+INFO Start step 97 'Importing suboperations'
+INFO Loaded 2360 suboperations in 0.01 seconds
+INFO Finished 'Importing suboperations' in 0:00:00 
+
+INFO Start step 97.5 'Importing operation dependencies'
+INFO Loaded 0 operation dependencies in 0.00 seconds
+INFO Finished 'Importing operation dependencies' in 0:00:00 
+
+INFO Start step 98 'Importing items'
+INFO Loaded 11931 items in 0.12 seconds
+INFO Finished 'Importing items' in 0:00:00 
+
+INFO Start step 99 'Importing item suppliers'
+INFO Loaded 0 item suppliers in 0.00 seconds
+INFO Finished 'Importing item suppliers' in 0:00:00 
+
+INFO Start step 100 'Importing item distributions'
+INFO Loaded 0 item distributions in 0.00 seconds
+INFO Finished 'Importing item distributions' in 0:00:00 
+
+INFO Start step 101 'Importing buffers'
+INFO Loaded 11930 buffers in 0.08 seconds
+INFO Finished 'Importing buffers' in 0:00:00 
+
+INFO Start step 102 'Importing setup matrix rules'
+INFO Loaded 0 setup matrices in 0.00 seconds
+INFO Loaded 0 setup matrix rules in 0.00 seconds
+INFO Finished 'Importing setup matrix rules' in 0:00:00 
+
+INFO Start step 104 'Importing resources skills'
+INFO Loaded 0 resource skills in 0.00 seconds
+INFO Finished 'Importing resources skills' in 0:00:00 
+
+INFO Start step 105 'Importing operation materials'
+INFO Loaded 17059 operation materials in 0.08 seconds
+INFO Auto-update operation items...
+INFO Auto-update of 0 operation items in 0.00 seconds
+INFO Finished 'Importing operation materials' in 0:00:00 
+
+INFO Start step 105.5 'Associate calendars to the buffers'
+INFO Finished 'Associate calendars to the buffers' in 0:00:00 
+
+INFO Start step 106 'Importing operation resources'
+INFO Loaded 8199 resource loads in 0.03 seconds
+INFO Finished 'Importing operation resources' in 0:00:00 
+
+INFO Start step 107 'Importing demands'
+INFO Loaded 1222 demands in 0.01 seconds
+INFO Finished 'Importing demands' in 0:00:00 
+
+INFO Start step 107.46 'Aggregate demand'
+INFO Aggregate - creating temp tables in 0.04 seconds
+INFO Aggregate - deleted 0 obsolete forecast buckets in 0.00 seconds
+INFO Aggregate - deleted 0 invalid combinations in 0.00 seconds
+INFO Aggregate - updating orders open/total in 0.02 seconds
+INFO Aggregate - pruned 0 empty records in 0.00 seconds
+INFO Aggregate - wrapping up in 0.01 seconds
+INFO Finished 'Aggregate demand' in 0:00:00 
+
+INFO Start step 108 'Importing operationplans'
+EXIT:0
+ENGINE=logs
+logs/CCAPPS_scenario8-20261021092729.log:3701:CP-SAT status=0 wall=10.0035s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021092729.log:3702:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261020160323.log:3698:CP-SAT status=2 wall=600.063s goal=weighted
+logs/CCAPPS_scenario8-20261020160323.log:3712:CP-SAT placed 2050 operation plans on calendars
+logs/CCAPPS_scenario8-20261019174055.log:33486:CP-SAT status=1 wall=0.00519948s goal=weighted
+logs/CCAPPS_scenario8-20261019174055.log:33487:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021103438.log:4173:Partitioned CP scope: 1669/2375 operations, 99 cross-workshop selfmade buffers, 647 fixed boundary operations, 1s per group
+logs/CCAPPS_scenario8-20261021103438.log:4174:Partitioned CP group 1: 201 movable operations, 2174 fixed operations
+logs/CCAPPS_scenario8-20261021103438.log:4189:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021103438.log:4190:Partitioned CP group 23: 612 movable operations, 1763 fixed operations
+logs/CCAPPS_scenario8-20261021103438.log:4206:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021103438.log:4207:Partitioned CP group 4: 48 movable operations, 2327 fixed operations
+logs/CCAPPS_scenario8-20261021103438.log:4221:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021103438.log:4222:Partitioned CP group 5: 161 movable operations, 2214 fixed operations
+logs/CCAPPS_scenario8-20261021103438.log:4236:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021103438.log:4237:Partitioned CP completed: 1022 operation assignments optimized; FAS boundary dates preserved
+logs/CCAPPS_scenario8-20261020181152.log:3705:CP-SAT status=3 wall=0.0254304s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261020181152.log:3706:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021104512.log:3919:Partitioned CP scope: 1568/2450 operations, 98 cross-workshop selfmade buffers, 605 fixed boundary operations, 150s per group
+logs/CCAPPS_scenario8-20261021104512.log:3920:Partitioned CP group 1: 188 movable operations, 0 fixed boundary operations (boundary lock off)
+logs/CCAPPS_scenario8-20261021104512.log:3938:CP-SAT status=3 wall=0.0097247s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021104512.log:3939:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021104512.log:3940:Partitioned CP group 23: 577 movable operations, 0 fixed boundary operations (boundary lock off)
+logs/CCAPPS_scenario8-20261021104512.log:3959:CP-SAT status=3 wall=0.0259215s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021104512.log:3960:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021104512.log:3961:Partitioned CP group 4: 40 movable operations, 0 fixed boundary operations (boundary lock off)
+logs/CCAPPS_scenario8-20261021104512.log:3978:CP-SAT status=3 wall=0.0201422s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021104512.log:3979:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021104512.log:3980:Partitioned CP group 5: 158 movable operations, 0 fixed boundary operations (boundary lock off)
+logs/CCAPPS_scenario8-20261021104512.log:3997:CP-SAT status=2 wall=150.069s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021104512.log:4019:CP-SAT placed 173 operation plans on calendars
+logs/CCAPPS_scenario8-20261021104512.log:4021:Partitioned CP completed: 963 operation assignments optimized; FAS boundary dates preserved
+logs/CCAPPS_scenario7-20261014112834.log:5947:CP-SAT status=2 wall=300.152s goal=throughput
+logs/CCAPPS_scenario7-20261014112834.log:5973:CP-SAT placed 5547 operation plans on calendars
+logs/CCAPPS_scenario7-20261013192236.log:5925:CP-SAT status=4 wall=4.48305s goal=throughput
+logs/CCAPPS_scenario7-20261013192236.log:5948:CP-SAT placed 5387 operation plans on calendars
+logs/CCAPPS_scenario3-20260915140032.log:717:FAS: next round prioritises 303 of 1062 operations; placed 1394, with successors 1228, downstream 1228
+logs/CCAPPS_scenario3-20260915140032.log:726:FAS: next round prioritises 427 of 1062 operations; placed 1394, with successors 1228, downstream 1228
+logs/CCAPPS_scenario3-20260915140032.log:736:FAS: next round prioritises 303 of 1062 operations; placed 1394, with successors 1228, downstream 1228
+logs/CCAPPS_scenario7-20261013190001.log:181050:CP-SAT status=2 wall=60.0584s goal=throughput
+logs/CCAPPS_scenario7-20261013190001.log:181076:CP-SAT placed 4594 operation plans on calendars
+logs/CCAPPS_scenario7-20261013191945.log:5981:CP-SAT status=3 wall=0.0548225s goal=throughput
+logs/CCAPPS_scenario7-20261013191945.log:6027:CP-SAT status=3 wall=0.0389151s goal=throughput
+logs/CCAPPS_scenario7-20261013164755.log:5922:CP-SAT status=2 wall=60.1734s goal=throughput
+logs/CCAPPS_scenario7-20261013164755.log:5925:CP throughput is below the MRP baseline; schedule was not applied
+logs/CCAPPS_scenario7-20261014103549.log:5947:CP-SAT status=2 wall=60.0997s goal=throughput
+logs/CCAPPS_scenario7-20261014103549.log:5973:CP-SAT placed 5480 operation plans on calendars
+logs/CCAPPS_scenario7-20261013201142.log:5941:CP-SAT status=2 wall=60.2531s goal=throughput
+logs/CCAPPS_scenario7-20261013201142.log:5967:CP-SAT placed 5642 operation plans on calendars
+logs/CCAPPS_scenario8-20261021091632.log:3701:CP-SAT status=2 wall=600.064s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021091632.log:3725:CP-SAT placed 2050 operation plans on calendars
+logs/CCAPPS_scenario7-20261013162402.log:5922:CP-SAT status=2 wall=30.1404s goal=throughput
+logs/CCAPPS_scenario7-20261013162402.log:5951:CP-SAT placed 1735 operation plans on calendars
+logs/CCAPPS_scenario8-20261020092600.log:33512:CP-SAT status=2 wall=100.086s goal=tardiness
+logs/CCAPPS_scenario8-20261020092600.log:33523:CP-SAT status=2 wall=200.063s goal=lex_tardy_early
+logs/CCAPPS_scenario7-20261013161816.log:5922:CP-SAT status=0 wall=56.8767s goal=throughput
+logs/CCAPPS_scenario7-20261013161816.log:5923:CP-SAT schedule was not applied
+logs/CCAPPS_scenario7-20261013191407.log:5925:CP-SAT status=4 wall=4.3185s goal=throughput
+logs/CCAPPS_scenario7-20261013191407.log:5928:CP dry run; feasible schedule was not applied
+logs/CCAPPS_scenario7-20261013190622.log:5925:CP-SAT status=4 wall=0.410135s goal=throughput
+logs/CCAPPS_scenario7-20261013190622.log:5928:CP dry run; feasible schedule was not applied
+logs/CCAPPS_scenario7-20261013191543.log:5925:CP-SAT status=4 wall=0.447318s goal=throughput
+logs/CCAPPS_scenario7-20261013191543.log:5928:CP dry run; feasible schedule was not applied
+logs/CCAPPS_scenario8-20261020172246.log:3700:CP-SAT status=2 wall=600.069s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261020172246.log:3723:CP-SAT placed 2050 operation plans on calendars
+logs/CCAPPS_scenario8-20261020162445.log:3702:CP-SAT status=2 wall=600.069s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261020162445.log:3724:CP-SAT placed 2050 operation plans on calendars
+logs/CCAPPS_scenario7-20261013191204.log:5925:CP-SAT status=4 wall=0.381656s goal=throughput
+logs/CCAPPS_scenario7-20261013191204.log:5928:CP dry run; feasible schedule was not applied
+logs/CCAPPS_scenario7-20261013192911.log:5980:CP-SAT status=2 wall=60.055s goal=throughput
+logs/CCAPPS_scenario7-20261013192911.log:6006:CP-SAT placed 245 operation plans on calendars
+logs/CCAPPS_scenario8-20261020180844.log:3704:CP-SAT schedule was not applied
+logs/CCAPPS_scenario7-20261013190727.log:5925:CP-SAT status=4 wall=3.54051s goal=throughput
+logs/CCAPPS_scenario7-20261013190727.log:5928:CP dry run; feasible schedule was not applied
+logs/CCAPPS_scenario8-20261019202756.log:33501:CP-SAT status=2 wall=100.074s goal=tardiness
+logs/CCAPPS_scenario8-20261019202756.log:33512:CP-SAT status=2 wall=200.051s goal=lex_tardy_early
+logs/CCAPPS_scenario6-20260930111254.log:1149387:CP-SAT status=3 wall=2.20774s goal=weighted
+logs/CCAPPS_scenario6-20260930111254.log:1149388:CP-SAT schedule was not applied
+logs/CCAPPS_scenario7-20261014090931.log:5942:CP-SAT status=2 wall=180.399s goal=throughput
+logs/CCAPPS_scenario7-20261014090931.log:5968:CP-SAT placed 5541 operation plans on calendars
+logs/CCAPPS_scenario3-20260915135955.log:717:FAS: next round prioritises 303 of 303 operations; placed 1394, with successors 1228, downstream 1228
+logs/CCAPPS_scenario3-20260915135955.log:726:FAS: next round prioritises 303 of 303 operations; placed 1394, with successors 1228, downstream 1228
+logs/CCAPPS_scenario3-20260915135955.log:736:FAS: next round prioritises 303 of 303 operations; placed 1394, with successors 1228, downstream 1228
+logs/CCAPPS_scenario3-20260915135955.log:746:FAS: next round prioritises 303 of 303 operations; placed 1394, with successors 1228, downstream 1228
+logs/CCAPPS_scenario7-20261013165457.log:5924:CP-SAT status=3 wall=0.0723358s goal=throughput
+logs/CCAPPS_scenario7-20261013165457.log:5925:CP-SAT schedule was not applied
+logs/CCAPPS_scenario7-20261013165110.log:5922:CP-SAT status=2 wall=60.1441s goal=throughput
+logs/CCAPPS_scenario7-20261013165110.log:5925:CP throughput is below the MRP baseline; schedule was not applied
+logs/CCAPPS_scenario7-20261013192823.log:5925:CP-SAT status=4 wall=4.35698s goal=throughput
+logs/CCAPPS_scenario7-20261013192823.log:5948:CP-SAT placed 5387 operation plans on calendars
+logs/CCAPPS_scenario7-20261013170144.log:5924:CP-SAT status=3 wall=0.0748733s goal=throughput
+logs/CCAPPS_scenario7-20261013170144.log:5925:CP-SAT schedule was not applied
+logs/CCAPPS_scenario6-20261013112950.log:181047:CP-SAT status=2 wall=60.9959s goal=throughput
+logs/CCAPPS_scenario6-20261013112950.log:181069:CP-SAT placed 868 operation plans on calendars
+logs/CCAPPS_scenario6-20261013173640.log:181070:CP-SAT status=3 wall=0.0748094s goal=throughput
+logs/CCAPPS_scenario6-20261013173640.log:181096:CP-SAT status=2 wall=60.3029s goal=throughput
+logs/CCAPPS_scenario6-20261013173640.log:181099:CP throughput 2095 is below the MRP baseline 4587; schedule was not applied
+logs/CCAPPS_scenario8-20261021104229.log:4450:Partitioned CP scope: 1636/2387 operations, 94 cross-workshop selfmade buffers, 667 fixed boundary operations, 150s per group
+logs/CCAPPS_scenario8-20261021104229.log:4451:Partitioned CP group 1: 183 movable operations, 2204 fixed operations (boundary=667, other=1537)
+logs/CCAPPS_scenario8-20261021104229.log:4470:CP-SAT status=3 wall=0.00827753s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021104229.log:4471:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021104229.log:4472:Partitioned CP group 23: 580 movable operations, 1807 fixed operations (boundary=667, other=1140)
+logs/CCAPPS_scenario8-20261021104229.log:4492:CP-SAT status=3 wall=0.0147701s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021104229.log:4493:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021104229.log:4494:Partitioned CP group 4: 48 movable operations, 2339 fixed operations (boundary=667, other=1672)
+logs/CCAPPS_scenario8-20261021104229.log:4512:CP-SAT status=3 wall=0.00482905s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021104229.log:4513:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021104229.log:4514:Partitioned CP group 5: 158 movable operations, 2229 fixed operations (boundary=667, other=1562)
+logs/CCAPPS_scenario8-20261021104229.log:4532:CP-SAT status=3 wall=0.00284083s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021104229.log:4533:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021104229.log:4534:Partitioned CP completed: 969 operation assignments optimized; FAS boundary dates preserved
+logs/CCAPPS_scenario7-20261013165718.log:5924:CP-SAT status=3 wall=0.0702807s goal=throughput
+logs/CCAPPS_scenario7-20261013165718.log:5925:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261020170514.log:3700:CP-SAT status=2 wall=600.093s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261020170514.log:3724:CP-SAT placed 2050 operation plans on calendars
+logs/CCAPPS_scenario8-20261020174546.log:3701:CP-SAT status=2 wall=600.069s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261020174546.log:3725:CP-SAT placed 2050 operation plans on calendars
+logs/CCAPPS_scenario8-20261020155543.log:3700:CP-SAT status=4 wall=80.6017s goal=throughput
+logs/CCAPPS_scenario8-20261020155543.log:3707:CP-SAT placed 1427 operation plans on calendars
+logs/CCAPPS_scenario7-20261013144625.log:5922:CP-SAT status=0 wall=57.7078s goal=throughput
+logs/CCAPPS_scenario7-20261013144625.log:5923:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261019185657.log:33491:CP-SAT status=3 wall=0.0565631s goal=throughput
+logs/CCAPPS_scenario8-20261019185657.log:33513:CP-SAT status=2 wall=300.101s goal=throughput
+logs/CCAPPS_scenario8-20261019185657.log:33516:CP throughput 1428 is below the MRP baseline 1429; schedule was not applied
+logs/CCAPPS_scenario8-20261019170422.log:31891:CP-SAT status=2 wall=300.059s goal=weighted
+logs/CCAPPS_scenario8-20261019170422.log:31915:CP-SAT placed 1822 operation plans on calendars
+logs/CCAPPS_scenario8-20261021103410.log:4190:Partitioned CP scope: 1603/2294 operations, 52 cross-workshop selfmade buffers, 461 fixed boundary operations, 1s per group
+logs/CCAPPS_scenario8-20261021103410.log:4191:Partitioned CP group 1: 213 movable operations, 2081 fixed operations
+logs/CCAPPS_scenario8-20261021103410.log:4205:CP-SAT status=2 wall=1.00801s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021103410.log:4249:CP-SAT placed 250 operation plans on calendars
+logs/CCAPPS_scenario8-20261021103410.log:4251:Partitioned CP group 23: 697 movable operations, 1597 fixed operations
+logs/CCAPPS_scenario8-20261021103410.log:4267:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021103410.log:4268:Partitioned CP group 4: 64 movable operations, 2230 fixed operations
+logs/CCAPPS_scenario8-20261021103410.log:4282:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021103410.log:4283:Partitioned CP group 5: 168 movable operations, 2126 fixed operations
+logs/CCAPPS_scenario8-20261021103410.log:4297:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021103410.log:4298:Partitioned CP completed: 1142 operation assignments optimized; FAS boundary dates preserved
+logs/CCAPPS_scenario8-20261020144912.log:3702:CP-SAT status=4 wall=11.7257s goal=throughput
+logs/CCAPPS_scenario8-20261020144912.log:3708:CP-SAT placed 1226 operation plans on calendars
+logs/CCAPPS_scenario7-20261013191110.log:5925:CP-SAT status=4 wall=3.44574s goal=throughput
+logs/CCAPPS_scenario7-20261013191110.log:5948:CP-SAT placed 5387 operation plans on calendars
+logs/CCAPPS_scenario7-20261014090732.log:5942:CP-SAT status=2 wall=60.1275s goal=throughput
+logs/CCAPPS_scenario7-20261014090732.log:5968:CP-SAT placed 5455 operation plans on calendars
+logs/CCAPPS_scenario7-20261013191448.log:5925:CP-SAT status=4 wall=4.33599s goal=throughput
+logs/CCAPPS_scenario7-20261013191448.log:5948:CP-SAT placed 5387 operation plans on calendars
+logs/CCAPPS_scenario8-20261021102523.log:3685:Partitioned CP scope: 1465/2023 operations, 51 cross-workshop selfmade buffers, 337 fixed boundary operations
+logs/CCAPPS_scenario8-20261021102523.log:3686:Partitioned CP group 1: 209 movable operations, 1814 fixed operations
+logs/CCAPPS_scenario8-20261021102523.log:3700:CP-SAT status=2 wall=5.0078s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021102523.log:3724:CP-SAT placed 236 operation plans on calendars
+logs/CCAPPS_scenario8-20261021102523.log:3726:Partitioned CP group 23: 657 movable operations, 1366 fixed operations
+logs/CCAPPS_scenario8-20261021102523.log:3741:CP-SAT status=2 wall=5.00995s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021102523.log:3765:CP-SAT placed 684 operation plans on calendars
+logs/CCAPPS_scenario8-20261021102523.log:3767:Partitioned CP group 4: 59 movable operations, 1964 fixed operations
+logs/CCAPPS_scenario8-20261021102523.log:3780:CP-SAT status=2 wall=5.01037s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021102523.log:3803:CP-SAT placed 86 operation plans on calendars
+logs/CCAPPS_scenario8-20261021102523.log:3805:Partitioned CP group 5: 203 movable operations, 1820 fixed operations
+logs/CCAPPS_scenario8-20261021102523.log:3818:CP-SAT status=2 wall=5.00733s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021102523.log:3842:CP-SAT placed 230 operation plans on calendars
+logs/CCAPPS_scenario8-20261021102523.log:3844:Partitioned CP completed: 1128 operation assignments optimized; FAS boundary dates preserved
+logs/CCAPPS_scenario8-20261019201359.log:33558:CP-SAT status=2 wall=300.098s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261019201359.log:33583:CP-SAT placed 1936 operation plans on calendars
+logs/CCAPPS_scenario8-20261019165750.log:31915:CP-SAT status=2 wall=300.23s goal=throughput
+logs/CCAPPS_scenario8-20261019165750.log:31942:CP-SAT placed 1506 operation plans on calendars
+logs/CCAPPS_scenario7-20261013162228.log:5922:CP-SAT status=0 wall=30.9938s goal=throughput
+logs/CCAPPS_scenario7-20261013162228.log:5923:CP-SAT schedule was not applied
+logs/CCAPPS_scenario7-20261013193822.log:5980:CP-SAT status=2 wall=90.3861s goal=throughput
+logs/CCAPPS_scenario8-20261021103156.log:4203:Partitioned CP scope: 1621/2231 operations, 55 cross-workshop selfmade buffers, 520 fixed boundary operations, 1s per group
+logs/CCAPPS_scenario8-20261021103156.log:4204:Partitioned CP group 1: 203 movable operations, 2028 fixed operations
+logs/CCAPPS_scenario8-20261021103156.log:4219:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021103156.log:4220:Partitioned CP group 23: 684 movable operations, 1547 fixed operations
+logs/CCAPPS_scenario8-20261021103156.log:4236:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021103156.log:4237:Partitioned CP group 4: 47 movable operations, 2184 fixed operations
+logs/CCAPPS_scenario8-20261021103156.log:4251:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021103156.log:4252:Partitioned CP group 5: 167 movable operations, 2064 fixed operations
+logs/CCAPPS_scenario8-20261021103156.log:4266:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021103156.log:4267:Partitioned CP completed: 1101 operation assignments optimized; FAS boundary dates preserved
+logs/CCAPPS_scenario7-20261013191625.log:5925:CP-SAT status=4 wall=4.27141s goal=throughput
+logs/CCAPPS_scenario7-20261013191625.log:5948:CP-SAT placed 5387 operation plans on calendars
+logs/CCAPPS_scenario8-20261019171039.log:31891:CP-SAT status=2 wall=300.059s goal=weighted
+logs/CCAPPS_scenario8-20261019171039.log:31915:CP-SAT placed 1822 operation plans on calendars
+logs/CCAPPS_scenario8-20261020155413.log:3700:CP-SAT status=2 wall=30.0242s goal=throughput
+logs/CCAPPS_scenario8-20261020155413.log:3703:CP dry run; feasible schedule was not applied
+logs/CCAPPS_scenario8-20261021105022.log:3906:Partitioned CP scope: 1610/2497 operations, 98 cross-workshop selfmade buffers, 631 fixed boundary operations, 150s per group
+logs/CCAPPS_scenario8-20261021105022.log:3907:Partitioned CP group 1: 196 movable, frozen same-ws=177 boundary=100 (foreign boundary lock off)
+logs/CCAPPS_scenario8-20261021105022.log:3926:CP-SAT status=3 wall=0.00470253s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021105022.log:3927:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021105022.log:3928:Partitioned CP group 23: 578 movable, frozen same-ws=345 boundary=436 (foreign boundary lock off)
+logs/CCAPPS_scenario8-20261021105022.log:3948:CP-SAT status=3 wall=0.0130843s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021105022.log:3949:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021105022.log:3950:Partitioned CP group 4: 43 movable, frozen same-ws=178 boundary=76 (foreign boundary lock off)
+logs/CCAPPS_scenario8-20261021105022.log:3968:CP-SAT status=3 wall=0.00168629s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021105022.log:3969:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021105022.log:3970:Partitioned CP group 5: 162 movable, frozen same-ws=187 boundary=19 (foreign boundary lock off)
+logs/CCAPPS_scenario8-20261021105022.log:3988:CP-SAT status=3 wall=0.00198998s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021105022.log:3989:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021105022.log:3990:Partitioned CP completed: 979 operation assignments optimized; FAS boundary dates preserved
+logs/CCAPPS_scenario8-20261021104014.log:4538:Partitioned CP scope: 1520/2282 operations, 96 cross-workshop selfmade buffers, 570 fixed boundary operations, 150s per group
+logs/CCAPPS_scenario8-20261021104014.log:4539:Partitioned CP group 1: 181 movable operations, 2101 fixed operations
+logs/CCAPPS_scenario8-20261021104014.log:4558:CP-SAT status=3 wall=0.00635683s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021104014.log:4559:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021104014.log:4560:Partitioned CP group 23: 567 movable operations, 1715 fixed operations
+logs/CCAPPS_scenario8-20261021104014.log:4580:CP-SAT status=3 wall=0.0129365s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021104014.log:4581:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021104014.log:4582:Partitioned CP group 4: 47 movable operations, 2235 fixed operations
+logs/CCAPPS_scenario8-20261021104014.log:4600:CP-SAT status=3 wall=0.00229124s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021104014.log:4601:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021104014.log:4602:Partitioned CP group 5: 155 movable operations, 2127 fixed operations
+logs/CCAPPS_scenario8-20261021104014.log:4620:CP-SAT status=3 wall=0.00259592s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021104014.log:4621:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021104014.log:4622:Partitioned CP completed: 950 operation assignments optimized; FAS boundary dates preserved
+logs/CCAPPS_scenario8-20261021105133.log:4437:Partitioned CP scope: 1640/2643 operations, 98 cross-workshop selfmade buffers, 671 fixed boundary operations, 150s per group
+logs/CCAPPS_scenario8-20261021105133.log:4438:Partitioned CP group 1: 194 active movable / 507 same-ws lots, 0 foreign boundary frozen (boundary lock off)
+logs/CCAPPS_scenario8-20261021105133.log:4456:CP-SAT status=2 wall=150.061s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021105133.log:4502:CP-SAT placed 350 operation plans on calendars
+logs/CCAPPS_scenario8-20261021105133.log:4504:Partitioned CP group 23: 574 active movable / 1434 same-ws lots, 0 foreign boundary frozen (boundary lock off)
+logs/CCAPPS_scenario8-20261021105133.log:4523:CP-SAT status=2 wall=150.069s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021105133.log:4565:CP-SAT placed 895 operation plans on calendars
+logs/CCAPPS_scenario8-20261021105133.log:4567:Partitioned CP group 4: 41 active movable / 336 same-ws lots, 0 foreign boundary frozen (boundary lock off)
+logs/CCAPPS_scenario8-20261021105133.log:4584:CP-SAT status=2 wall=150.062s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021105133.log:4626:CP-SAT placed 111 operation plans on calendars
+logs/CCAPPS_scenario8-20261021105133.log:4628:Partitioned CP group 5: 160 active movable / 366 same-ws lots, 0 foreign boundary frozen (boundary lock off)
+logs/CCAPPS_scenario8-20261021105133.log:4645:CP-SAT status=2 wall=150.026s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021105133.log:4687:CP-SAT placed 138 operation plans on calendars
+logs/CCAPPS_scenario8-20261021105133.log:4689:Partitioned CP completed: 969 operation assignments optimized; FAS boundary dates preserved
+logs/CCAPPS_scenario7-20261014111620.log:5947:CP-SAT status=2 wall=180.119s goal=throughput
+logs/CCAPPS_scenario7-20261014111620.log:5973:CP-SAT placed 5448 operation plans on calendars
+logs/CCAPPS_scenario8-20261020144317.log:3772:CP-SAT status=4 wall=14.9613s goal=throughput
+logs/CCAPPS_scenario8-20261020144317.log:3778:CP-SAT placed 1225 operation plans on calendars
+logs/CCAPPS_scenario7-20261014094819.log:5942:CP-SAT status=2 wall=600.191s goal=throughput
+logs/CCAPPS_scenario7-20261014094819.log:5968:CP-SAT placed 5715 operation plans on calendars
+logs/CCAPPS_scenario7-20261013165326.log:5922:CP-SAT status=3 wall=0.0961662s goal=throughput
+logs/CCAPPS_scenario7-20261013165326.log:5923:CP-SAT schedule was not applied
+logs/CCAPPS_scenario1-20260922145212.log:4:GA schedule was not applied: insufficient fixed material supply
+logs/CCAPPS_scenario7-20261013171048.log:5923:CP-SAT status=3 wall=0.11859s goal=throughput
+logs/CCAPPS_scenario7-20261013171048.log:5924:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261019180153.log:33522:CP-SAT status=3 wall=0.0536492s goal=throughput
+logs/CCAPPS_scenario8-20261019180153.log:33544:CP-SAT status=2 wall=300.106s goal=throughput
+logs/CCAPPS_scenario8-20261019180153.log:33547:CP throughput 1431 is below the MRP baseline 1432; schedule was not applied
+logs/CCAPPS_scenario6-20261013100250.log:181047:CP-SAT status=0 wall=51.4017s goal=throughput
+logs/CCAPPS_scenario6-20261013100250.log:181048:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261020181332.log:3704:CP-SAT status=2 wall=600.077s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261020181332.log:3711:CP-SAT placed 1491 operation plans on calendars
+logs/CCAPPS_scenario7-20261013162547.log:5922:CP-SAT status=2 wall=60.1561s goal=throughput
+logs/CCAPPS_scenario7-20261013162547.log:5925:CP throughput is below the MRP baseline; schedule was not applied
+logs/CCAPPS_scenario7-20261013164017.log:5922:CP-SAT status=2 wall=60.1359s goal=throughput
+logs/CCAPPS_scenario7-20261013164017.log:5925:CP throughput is below the MRP baseline; schedule was not applied
+logs/CCAPPS_scenario8-20261021104412.log:4431:Partitioned CP scope: 1590/2473 operations, 96 cross-workshop selfmade buffers, 621 fixed boundary operations, 150s per group
+logs/CCAPPS_scenario8-20261021104412.log:4432:Partitioned CP group 1: 189 movable operations, 621 fixed boundary operations
+logs/CCAPPS_scenario8-20261021104412.log:4451:CP-SAT status=3 wall=0.00698443s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021104412.log:4452:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021104412.log:4453:Partitioned CP group 23: 580 movable operations, 621 fixed boundary operations
+logs/CCAPPS_scenario8-20261021104412.log:4473:CP-SAT status=3 wall=0.0154557s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021104412.log:4474:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021104412.log:4475:Partitioned CP group 4: 43 movable operations, 621 fixed boundary operations
+logs/CCAPPS_scenario8-20261021104412.log:4493:CP-SAT status=3 wall=0.00520672s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021104412.log:4494:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021104412.log:4495:Partitioned CP group 5: 157 movable operations, 621 fixed boundary operations
+logs/CCAPPS_scenario8-20261021104412.log:4513:CP-SAT status=3 wall=0.00371885s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021104412.log:4514:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021104412.log:4515:Partitioned CP completed: 969 operation assignments optimized; FAS boundary dates preserved
+logs/CCAPPS_scenario8-20261019195557.log:33484:CP-SAT status=2 wall=300.086s goal=tardiness
+logs/CCAPPS_scenario8-20261019195557.log:33493:CP-SAT status=2 wall=300.094s goal=early_personnel tardyCap=26419327090
+logs/CCAPPS_scenario8-20261019195557.log:33517:CP-SAT placed 1926 operation plans on calendars
+logs/CCAPPS_scenario8-20261019173931.log:33486:CP-SAT status=1 wall=0.00459038s goal=weighted
+logs/CCAPPS_scenario8-20261019173931.log:33487:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021104928.log:3927:Partitioned CP scope: 1548/2449 operations, 98 cross-workshop selfmade buffers, 594 fixed boundary operations, 150s per group
+logs/CCAPPS_scenario8-20261021104928.log:3928:Partitioned CP group 1: 188 movable operations, 594 fixed boundary operations
+logs/CCAPPS_scenario8-20261021104928.log:3947:CP-SAT status=3 wall=0.0066388s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021104928.log:3948:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021104928.log:3949:Partitioned CP group 23: 569 movable operations, 594 fixed boundary operations
+logs/CCAPPS_scenario8-20261021104928.log:3969:CP-SAT status=3 wall=0.014632s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021104928.log:3970:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021104928.log:3971:Partitioned CP group 4: 41 movable operations, 594 fixed boundary operations
+logs/CCAPPS_scenario8-20261021104928.log:3989:CP-SAT status=3 wall=0.00479573s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021104928.log:3990:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021104928.log:3991:Partitioned CP group 5: 156 movable operations, 594 fixed boundary operations
+logs/CCAPPS_scenario8-20261021104928.log:4009:CP-SAT status=3 wall=0.00764078s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021104928.log:4010:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021104928.log:4011:Partitioned CP completed: 954 operation assignments optimized; FAS boundary dates preserved
+logs/CCAPPS_scenario8-20261019172854.log:33474:CP-SAT status=2 wall=300.071s goal=weighted
+logs/CCAPPS_scenario8-20261019172854.log:33498:CP-SAT placed 1919 operation plans on calendars
+logs/CCAPPS_scenario7-20261013171151.log:5944:CP-SAT status=3 wall=0.0876821s goal=throughput
+logs/CCAPPS_scenario7-20261013171151.log:5945:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261020144731.log:3700:CP-SAT status=4 wall=3.85438s goal=throughput
+logs/CCAPPS_scenario8-20261020144731.log:3706:CP-SAT placed 1227 operation plans on calendars
+logs/CCAPPS_scenario7-20261014142438.log:18060:CP-SAT status=2 wall=300.162s goal=throughput
+logs/CCAPPS_scenario7-20261014142438.log:18086:CP-SAT placed 8224 operation plans on calendars
+logs/CCAPPS_scenario8-20261020144551.log:3772:CP-SAT status=4 wall=4.00498s goal=throughput
+logs/CCAPPS_scenario8-20261020144551.log:3778:CP-SAT placed 1228 operation plans on calendars
+logs/CCAPPS_scenario8-20261020093532.log:33510:CP-SAT status=2 wall=100.116s goal=tardiness
+logs/CCAPPS_scenario8-20261020093532.log:33521:CP-SAT status=2 wall=200.065s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261020093532.log:33545:CP-SAT placed 1914 operation plans on calendars
+logs/CCAPPS_scenario8-20261019193925.log:33472:CP-SAT status=1 wall=0.0130231s goal=weighted
+logs/CCAPPS_scenario8-20261019193925.log:33473:CP-SAT schedule was not applied
+logs/CCAPPS_scenario7-20261013195638.log:181049:CP-SAT status=2 wall=60.176s goal=throughput
+logs/CCAPPS_scenario7-20261013195638.log:181076:CP-SAT placed 4592 operation plans on calendars
+logs/CCAPPS_scenario7-20261013171010.log:5923:CP-SAT status=3 wall=0.0775509s goal=throughput
+logs/CCAPPS_scenario7-20261013171010.log:5924:CP-SAT schedule was not applied
+logs/CCAPPS_scenario7-20261013165619.log:5924:CP-SAT status=3 wall=0.0716143s goal=throughput
+logs/CCAPPS_scenario7-20261013165619.log:5925:CP-SAT schedule was not applied
+logs/CCAPPS_scenario7-20261013192056.log:5981:CP-SAT status=3 wall=0.046877s goal=throughput
+logs/CCAPPS_scenario7-20261013192056.log:6027:CP-SAT status=2 wall=60.0594s goal=throughput
+logs/CCAPPS_scenario7-20261013192056.log:6030:CP throughput 245 is below the MRP baseline 1456; schedule was not applied
+logs/CCAPPS_scenario8-20261021105911.log:4437:Partitioned CP scope: 1649/2643 operations, 98 cross-workshop selfmade buffers, 671 boundary ops in window, 150s per group, boundary lock off
+logs/CCAPPS_scenario8-20261021105911.log:4438:Partitioned CP group 1: 197 movable, 2446 hidden, 0 boundary confirmed
+logs/CCAPPS_scenario8-20261021105911.log:4456:CP-SAT status=4 wall=14.6753s goal=lex_tardy_early
+logs/CCAPPS_scenario6-20261013095501.log:181047:CP-SAT status=0 wall=51.9378s goal=throughput
+logs/CCAPPS_scenario6-20261013095501.log:181048:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021102721.log:3726:Partitioned CP scope: 1412/1995 operations, 41 cross-workshop selfmade buffers, 254 fixed boundary operations, 5s per group
+logs/CCAPPS_scenario8-20261021102721.log:3727:Partitioned CP group 1: 238 movable operations, 1757 fixed operations
+logs/CCAPPS_scenario8-20261021102721.log:3742:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021102721.log:3743:Partitioned CP group 23: 682 movable operations, 1313 fixed operations
+logs/CCAPPS_scenario8-20261021102721.log:3759:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021102721.log:3760:Partitioned CP group 4: 68 movable operations, 1927 fixed operations
+logs/CCAPPS_scenario8-20261021102721.log:3773:CP-SAT status=2 wall=5.00925s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261021102721.log:3816:CP-SAT placed 95 operation plans on calendars
+logs/CCAPPS_scenario8-20261021102721.log:3818:Partitioned CP group 5: 170 movable operations, 1825 fixed operations
+logs/CCAPPS_scenario8-20261021102721.log:3832:CP-SAT schedule was not applied
+logs/CCAPPS_scenario8-20261021102721.log:3833:Partitioned CP completed: 1158 operation assignments optimized; FAS boundary dates preserved
+logs/CCAPPS_scenario7-20261013192341.log:5980:CP-SAT status=2 wall=60.0561s goal=throughput
+logs/CCAPPS_scenario7-20261013192341.log:6006:CP-SAT placed 245 operation plans on calendars
+logs/CCAPPS_scenario6-20261013113840.log:181047:CP-SAT status=2 wall=60.9882s goal=throughput
+logs/CCAPPS_scenario6-20261013113840.log:181070:CP-SAT placed 925 operation plans on calendars
+logs/CCAPPS_scenario8-20261019202106.log:33512:CP-SAT status=0 wall=300.07s goal=lex_tardy_early
+logs/CCAPPS_scenario8-20261019202106.log:33513:CP-SAT schedule was not applied
+logs/CCAPPS_scenario6-20261013133444.log:181047:CP-SAT status=2 wall=61.0358s goal=throughput
+logs/CCAPPS_scenario6-20261013133444.log:181073:CP-SAT placed 556 operation plans on calendars

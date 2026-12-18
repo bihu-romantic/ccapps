@@ -5153,6 +5153,9 @@ msgstr "无"
 msgid "export to %(erp)s"
 msgstr "导出到%(erp)s"
 
+msgid "export to {erp}"
+msgstr "导出到{erp}"
+
 #: inventoryplanning/templates/inventoryplanning/drp.html:2594
 #: inventoryplanning/templates/inventoryplanning/drp.html:2595
 #: inventoryplanning/templates/inventoryplanning/drp.html:2596
@@ -6983,3 +6986,15 @@ msgstr "供应链缓冲区、工序和流程的交互式可视化"
 msgid "Configure Resource Hierarchy"
 msgstr "配置资源层级"
 
+
+#: ccAPPSdb/output/views/problem.py
+msgid "outlier"
+msgstr "异常需求"
+
+#: ccAPPSdb/output/views/problem.py
+msgid "Outlier detected for %(detail)s"
+msgstr "检测到异常需求：%(detail)s"
+
+#: ccAPPSdb/output/views/problem.py
+msgid "Buffer '%(buffer)s' has material shortage of %(quantity)s"
+msgstr "库存点 '%(buffer)s' 物料短缺，缺口 %(quantity)s"

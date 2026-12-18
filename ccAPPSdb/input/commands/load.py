@@ -2175,6 +2175,7 @@ class loadDemand(LoadTask):
 class loadOperationPlans(LoadTask):
     description = "Importing operationplans"
     sequence = 108
+    rebuild_input_references = None
 
     @classmethod
     def getWeight(cls, **kwargs):
@@ -2190,6 +2191,7 @@ class loadOperationPlans(LoadTask):
     def run(cls, database=DEFAULT_DB_ALIAS, **kwargs):
         import ccAPPS
 
+        cls.rebuild_input_references = None
         if cls.filter:
             filter_and = "and %s " % cls.filter
         else:
@@ -2226,6 +2228,44 @@ class loadOperationPlans(LoadTask):
                     or os.environ.get("LOCAL_SKIP_SUPPLY", "").lower()
                     in ("1", "true", "yes", "on")
                 )
+                if (
+                    local_skip_supply
+                    and (
+                        os.environ.get("CCAPPS_SOLVER")
+                        or Parameter.getValue("plan.solver", database, "mrp")
+                    ) in ("mrp", "fas")
+                    and Parameter.getValue("local.reschedule", database, "0") == "1"
+                    and Parameter.getValue("plan.allow_qty_change", database, "false").lower()
+                    in ("1", "true", "yes", "on")
+                ):
+                    # Start a full supply rebuild with firm/history inputs only.
+                    # Keep the complete routing of any protected step.
+                    with connections[database].cursor() as keep_cursor:
+                        keep_cursor.execute(
+                            """
+                            with recursive ancestors(reference, owner_id) as (
+                              select reference, owner_id from operationplan
+                              where type <> 'STCK' and
+                                (status in ('approved','confirmed','completed','closed')
+                                 or startdate < %s)
+                              union
+                              select p.reference, p.owner_id from operationplan p
+                              join ancestors a on p.reference = a.owner_id
+                            ), protected_tree(reference) as (
+                              select reference from ancestors where owner_id is null
+                              union
+                              select p.reference from operationplan p
+                              join protected_tree t on p.owner_id = t.reference
+                            )
+                            select reference from protected_tree
+                            """,
+                            [getCurrentDate(database)],
+                        )
+                        cls.rebuild_input_references = {row[0] for row in keep_cursor}
+                    logger.info(
+                        "Supply rebuild: retained %s firm/history plan records",
+                        len(cls.rebuild_input_references),
+                    )
                 if "supply" in os.environ and not local_skip_supply:
                     confirmed_filter = """ and (
                       operationplan.status in ('confirmed', 'approved', 'completed')
@@ -2304,6 +2344,8 @@ class loadOperationPlans(LoadTask):
                     """
                 )
                 for i in cursor:
+                    if cls.rebuild_input_references is not None and i[1] not in cls.rebuild_input_references:
+                        continue
                     try:
                         if i[17]:
                             dmd = ccAPPS.demand(name=i[17])
@@ -2488,6 +2530,8 @@ class loadOperationPlans(LoadTask):
                     """
                 )
                 for i in cursor:
+                    if cls.rebuild_input_references is not None and i[1] not in cls.rebuild_input_references:
+                        continue
                     try:
                         cnt_mo += 1
                         opplan = ccAPPS.operationplan(
@@ -2551,6 +2595,19 @@ class loadOperationPlans(LoadTask):
                                 "Reference %s: Can't restore owner field to %s"
                                 % (opplan.reference, owner_reference)
                             )
+                    # Constructing a proposed plan applies current calendars,
+                    # lot sizes and efficiency. A repair must instead start
+                    # from the exact saved schedule, including shipments on
+                    # non-working days and partial manufacturing batches.
+                    with connections[database].cursor() as saved_cursor:
+                        saved_cursor.execute(
+                            "select reference,startdate,enddate,quantity from operationplan"
+                        )
+                        saved_plans = {r[0]: r[1:] for r in saved_cursor}
+                    for plan in ccAPPS.operationplans():
+                        saved = saved_plans.get(plan.reference)
+                        if saved and saved[0] is not None and saved[1] is not None:
+                            plan.restoreSavedPlan(saved[0], saved[1], float(saved[2]))
                 logger.info(
                     "Loaded %d manufacturing orders, %d purchase orders, %d distribution orders and %s deliveries in %.2f seconds"
                     % (cnt_mo, cnt_po, cnt_do, cnt_dlvr, time() - starttime)
@@ -2625,6 +2682,11 @@ class loadOperationPlanMaterials(LoadTask):
     def run(cls, database=DEFAULT_DB_ALIAS, **kwargs):
         import ccAPPS
 
+        restore_plan = any(
+            os.environ.get(key, "").lower() in ("1", "true", "yes", "on")
+            for key in ("CP_LOCAL_SKIP_SUPPLY", "LOCAL_SKIP_SUPPLY")
+        )
+
         with transaction.atomic(using=database):
             with connections[database].chunked_cursor() as cursor:
                 cnt = 0
@@ -2650,23 +2712,32 @@ class loadOperationPlanMaterials(LoadTask):
                         (
                             "and operationplan.status in ('approved', 'confirmed', 'completed')"
                             if "supply" in os.environ
-                            and os.environ.get("CP_LOCAL_SKIP_SUPPLY", "").lower()
-                            not in ("1", "true", "yes", "on")
-                            and os.environ.get("LOCAL_SKIP_SUPPLY", "").lower()
-                            not in ("1", "true", "yes", "on")
+                            and not restore_plan
                             else ""
                         ),
                     )
                 )
                 for i in cursor:
+                    if (
+                        loadOperationPlans.rebuild_input_references is not None
+                        and i[0] not in loadOperationPlans.rebuild_input_references
+                    ):
+                        continue
                     cnt += 1
                     try:
-                        ccAPPS.flowplan(
+                        attributes = dict(
                             operationplan=ccAPPS.operationplan(id=i[0]),
                             item=ccAPPS.item(name=i[1]),
                             status=i[2],
-                            quantity=i[3],
                         )
+                        if restore_plan:
+                            # A saved material event is not an instruction
+                            # to resize or move its existing work order.
+                            flow = ccAPPS.flowplan(**attributes)
+                            if flow is not None:
+                                flow.restoreTimeline(i[3], i[4])
+                        else:
+                            ccAPPS.flowplan(**attributes, quantity=i[3])
                     except Exception as e:
                         logger.error("**** %s ****" % e)
                 logger.info(

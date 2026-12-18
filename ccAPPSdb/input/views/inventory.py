@@ -1301,7 +1301,10 @@ class DistributionOrderList(OperationPlanMixin):
         ),
     )
 
-    if settings.ERP_CONNECTOR:
+    if settings.ERP_CONNECTOR and not settings.ERP_EXPORT_BUTTON:
+        # ERP is connected but its export action is hidden: show no action menu
+        actions = []
+    elif settings.ERP_CONNECTOR:
         actions = [
             {
                 "name": "erp_incr_export",
@@ -1964,11 +1967,14 @@ class InventoryDetail(OperationPlanMixin):
         GridFieldLastModified("lastmodified", initially_hidden=True),
     )
 
-    if settings.ERP_CONNECTOR:
+    if settings.ERP_CONNECTOR and not settings.ERP_EXPORT_BUTTON:
+        # ERP is connected but its export action is hidden: show no action menu
+        actions = []
+    elif settings.ERP_CONNECTOR:
         actions = [
             {
                 "name": "erp_incr_export",
-                "label": format_lazy("export to {erp}", erp=settings.ERP_CONNECTOR),
+                "label": format_lazy(_("export to {erp}"), erp=settings.ERP_CONNECTOR),
                 "function": "ERPconnection.IncrementalExport(jQuery('#grid'),'MO')",
             }
         ]
