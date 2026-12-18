@@ -78,7 +78,7 @@ if [[ "$ok" -ne 1 ]]; then
   exit 1
 fi
 
-"$PY" ccAPPSctl.py loaddata "$name" --database "$scenario" --keep-dates
+"$PY" ccAPPSctl.py loaddata "$name" --database "$scenario" --keep-dates --ignorenonexistent
 
 # 机加工案例附带报价样例：补齐费率、生成询价单并调用现有 C++ 报价流程。
 # 脚本可重复执行（按固定 ID 幂等生成），报价结果按运行时数据计算，不作为固定结果导入。
