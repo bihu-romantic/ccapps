@@ -1,6 +1,6 @@
 # ccbot 部署
 
-ccbot 是独立的一套 ccAPPS：数据库、网页工作台（8013）、后台（8014）、场景 2～5 的计算 worker，以及 9011～9018 共 8 个 WorkBuddy MCP。
+ccbot 是独立的一套 ccAPPS：数据库、网页（8013，智能体工作台和原生后台是同一个服务）、场景 2～5 的计算 worker，以及 9011～9018 共 8 个 WorkBuddy MCP。
 
 目录：`deploy/ccbot-stack/`；分支：`release`。
 
@@ -41,7 +41,7 @@ chmod 600 mcp.env
 
 ```bash
 cd compose
-docker-compose --env-file ../.env up -d          # 第一步：数据库、网页、后台、场景 2～5 worker
+docker-compose --env-file ../.env up -d          # 第一步：数据库、网页、场景 2～5 worker
 docker-compose -f docker-compose.mcp.yml up -d   # 第二步：9011～9018 MCP（必须在第一步之后）
 ```
 
@@ -66,7 +66,7 @@ docker-compose -f docker-compose.mcp.yml up -d   # 第二步：9011～9018 MCP�
     done
     ```
   - 在新服务器先只启 `db`，逐库 `pg_restore` 后，把 `CCAPPS_BOOTSTRAP` 改为 `false` 再拉起全部服务（`ccapps0` 里的账号和 API 密钥会一并迁过去）。
-- **启用场景**：在默认库 `ccapps0` 的 `common_scenario` 表把需要使用的场景设为 `In use`（或在后台 `8014` 启用）。
+- **启用场景**：在默认库 `ccapps0` 的 `common_scenario` 表把需要使用的场景设为 `In use`（或在网页 `8013` 的场景管理里启用）。
 
 ## 五、首次启动后必须做的一步
 
@@ -75,7 +75,7 @@ docker-compose -f docker-compose.mcp.yml up -d   # 第二步：9011～9018 MCP�
 ```bash
 cd deploy/ccbot-stack
 docker cp ../../config/djangosettings.py ccbot_ccapps_app:/app/config/djangosettings.py
-docker restart ccbot_ccapps_app ccbot_ccapps_admin ccbot_ccapps_worker_scenario2 ccbot_ccapps_worker_scenario3 ccbot_ccapps_worker_scenario4 ccbot_ccapps_worker_scenario5
+docker restart ccbot_ccapps_app ccbot_ccapps_worker_scenario2 ccbot_ccapps_worker_scenario3 ccbot_ccapps_worker_scenario4 ccbot_ccapps_worker_scenario5
 ```
 
 ## 六、检查是否正常
@@ -88,7 +88,7 @@ curl -s -o /dev/null -w "%{http_code}\n" -X POST http://127.0.0.1:9011/mcp   # 4
 
 ## 七、公网访问
 
-- 网页：直接用 `http://IP:8013`、`http://IP:8014`，需要在云安全组放行这两个端口。
+- 网页：通过网关反向代理访问 `https://<域名>/ccbot/`（智能体工作台：`/ccbot/<场景>/assistant/workspace/`）；或直接用 `http://IP:8013`，需要在云安全组放行该端口。175 上的写法见网关配置 `subconf/manual.conf` 中的 `/ccbot/` 路由（旧的 `/ccbot-admin/` 会跳转到 `/ccbot/`）。
 - MCP：通过网关反向代理访问 `https://<域名>/ccbot-mcp/<智能体>/mcp`，例如 `overview`、`quote`、`forecast`、`inventory`、`supply`、`schedule`、`full`、`distribution`。175 上的写法见网关配置 `subconf/manual.conf` 中的 `/ccbot-mcp/` 路由。
 
 ## 八、常用操作

@@ -1,4 +1,4 @@
-# CCBOT 核心栈：DB + 业务工作台 (8013) + 后台管理 (8014) + 场景 2～5 worker
+# CCBOT 核心栈：DB + 网页 (8013，智能体工作台与原生后台同一服务) + 场景 2～5 worker
 # WorkBuddy MCP (9011～9018) 见同目录 docker-compose.mcp.yml
 #
 # 用法：
@@ -58,48 +58,6 @@ services:
       GUNICORN_WORKERS: ${GUNICORN_WORKERS:-2}
       CCAPPS_BOOTSTRAP: ${CCAPPS_BOOTSTRAP:-true}
       CCAPPS_AGENT_WORKSPACE: "1"
-      CCAPPS_WEBSERVICE: "false"
-      CCAPPS_LOGDIR: /var/lib/ccapps/logs
-      CCAPPS_STATIC: /var/lib/ccapps/static
-      CCAPPS_CONFIGDIR: /app/config
-      CCAPPS_APP: /app
-    volumes:
-      - ${CCBOT_REPO_DIR:-../../..}/ccAPPSdb:/app/ccAPPSdb
-      - ${CCBOT_REPO_DIR:-../../..}/bin/libccAPPS.so:/app/bin/libccAPPS.so
-      - ${CCBOT_REPO_DIR:-../../..}/ccAPPS.py:/app/ccAPPS.py:ro
-      - ${CCBOT_REPO_DIR:-../../..}/deploy/workbuddy:/app/deploy/workbuddy
-      - ${CCBOT_REPO_DIR:-../../..}/demo_data:/app/demo_data:ro
-      - ccbot_logs:/var/lib/ccapps/logs
-      - ccbot_static:/var/lib/ccapps/static
-      - ccbot_config:/app/config
-    networks: [ccbot-net]
-
-  app_admin:
-    image: ${CCAPPS_IMAGE:-ccapps-ccbot:latest}
-    container_name: ccbot_ccapps_admin
-    restart: unless-stopped
-    mem_limit: 1g
-    depends_on:
-      db:
-        condition: service_healthy
-      app:
-        condition: service_started
-    ports:
-      - "${CCAPPS_ADMIN_PORT:-8014}:8001"
-    environment:
-      PORT: 8001
-      POSTGRES_HOST: db
-      POSTGRES_PORT: 5432
-      POSTGRES_DBNAME: ${POSTGRES_DB:-ccapps}
-      POSTGRES_USER: ${POSTGRES_USER:-ccapps}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
-      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY}
-      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-*}
-      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-}
-      DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-ccAPPSdb.settings}
-      GUNICORN_WORKERS: 1
-      CCAPPS_BOOTSTRAP: "false"
-      CCAPPS_AGENT_WORKSPACE: "0"
       CCAPPS_WEBSERVICE: "false"
       CCAPPS_LOGDIR: /var/lib/ccapps/logs
       CCAPPS_STATIC: /var/lib/ccapps/static

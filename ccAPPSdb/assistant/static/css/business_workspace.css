@@ -27,3 +27,11 @@
 .scenario-selector>#scenario-features-open{border:0;border-left:1px solid #efd6bf;border-radius:0 5px 5px 0;background:#fff3e5;color:#d45a0a;font-size:18px;line-height:1;padding:5px 10px;margin:0}
 .scenario-selector>#scenario-features-open:hover{background:#ffe3c6;color:#b34400}
 #scenario-selector .scenario-options{max-height:min(420px,calc(100vh - 85px))}
+
+.workspace-nav-controls{display:inline-flex;align-items:center;border:1px solid #efd6bf;background:#fff;border-radius:6px;overflow:hidden;margin-left:auto}
+.workspace-nav-controls+#business-open{margin-left:0}
+.workspace-nav-controls button{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:0;border-radius:0;background:transparent;color:#8b4c19}
+.workspace-nav-controls button+button{border-left:1px solid #f4e2d0}
+.workspace-nav-controls button:hover:not(:disabled){background:#fff0df;color:#d95608}
+.workspace-nav-controls button:disabled{opacity:.35;cursor:not-allowed}
+
