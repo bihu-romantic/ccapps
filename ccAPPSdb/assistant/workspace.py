@@ -26,7 +26,7 @@ AGENTS = {
         "focus": "分析现货、在途到货时间、缺货风险、安全库存及补货批量，检查库存边界，避免将提前期需求重复加进MRP安全库存。",
     },
     "distribution": {
-        "name": "供应链计划智能体",
+        "name": "供应链优化智能体",
         "short": "分销与补货",
         "focus": "分析多级分销网络、门店与中心仓调拨、采购补货及短缺分配，核对预测、库存目标与配送/采购计划之间的衔接。",
     },
@@ -160,7 +160,7 @@ PAGES["parameters"] = {
 for parameter_group, parameter_label in (
     ("forecast", "需求预测"),
     ("inventory", "库存管理"),
-    ("distribution", "供应链计划"),
+    ("distribution", "供应链优化"),
     ("supply", "生产计划"),
     ("schedule", "排产调度"),
     ("quote", "智能报价"),
@@ -191,7 +191,7 @@ WORKSPACES = {
         "pages": ["inventory", "stock", "routes"],
     },
     "distribution": {
-        "name": "供应链计划",
+        "name": "供应链优化",
         "description": "核对分销调拨、采购与库存补货计划",
         "main": "distribution",
         "pages": [
@@ -561,7 +561,7 @@ def workspace(request):
     labels = {
         "forecast": "生成预测",
         "inventory": "生成目标库存",
-        "distribution": "生成供应链计划",
+        "distribution": "执行供应链优化",
         "supply": "生成生产计划",
         "schedule": "生成排产调度",
     }

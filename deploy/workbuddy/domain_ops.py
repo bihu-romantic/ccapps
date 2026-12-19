@@ -20,7 +20,7 @@ DOMAINS = {
     },
     "distribution": {
         "page": "distribution",
-        "confirm": "将生成/刷新供应链计划。用户明确同意后请传 confirmed=true。",
+        "confirm": "将执行供应链优化。用户明确同意后请传 confirmed=true。",
     },
     "supply": {
         "page": "supply",

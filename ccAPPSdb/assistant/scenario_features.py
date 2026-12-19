@@ -11,7 +11,7 @@ FEATURES = {
     'quote': '智能报价',
     'forecast': '需求预测',
     'inventory': '库存管理',
-    'distribution': '供应链计划',
+    'distribution': '供应链优化',
     'supply': '生产计划',
     'schedule': '排产调度',
 }

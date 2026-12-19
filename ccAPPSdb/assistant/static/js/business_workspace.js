@@ -7,7 +7,7 @@ const requestedAgent=knownAgents.find(key=>key===requestedWorkspaceParam)||null;
 const agentEntry=requestedAgent&&groups[requestedAgent]?requestedAgent:null;
 const agentUnavailable=!!requestedAgent&&!groups[requestedAgent];
 const quoteEntry=agentEntry==='quote';
-const AGENT_NAMES={quote:'智能报价',forecast:'需求预测',inventory:'库存管理',distribution:'供应链计划',supply:'生产计划',schedule:'排产调度'};
+const AGENT_NAMES={quote:'智能报价',forecast:'需求预测',inventory:'库存管理',distribution:'供应链优化',supply:'生产计划',schedule:'排产调度'};
 const visibilityStorageKey='ccapps.workspace.visibility.'+(document.body.dataset.userId||'current');let savedVisibility={};try{savedVisibility=JSON.parse(localStorage.getItem(visibilityStorageKey)||'{}')||{};}catch(_){}
 function saveVisibility(){try{localStorage.setItem(visibilityStorageKey,JSON.stringify({nav:showNav,data:showData}));}catch(_){}}
 let executionStep=['forecast','inventory','distribution','supply','schedule'].includes(locationUrl.searchParams.get('step'))?locationUrl.searchParams.get('step'):null;let workspace='overview',page=null,showNav=false,showData=false;

@@ -42,7 +42,7 @@ OPERATIONS = {
         "upstream": ["forecast"],
     },
     "distribution": {
-        "name": "生成供应链计划",
+        "name": "执行供应链优化",
         "page": "distribution",
         "env": "supply",
         "upstream": ["forecast", "inventory"],

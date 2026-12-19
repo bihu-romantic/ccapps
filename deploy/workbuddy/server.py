@@ -327,7 +327,7 @@ def inventory_agent(scenario: str = _DEFAULT_SCENARIO) -> dict:
 
 @mcp.tool
 def distribution_agent(scenario: str = _DEFAULT_SCENARIO) -> dict:
-    """【供应链计划·概览】返回职责边界、推荐工具流和工作区入口。"""
+    """【供应链优化·概览】返回职责边界、推荐工具流和工作区入口。"""
     overview = agent_overview("distribution", scenario)
     overview["usage"] = _domain_usage("distribution")
     overview["url"] = workspace_url(scenario, "distribution", "distribution")
@@ -439,19 +439,19 @@ def get_inventory_task(task_id: int, scenario: str = _DEFAULT_SCENARIO) -> dict:
 
 @mcp.tool(annotations={"readOnlyHint": True})
 def open_distribution_workspace(page: str = "distribution", scenario: str = _DASHBOARD_SCENARIO) -> dict:
-    """【供应链计划·导航】打开供应链计划工作区（返回登录跳转链接）。默认进入配送订单页。"""
+    """【供应链优化·导航】打开供应链优化工作区（返回登录跳转链接）。默认进入配送订单页。"""
     return domain_ops.open_workspace(scenario, "distribution", page)
 
 
 @mcp.tool
 def get_distribution_inputs(scenario: str = _DEFAULT_SCENARIO) -> dict:
-    """【供应链计划·查询】读取供应链计划输入与上游数据样本（只读，不执行计算）。"""
+    """【供应链优化·查询】读取供应链优化输入与上游数据样本（只读，不执行计算）。"""
     return public_links(domain_ops.get_inputs(client, scenario, "distribution"))
 
 
 @mcp.tool
 def get_distribution(scenario: str = _DEFAULT_SCENARIO) -> dict:
-    """【供应链计划·查询】读取当前有效供应链计划结果样本（只读，不执行计算）。"""
+    """【供应链优化·查询】读取当前有效供应链优化结果样本（只读，不执行计算）。"""
     return public_links(domain_ops.get_results(client, scenario, "distribution"))
 
 
@@ -461,7 +461,7 @@ def submit_distribution(
     confirmed: bool = False,
     solver: str | None = None,
 ) -> dict:
-    """【供应链计划·执行】生成/刷新供应链计划。须用户明确同意后传 confirmed=true。solver 可选：distribution、mrp、fas（不传默认 distribution）。"""
+    """【供应链优化·执行】生成/刷新供应链优化。须用户明确同意后传 confirmed=true。solver 可选：distribution、mrp、fas（不传默认 distribution）。"""
     ensure_submit_allowed()
     return public_links(
         domain_ops.submit(client, scenario, "distribution", confirmed=confirmed, solver=solver)
@@ -470,7 +470,7 @@ def submit_distribution(
 
 @mcp.tool
 def get_distribution_task(task_id: int, scenario: str = _DEFAULT_SCENARIO) -> dict:
-    """【供应链计划·进度】查询供应链计划相关后台任务状态。"""
+    """【供应链优化·进度】查询供应链优化相关后台任务状态。"""
     return domain_ops.get_task(client, scenario, task_id)
 
 

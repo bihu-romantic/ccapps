@@ -64,7 +64,7 @@ PROFILES: dict[str, dict] = {
         "allow_submit": True,
     },
     "distribution": {
-        "label": "供应链计划",
+        "label": "供应链优化",
         "tools": _domain_tools("distribution", "distribution_agent"),
         "operations": ("distribution",),
         "allow_submit": True,
@@ -99,6 +99,7 @@ ALIASES = {
     "智能报价": "quote",
     "需求预测": "forecast",
     "库存管理": "inventory",
+    "供应链优化": "distribution",
     "供应链计划": "distribution",
     "分销计划": "distribution",
     "生产计划": "supply",
