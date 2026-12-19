@@ -74,7 +74,7 @@ class Command(BaseCommand):
                 management.call_command("empty", database=database, all=True, verbosity=0)
             management.call_command(
                 "loaddata", str(Path(options["file"]).resolve()),
-                database=database, keep_dates=True, verbosity=options["verbosity"],
+                database=database, keep_dates=True, ignorenonexistent=True, verbosity=options["verbosity"],
             )
             self.stdout.write(self.style.SUCCESS("Imported scenario inputs into %s" % database))
             return
