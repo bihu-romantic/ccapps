@@ -179,7 +179,7 @@ class Operation(AuditModel):
     def clean_fields(self, exclude=None):
         super().clean_fields(exclude=exclude)
         if self.owner is not None:
-            owner = Operation.objects.get(name=self.owner)
+            owner = self.owner
 
             if owner.type in ["time_per", "fixed_time"]:
                 raise forms.ValidationError(
